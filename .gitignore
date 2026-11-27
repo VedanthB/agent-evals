@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+coverage/
+
+# Test and tool output
+playwright-report/
+test-results/
+.vitest-cache/
+.eslintcache
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data written by the app (run sandboxes, snapshots)
+data/
+
+# Editors and OS
+.DS_Store
+.idea/
+*.swp
+.gstack/
