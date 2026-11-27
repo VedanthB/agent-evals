@@ -1,0 +1,14 @@
+.git
+.gstack
+**/node_modules
+**/dist
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+**/__pycache__
+.env
+.env.*
+!.env.example
+data
+docs/analysis/__pycache__
