@@ -1,0 +1,12 @@
+target-version = "py314"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "PL", "BLE", "RUF"]
+ignore = [
+  "PLR0915", # run() is long by design: it wires every Hermes callback in one place
+  "PLR2004", # protocol numbers are named where they matter
+]
+
+[format]
+quote-style = "double"
