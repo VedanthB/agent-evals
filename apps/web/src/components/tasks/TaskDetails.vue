@@ -53,7 +53,7 @@ function rule(check: Check): string {
     <div class="min-w-0 space-y-8">
       <section v-if="definition.notes" class="space-y-2">
         <h2 class="text-base">What it measures</h2>
-        <p class="max-w-[70ch] text-pretty text-muted-foreground">{{ definition.notes }}</p>
+        <p class="max-w-[70ch] leading-relaxed text-pretty">{{ definition.notes }}</p>
       </section>
       <section class="space-y-3">
         <h2 class="text-base">Prompt</h2>

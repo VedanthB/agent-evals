@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import SectionHeading from '@/components/common/SectionHeading.vue';
 import { count, percent, points, seconds, tokens, usd, usdDelta } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -234,13 +235,11 @@ const toneWord = { good: ' (better)', bad: ' (worse)', neutral: '' };
 
 <template>
   <section aria-labelledby="comparison-heading" class="space-y-3">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 id="comparison-heading" class="text-base">Metrics</h2>
-      <p class="text-xs text-muted-foreground">
-        Ranges are 95% intervals. Differences are candidate minus baseline, coloured only when the
-        interval excludes zero.
-      </p>
-    </div>
+    <SectionHeading
+      id="comparison-heading"
+      title="Metrics"
+      description="Ranges are 95% intervals. Differences are candidate minus baseline, coloured only when the interval excludes zero."
+    />
     <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>

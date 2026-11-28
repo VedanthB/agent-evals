@@ -161,7 +161,7 @@ const score = computed(() => props.report.comparison.score);
       />
       <p v-if="mde" class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
         <span
-          class="inline-block h-3 w-5 rounded-[2px] border border-zinc-300 bg-[repeating-linear-gradient(45deg,var(--color-zinc-300)_0_1.5px,transparent_1.5px_5px)]"
+          class="inline-block h-3 w-5 rounded-[2px] border border-mark bg-[repeating-linear-gradient(45deg,var(--mark)_0_1.5px,transparent_1.5px_5px)]"
           aria-hidden="true"
         />
         Hatched: effects smaller than about ±{{ Math.round(mde * 100) }} pts, which this many tasks

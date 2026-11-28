@@ -86,7 +86,7 @@ const changes = computed(() => rows.value.filter((row) => row.changed));
         <TableRow
           v-for="row in rows"
           :key="row.field.key"
-          :class="row.changed && 'bg-primary/[0.03]'"
+          :class="row.changed && 'bg-primary-soft/40'"
         >
           <TableCell class="font-medium">
             <span class="inline-flex items-center gap-1.5">
@@ -95,7 +95,7 @@ const changes = computed(() => rows.value.filter((row) => row.changed));
               <Badge
                 v-if="row.changed"
                 variant="secondary"
-                class="ml-1 bg-primary/10 text-primary-strong"
+                class="ml-1 bg-primary-soft text-primary-strong"
                 >Changed</Badge
               >
             </span>

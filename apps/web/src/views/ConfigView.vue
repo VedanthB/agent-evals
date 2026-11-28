@@ -102,7 +102,7 @@ const source = computed(() =>
       :error="new Error(`No config has the ID “${id}”.`)"
     />
     <template v-else>
-      <Alert v-if="source" class="border-primary/30 bg-primary/[0.04]">
+      <Alert v-if="source" class="border-primary/30 bg-primary-soft/50">
         <AlertTitle>{{ config.name }} is ready</AlertTitle>
         <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
           <span>Next, measure what your change does: run it against {{ source.name }}.</span>

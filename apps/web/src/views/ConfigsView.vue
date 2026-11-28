@@ -51,7 +51,6 @@ const configs = useConfigs();
             <TableHead>Model</TableHead>
             <TableHead>Skills</TableHead>
             <TableHead>Memory</TableHead>
-            <TableHead>Toolsets</TableHead>
             <TableHead class="text-right">Max turns</TableHead>
             <TableHead>Source</TableHead>
             <TableHead class="w-12"><span class="sr-only">Actions</span></TableHead>
@@ -90,9 +89,6 @@ const configs = useConfigs();
             <TableCell :class="config.definition.memory === 'on' ? '' : 'text-muted-foreground'">
               {{ config.definition.memory === 'on' ? 'On' : 'Off' }}
             </TableCell>
-            <TableCell class="max-w-56 truncate font-mono text-[13px] text-muted-foreground">{{
-              config.definition.toolsets.join(', ')
-            }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ config.definition.maxTurns }}</TableCell>
             <TableCell>
               <Badge variant="outline" class="font-normal text-muted-foreground">

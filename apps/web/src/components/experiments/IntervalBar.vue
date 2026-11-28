@@ -86,7 +86,7 @@ const label = computed(() => {
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-zinc-300)" stroke-width="1.5" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--mark)" stroke-width="1.5" />
         </pattern>
       </defs>
       <!-- Differences this experiment would usually miss. -->
@@ -98,7 +98,7 @@ const label = computed(() => {
         :height="AXIS_Y - 8"
         rx="3"
         :fill="`url(#${hatchId})`"
-        stroke="var(--color-zinc-300)"
+        stroke="var(--mark)"
       />
       <line :x1="PAD_X" :x2="width - PAD_X" :y1="AXIS_Y" :y2="AXIS_Y" stroke="var(--border)" />
       <g v-for="tick in ticks" :key="tick">

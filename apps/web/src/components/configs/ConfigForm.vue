@@ -191,7 +191,7 @@ const idTaken = computed(() => props.takenIds.includes(config.value.id));
           <Label
             v-for="toolset in toolsets"
             :key="toolset"
-            class="flex items-center gap-2.5 rounded-md border px-3 py-2.5 font-normal has-data-checked:border-primary/50 has-data-checked:bg-primary/[0.03]"
+            class="flex items-center gap-2.5 rounded-md border px-3 py-2.5 font-normal has-data-checked:border-primary/50 has-data-checked:bg-primary-soft/40"
           >
             <Checkbox
               :model-value="config.toolsets.includes(toolset)"
@@ -215,7 +215,7 @@ const idTaken = computed(() => props.takenIds.includes(config.value.id));
         <Label
           v-for="skill in skills"
           :key="skill.id"
-          class="flex items-start gap-3 rounded-md border px-3 py-3 font-normal has-data-checked:border-primary/50 has-data-checked:bg-primary/[0.03]"
+          class="flex items-start gap-3 rounded-md border px-3 py-3 font-normal has-data-checked:border-primary/50 has-data-checked:bg-primary-soft/40"
         >
           <Checkbox
             class="mt-0.5"

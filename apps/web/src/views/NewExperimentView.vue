@@ -228,7 +228,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           <div>
             <h2 id="question-heading" class="flex items-center gap-2.5 text-base">
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
+                class="flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong"
                 >1</span
               >
               Question
@@ -266,7 +266,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           <div>
             <h2 id="configs-heading" class="flex items-center gap-2.5 text-base">
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
+                class="flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong"
                 >2</span
               >
               Configs
@@ -334,7 +334,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           </div>
           <p class="text-sm text-muted-foreground">
             Need a variant?
-            <RouterLink to="/configs" class="text-primary underline underline-offset-2"
+            <RouterLink to="/configs" class="text-primary-strong underline underline-offset-2"
               >Duplicate a config</RouterLink
             >
             and change one setting.
@@ -345,7 +345,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           <div>
             <h2 id="tasks-heading" class="flex items-center gap-2.5 text-base">
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
+                class="flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong"
                 >3</span
               >
               Tasks
@@ -423,7 +423,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
         <section class="space-y-5" aria-labelledby="effort-heading">
           <h2 id="effort-heading" class="flex items-center gap-2.5 text-base">
             <span
-              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
+              class="flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong"
               >4</span
             >
             Trials and budget

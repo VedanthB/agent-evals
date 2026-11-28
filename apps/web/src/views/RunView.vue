@@ -410,7 +410,7 @@ const changedSinceRun = computed(() => {
                 />
                 <RouterLink
                   :to="taskPath(task.data.value.id)"
-                  class="text-sm text-primary hover:underline"
+                  class="text-sm text-primary-strong hover:underline"
                 >
                   {{ changedSinceRun ? 'Open the current task' : 'Open the task' }}
                 </RouterLink>

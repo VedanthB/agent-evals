@@ -60,7 +60,7 @@ const scenario = computed(() => suite.data.value?.definition.scenario);
             Configs without memory have to work without them.
           </p>
         </div>
-        <div class="grid gap-4 lg:grid-cols-2">
+        <div class="grid items-start gap-4 lg:grid-cols-2">
           <div v-if="scenario.memory.length" class="rounded-lg border bg-card">
             <p class="border-b px-4 py-2.5 text-xs font-medium text-muted-foreground">
               MEMORY.md · {{ scenario.memory.length }} entries

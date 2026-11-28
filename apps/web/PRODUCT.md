@@ -31,7 +31,7 @@ The verdict is honest about uncertainty. Results are compared per task, with tri
 ## Capabilities and Constraints
 
 - Screens: experiments list, new-experiment form with estimate, experiment report, run inspector, configs list with create and duplicate, read-only suites and tasks.
-- Light theme only. Laptop and tablet widths; phone layouts are out of scope.
+- Light and dark themes; the app follows the system setting until the reader picks one. Laptop and tablet widths; phone layouts are out of scope.
 - Data arrives from a JSON API, refreshed by polling while an experiment runs.
 - Stack: Vue 3, Vite, TypeScript, Tailwind CSS v4, Reka UI primitives.
 - Terms used consistently: experiment, baseline, candidate, config, suite, task, trial, run, check, verdict, pass rate, interval.

@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import SectionHeading from '@/components/common/SectionHeading.vue';
 import { points, taskSlug } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -50,20 +51,17 @@ const failures = (check: CheckPassRate) =>
 
 <template>
   <section aria-labelledby="checks-heading" class="space-y-3">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 id="checks-heading" class="text-base">Checks</h2>
-      <p class="text-xs text-muted-foreground">
-        Share of judged runs in which each check passed, largest difference first. Select a check to
-        see the runs where it failed.
-      </p>
-    </div>
+    <SectionHeading
+      id="checks-heading"
+      title="Checks"
+      description="Share of judged runs in which each check passed, largest difference first. Select a check to see the runs where it failed."
+    />
     <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Check</TableHead>
             <TableHead>Task</TableHead>
-            <TableHead class="w-28">Type</TableHead>
             <TableHead v-for="arm in arms" :key="arm" class="w-44"
               ><ArmLabel :arm="arm"
             /></TableHead>
@@ -83,7 +81,7 @@ const failures = (check: CheckPassRate) =>
                     outcome: undefined,
                   },
                 }"
-                class="font-mono text-[13px] underline decoration-zinc-300 underline-offset-2 hover:decoration-foreground"
+                class="font-mono text-[13px] underline decoration-mark underline-offset-2 hover:decoration-foreground"
                 :title="`Show the ${failures(row.check)} runs where ${row.check.checkId} failed`"
               >
                 {{ row.check.checkId }}
@@ -91,14 +89,13 @@ const failures = (check: CheckPassRate) =>
               <span v-else class="font-mono text-[13px]" title="Never failed">{{
                 row.check.checkId
               }}</span>
-              <span v-if="!row.check.required" class="ml-2 text-xs text-muted-foreground"
-                >optional</span
+              <span class="ml-2 text-xs text-muted-foreground"
+                >{{ row.check.type }}{{ row.check.required ? '' : ' · optional' }}</span
               >
             </TableCell>
             <TableCell class="font-mono text-xs text-muted-foreground">{{
               taskSlug(row.check.taskId)
             }}</TableCell>
-            <TableCell class="text-muted-foreground">{{ row.check.type }}</TableCell>
             <TableCell v-for="arm in arms" :key="arm" class="tabular-nums">
               {{ row.check.counts[arm].passed }}/{{ row.check.counts[arm].runs }}
             </TableCell>

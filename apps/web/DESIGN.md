@@ -34,36 +34,42 @@ What none of them leads with, and this product does: a verdict sentence with its
 
 ## Tokens
 
-All colours are CSS variables in `src/styles/globals.css` (OKLCH), mapped into Tailwind with `@theme inline`. Contrast is checked against white.
+All colours are CSS variables in `src/styles/globals.css` (OKLCH), mapped into Tailwind with `@theme inline`, with a light set on `:root` and a dark set on `.dark`. Every text pairing is checked for WCAG AA on the surface it sits on, in both themes; the ratios are in the stylesheet's comments.
+
+**Themes.** Light, dark, or the system's setting (the default), chosen from the top bar and kept per browser. A script in `index.html` sets the `dark` class before the first paint, so the page never flashes the wrong theme; `src/lib/theme.ts` owns the setting after that. Dark mode keeps light mode's layering: the canvas is darkest, cards sit above it and popovers above those. Fills that carry white text (primary buttons, the destructive button at 60%) keep their light-mode strength; text and icon colours step lighter.
 
 ### Neutrals and brand
 
-| Token                | Value              | Use                                                             |
-| -------------------- | ------------------ | --------------------------------------------------------------- |
-| `--background`       | white              | Cards, the header bar and dialogs                               |
-| `--canvas`           | cool grey, L 0.968 | The app canvas behind the cards                                 |
-| `--subtle`           | zinc-50            | Recessed surfaces inside cards: table headers, code, file lists |
-| `--sidebar`          | white              | The sidebar, separated from the canvas by a border              |
-| `--border`           | zinc-200           | Hairlines, table rules, card edges                              |
-| `--foreground`       | zinc-950           | Text                                                            |
-| `--muted-foreground` | zinc-500 (4.8:1)   | Secondary text, captions                                        |
-| `--primary`          | blue-600 (5.2:1)   | Primary actions, selection, focus, the candidate arm            |
+| Token                | Light                    | Dark              | Use                                                             |
+| -------------------- | ------------------------ | ----------------- | --------------------------------------------------------------- |
+| `--background`       | white                    | zinc-900          | Cards, the header bar and dialogs                               |
+| `--canvas`           | cool grey, L 0.968       | zinc-950          | The app canvas behind the cards                                 |
+| `--subtle`           | zinc-50                  | between the two   | Recessed surfaces inside cards: table headers, code, file lists |
+| `--sidebar`          | white                    | just above canvas | The sidebar, separated from the canvas by a border              |
+| `--border`           | zinc-200                 | zinc-800          | Hairlines, table rules, card edges                              |
+| `--foreground`       | zinc-950                 | zinc-100          | Text                                                            |
+| `--muted-foreground` | zinc-500, darker (4.7:1) | zinc-400 (6.7:1)  | Secondary text and captions, readable on the canvas too         |
+| `--primary`          | blue-600                 | blue-600          | Fills: primary buttons, selection, active indicators            |
+| `--primary-strong`   | blue-700 (6.8:1)         | blue-400 (6.7:1)  | Text, links and icons in the primary colour                     |
+| `--primary-soft`     | blue tint                | deep blue tint    | Behind icon chips and selected rows                             |
+| `--mark`             | zinc-300                 | zinc-600          | Zero lines, hatching, dashed and slashed cells, inactive dots   |
 
 ### Semantic
 
 | Meaning                  | Fill         | Text                | Notes                                                    |
 | ------------------------ | ------------ | ------------------- | -------------------------------------------------------- |
 | Baseline arm             | slate-500    | slate-600           | Always paired with the word "Baseline"                   |
-| Candidate arm            | blue-600     | blue-700            | Always paired with "Candidate"                           |
+| Candidate arm            | blue-600     | blue-700            | Always paired with "Candidate"; never a generic accent   |
 | Passed                   | emerald-600  | emerald-700 (5.5:1) | Filled square or check icon                              |
 | Failed                   | red-600      | red-700             | Outlined square or x icon                                |
 | Errored                  | amber-500    | amber-700 (5.0:1)   | Hatched square or warning icon; excluded from statistics |
 | Cancelled, queued        | zinc-300     | zinc-500            | Slashed or dashed square                                 |
+| Experiment completed     | zinc         | zinc-500            | Neutral: green is kept for results, never for "finished" |
 | Better, worse            | emerald, red |                     | Verdict only, never decoration                           |
 | No detectable difference | zinc         |                     | A first-class result, not a warning                      |
 | Insufficient data        | amber        |                     |                                                          |
 
-State is never carried by colour alone: every badge and cell has an icon or pattern and a word or accessible label.
+State is never carried by colour alone: every badge and cell has an icon or pattern and a word or accessible label. In dark mode the fills step to the 500 shades, text to the 400 shades and soft backgrounds to the 950 shades.
 
 ### Type
 
@@ -78,8 +84,8 @@ State is never carried by colour alone: every badge and cell has an icon or patt
 - **Spacing:** a 4px base. Page padding 24px (32px on wide screens), 24px between sections, 16–20px inside panels. Table rows are 40px; matrix cells are 20px squares with a 4px gap, so every run has a 24px target zone (WCAG 2.5.8).
 - **Shape:** radius 8px for panels and inputs, 6px for buttons and badges.
 - **Depth:** borders first. Panels get no shadow; popovers and dialogs get an offset, blurred shadow.
-- **Motion:** 150–350ms, for state changes and orientation only, never decoration. Two libraries, each with one job:
-  - `motion-v` for shared-element motion: the sidebar's active background and each tab bar's underline slide to the new item (`layoutId`, a soft spring), pages fade up 6px on entry, and the Overview's steps and numbers stagger in by 40ms.
+- **Motion:** 150–350ms, and only to show that something changed: never on page load (a product loads into a task; nobody wants to watch it arrive), never as decoration. Two libraries, each with one job:
+  - `motion-v` for shared-element motion: the sidebar's active background and each tab bar's underline slide to the new item (`layoutId`, one soft spring from `src/lib/motion.ts`).
   - `@formkit/auto-animate` (`v-auto-animate`) for lists that change under the reader: table bodies and lists animate rows in, out and into their new order when filters, sorting or live runs change them.
   - `MotionConfig reduced-motion="user"` wraps the app, so `prefers-reduced-motion` turns the transforms off; auto-animate honours it too. Running cells pulse unless it is set.
 - **Browser surfaces are themed:**
@@ -108,6 +114,8 @@ Product components (`src/components`), each a single responsibility:
 | `InfoTip`                                    | One-sentence explanations on hover, focus, click and tap, each with a specific accessible name  |
 | `TaskDetails`, `TaskSheet`                   | A task's prompt and checks, on its page or in a side panel beside the report                    |
 | `SearchInput`                                | Search field with a clear button and Escape to clear                                            |
+| `SectionHeading`                             | A section title with its explanation underneath and an optional summary or actions on the right |
+| `ThemeMenu`                                  | Light, dark or system, from the top bar                                                         |
 | `TabNav`                                     | Line tabs whose underline slides to the selected tab; one `id` per tab bar                      |
 | `CommandMenu`                                | ⌘K / Ctrl+K palette: actions, pages, experiments, configs and tasks, matched on name or id      |
 | `TaskAnatomy`                                | A real task taken apart: instructions, starting files, checks, and how checks become a result   |
@@ -115,7 +123,7 @@ Product components (`src/components`), each a single responsibility:
 
 ## Layout
 
-- **App shell:** a white sidebar (240px, collapses to icons) with a primary "New experiment" button, navigation in two groups (Evaluate: Overview, Experiments; Define: Configs, Tasks) with counts, and system status in its footer. The content sits on a grey canvas, in white cards, under a white header bar with breadcrumb, page actions and a search field that opens the ⌘K menu.
+- **App shell:** a sidebar (240px, collapses to icons) with an outlined "New experiment" button (so it never competes with a page's own primary action), navigation in two groups (Evaluate: Overview, Experiments; Define: Configs, Tasks) with counts, and system status in its footer. Menu items are 32px with a 4px gap, so a hovered item's background never touches the active one; hover is a lighter tint than active, and the active item's icon takes the primary colour. The content sits on the canvas, in cards, under a header bar with breadcrumb, page actions, a search field that opens the ⌘K menu, and the theme menu.
 - **Tasks page:** leads with "What a task is", one real task taken apart (instructions, starting files, checks, result), then each suite as a section listing its tasks with what each measures and its checks, then the guide to adding a task.
 - **Overview (home):** the five-step "How it works" strip (one step per requirement of the brief, dismissible), a summary row of four numbers with context, a forest plot of every experiment's result on one scale, recent failures to inspect, what is running, and next steps ticked off from what has actually happened.
 - **Experiment page:** a header with title, configs, status and actions, then tabs:

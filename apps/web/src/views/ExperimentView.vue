@@ -193,7 +193,7 @@ function onRetry() {
         />
 
         <TabsContent value="overview" class="space-y-8">
-          <Alert v-if="live" class="bg-primary/[0.04]">
+          <Alert v-if="live" class="bg-primary-soft/50">
             <AlertTitle>Results so far</AlertTitle>
             <AlertDescription>
               The verdict updates as runs finish. Wait for every run before acting on it: stopping

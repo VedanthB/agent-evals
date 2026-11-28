@@ -100,11 +100,12 @@ const isActive = (to: string) => {
           <SidebarMenuItem>
             <SidebarMenuButton
               as-child
+              variant="outline"
               tooltip="New experiment"
-              class="bg-primary font-medium text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+              class="font-medium"
             >
               <RouterLink to="/experiments/new">
-                <Plus />
+                <Plus class="text-primary-strong" />
                 <span>New experiment</span>
               </RouterLink>
             </SidebarMenuButton>
@@ -130,7 +131,10 @@ const isActive = (to: string) => {
               class="relative data-active:bg-transparent"
             >
               <RouterLink :to="item.to">
-                <component :is="item.icon" />
+                <component
+                  :is="item.icon"
+                  :class="isActive(item.to) ? 'text-primary-strong' : 'text-muted-foreground'"
+                />
                 <span>{{ item.label }}</span>
               </RouterLink>
             </SidebarMenuButton>

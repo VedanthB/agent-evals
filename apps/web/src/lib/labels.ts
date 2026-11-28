@@ -41,14 +41,16 @@ export const experimentStatus: Record<ExperimentStatus, StateStyle> = {
     label: 'Running',
     icon: LoaderCircle,
     text: 'text-primary-strong',
-    soft: 'bg-primary/10',
+    soft: 'bg-primary-soft',
     description: 'Runs are in progress; the report fills in as they finish.',
   },
+  // Neutral on purpose: green is kept for results (better, passed), so a finished
+  // experiment never looks like a win before its verdict is read.
   completed: {
     label: 'Completed',
     icon: CircleCheck,
-    text: 'text-success-foreground',
-    soft: 'bg-success-soft',
+    text: 'text-muted-foreground',
+    soft: 'bg-muted',
     description: 'Every run has finished.',
   },
   cancelled: {
@@ -104,7 +106,7 @@ export const runOutcome: Record<RunOutcome | 'queued' | 'running', OutcomeStyle>
     text: 'text-muted-foreground',
     soft: 'bg-muted',
     description: 'Not run to completion.',
-    cell: 'border-zinc-300 bg-[linear-gradient(135deg,transparent_45%,var(--color-zinc-300)_45%_55%,transparent_55%)]',
+    cell: 'border-mark bg-[linear-gradient(135deg,transparent_45%,var(--mark)_45%_55%,transparent_55%)]',
   },
   queued: {
     label: 'Queued',
@@ -112,13 +114,13 @@ export const runOutcome: Record<RunOutcome | 'queued' | 'running', OutcomeStyle>
     text: 'text-muted-foreground',
     soft: 'bg-muted',
     description: 'Waiting to run.',
-    cell: 'border-dashed border-zinc-300 bg-background',
+    cell: 'border-dashed border-mark bg-background',
   },
   running: {
     label: 'Running',
     icon: LoaderCircle,
     text: 'text-primary-strong',
-    soft: 'bg-primary/10',
+    soft: 'bg-primary-soft',
     description: 'In progress.',
     cell: 'border-primary bg-primary/20 animate-pulse',
   },

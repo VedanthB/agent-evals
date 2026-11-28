@@ -4,7 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Agent Evals</title>
+    <script>
+      // Apply the saved theme, or the system's, before the first paint, so dark mode never
+      // flashes white. src/lib/theme.ts owns the setting afterwards (same storage key).
+      try {
+        const saved = localStorage.getItem('agent-evals:theme');
+        const dark =
+          saved === 'dark' ||
+          (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {
+        // Storage can be unavailable (private windows); the system theme then applies on mount.
+      }
+    </script>
     <meta
       name="description"
       content="Compare Hermes Agent configs on task suites and see whether one is better, with confidence intervals and per-run evidence."

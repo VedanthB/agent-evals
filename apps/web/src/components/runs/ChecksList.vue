@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { ChevronRight, CircleCheck, CircleX } from '@lucide/vue';
 import type { Check, CheckResultRow } from '@agent-evals/contracts';
+import SectionHeading from '@/components/common/SectionHeading.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { percent } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -28,15 +29,12 @@ const passedCount = computed(() => props.checks.filter((check) => check.passed).
 
 <template>
   <section aria-labelledby="checks-heading" class="space-y-3">
-    <div class="flex items-baseline justify-between gap-3">
-      <h2 id="checks-heading" class="text-base">Checks</h2>
-      <span class="text-sm text-muted-foreground tabular-nums"
-        >{{ passedCount }} of {{ checks.length }} passed</span
-      >
-    </div>
+    <SectionHeading id="checks-heading" title="Checks">
+      <span class="tabular-nums">{{ passedCount }} of {{ checks.length }} passed</span>
+    </SectionHeading>
     <p
       v-if="checks.length === 0"
-      class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
+      class="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground"
     >
       No checks ran: the run ended before it could be scored.
     </p>

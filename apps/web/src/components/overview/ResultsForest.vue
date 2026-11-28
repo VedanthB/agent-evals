@@ -38,7 +38,7 @@ const ticks = computed(() => [-domain.value, -domain.value / 2, 0, domain.value 
 const tone: Record<Verdict, string> = {
   better: 'bg-success',
   worse: 'bg-danger',
-  no_difference: 'bg-zinc-400',
+  no_difference: 'bg-muted-foreground',
   insufficient_data: 'bg-warning',
 };
 </script>
@@ -99,7 +99,7 @@ const tone: Record<Verdict, string> = {
               </span>
             </span>
             <span class="relative h-6" aria-hidden="true">
-              <span class="absolute inset-y-0 left-1/2 w-px bg-zinc-300" />
+              <span class="absolute inset-y-0 left-1/2 w-px bg-mark" />
               <span
                 v-if="
                   experiment.result!.ci && experiment.result!.ci.low !== experiment.result!.ci.high

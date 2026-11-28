@@ -8,9 +8,7 @@ import {
   SlidersHorizontal,
   X,
 } from '@lucide/vue';
-import { motion } from 'motion-v';
 import { Button } from '@/components/ui/button';
-import { stagger } from '@/lib/motion';
 
 /** The product in five steps, one per requirement of the brief, each linking to where it happens. */
 const props = defineProps<{ latestExperiment?: string; latestFailure?: string }>();
@@ -74,17 +72,14 @@ const steps = [
       </Button>
     </div>
     <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      <motion.li
+      <li
         v-for="(step, index) in steps"
         :key="step.title"
         class="flex flex-col gap-2 rounded-md bg-subtle p-4"
-        :initial="{ opacity: 0, y: 8 }"
-        :animate="{ opacity: 1, y: 0 }"
-        :transition="stagger(index)"
       >
         <span class="flex items-center gap-2">
           <span
-            class="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary-strong"
+            class="flex size-7 items-center justify-center rounded-md bg-primary-soft text-primary-strong"
           >
             <component :is="step.icon" class="size-4" aria-hidden="true" />
           </span>
@@ -96,11 +91,11 @@ const steps = [
         }}</span>
         <RouterLink
           :to="step.to()"
-          class="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
+          class="inline-flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline"
         >
           {{ step.cta }} <ArrowRight class="size-3.5" aria-hidden="true" />
         </RouterLink>
-      </motion.li>
+      </li>
     </ol>
   </section>
 </template>

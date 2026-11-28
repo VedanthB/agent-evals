@@ -1,15 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { MotionConfig } from 'motion-v';
-import { ease } from '@/lib/motion';
 import AppSidebar from '@/components/layout/AppSidebar.vue';
 import CommandMenu from '@/components/layout/CommandMenu.vue';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import 'vue-sonner/style.css';
+import { ease } from '@/lib/motion';
+import { useTheme } from '@/lib/theme';
 
 // Below 1280px the sidebar starts collapsed to icons, leaving the width to tables.
 const wide = useMediaQuery('(min-width: 1280px)').value;
+// The toaster follows what is showing: the chosen theme, or the system's under System.
+const { state } = useTheme();
+const toasterTheme = computed(() => (state.value === 'dark' ? 'dark' : 'light'));
 </script>
 
 <template>
@@ -27,7 +32,7 @@ const wide = useMediaQuery('(min-width: 1280px)').value;
         <RouterView />
       </SidebarInset>
       <CommandMenu />
-      <Toaster position="bottom-right" />
+      <Toaster position="bottom-right" :theme="toasterTheme" />
     </SidebarProvider>
   </MotionConfig>
 </template>

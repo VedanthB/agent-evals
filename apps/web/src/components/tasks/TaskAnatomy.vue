@@ -29,7 +29,7 @@ const files = computed(() => Object.keys(props.task.files.fixtures));
       </div>
       <RouterLink
         :to="taskPath(task.id)"
-        class="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+        class="inline-flex items-center gap-1 text-sm font-medium text-primary-strong hover:underline"
       >
         Open this task <ArrowRight class="size-3.5" aria-hidden="true" />
       </RouterLink>

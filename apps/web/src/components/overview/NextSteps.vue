@@ -91,7 +91,7 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
             :class="
               cn(
                 'text-sm font-medium',
-                step.done && 'text-muted-foreground line-through decoration-zinc-300',
+                step.done && 'text-muted-foreground line-through decoration-mark',
               )
             "
           >
@@ -107,7 +107,7 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
         <RouterLink
           v-if="!step.done && step.cta && step.to"
           :to="step.to"
-          class="shrink-0 self-center text-xs font-medium text-primary hover:underline"
+          class="shrink-0 self-center text-xs font-medium text-primary-strong hover:underline"
           >{{ step.cta }}</RouterLink
         >
       </li>

@@ -79,7 +79,7 @@ const openRow = ref<string | null>(null);
 const dot: Record<Tone, string> = {
   ok: 'bg-success',
   warn: 'bg-warning',
-  off: 'bg-zinc-300',
+  off: 'bg-mark',
   down: 'bg-danger',
 };
 </script>

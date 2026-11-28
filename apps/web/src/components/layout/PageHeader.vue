@@ -12,6 +12,10 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Search } from '@lucide/vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { commandMenuOpen } from '@/lib/command-menu';
+import ThemeMenu from './ThemeMenu.vue';
+
+/** The search shortcut as this platform writes it. */
+const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
 
 export interface Crumb {
   label: string;
@@ -59,9 +63,10 @@ defineProps<{
         <span class="hidden flex-1 text-left md:inline">Search…</span>
         <kbd
           class="hidden rounded border bg-background px-1.5 font-mono text-[11px] text-muted-foreground md:inline"
-          >⌘K</kbd
+          >{{ shortcut }}</kbd
         >
       </button>
+      <ThemeMenu />
     </div>
   </header>
 
