@@ -27,9 +27,9 @@ HighLevel's take-home for a "Full Stack Builder" asks for an **agent evals platf
 - The results of one real experiment comparing two configurations.
 - A video.
 
-**Decisions made with the project owner:**
+**Decisions I made early:**
 
-- OpenRouter as the model provider.
+- OpenRouter as the model provider. Later, with an Anthropic key in hand, I moved the sample configs to the Claude API directly (DESIGN.md §20) and kept OpenRouter for other vendors.
 - Docker Compose for the single command.
 - Four sample experiments.
 - A $10–20 cap on model spend.
@@ -52,12 +52,12 @@ An experiment runs one **suite** of tasks under two **configs** (baseline and ca
     ▲                         trace events, check results, artifacts
     │  claim runs with leases, write results
  Worker                       apps/api/src/worker.ts (same codebase, second entry point)
-    │  scheduler → RunExecutor ×4 slots → scoring
+    │  scheduler → RunExecutor ×3 slots (default) → scoring
     │  spec on stdin, events back on file descriptor 3 (JSON lines)
     ▼
  runner/hermes_runner.py      one Python process per run, as an unprivileged slot user,
                               driving Hermes Agent v0.23.4's AIAgent
-                              → OpenRouter (real models) or the built-in mock model
+                              → the Claude API (real models), OpenRouter, or the built-in mock model
 ```
 
 | Part                                     | What it does                                                                                         | Start reading at                                                                                                               |
@@ -85,7 +85,7 @@ When the API starts it runs the database migrations ([migrate.ts](../apps/api/sr
 The new-experiment form ([NewExperimentView.vue](../apps/web/src/views/NewExperimentView.vue)) calls `POST /api/experiments/estimate` as you edit. `estimate()` in [experiments.service.ts](../apps/api/src/experiments/experiments.service.ts) returns:
 
 - the number of runs;
-- the cost per arm, from the OpenRouter price snapshot;
+- the cost per arm, from the model's list price;
 - the time;
 - the smallest difference the design can detect ([planning.ts](../apps/api/src/experiments/planning.ts));
 - warnings;
@@ -163,16 +163,18 @@ The UI ([ExperimentView.vue](../apps/web/src/views/ExperimentView.vue)) polls it
 
 ## 5. How it was reviewed
 
-| What               | How                                                                                                                                   | Record                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| The plan           | An engineering review, then an independent review against the brief, before any code                                                  | [DESIGN.md](DESIGN.md) §2, [BUILD_PLAN.md](BUILD_PLAN.md)           |
-| Hermes integration | A contract test that runs the real runner and real Hermes inside the image against the mock model                                     | `apps/api/test/contract/`                                           |
-| Platform behaviour | 14 end-to-end tests against Postgres and a real worker: the lifecycle, retries, cancel, budget, redaction                             | `apps/api/test/`                                                    |
-| Every sample task  | A self-test proves each task's reference solution passes every check, using the real check engine                                     | [suites.selftest.spec.ts](../apps/api/test/suites.selftest.spec.ts) |
-| Security           | A review that found a symlink path traversal in the check engine (fixed, with a test)                                                 | `git log --grep scoring`                                            |
-| The UI             | Two independent review rounds (design review plus automated detector, axe-core and keyboard checks), five role scores, two fix rounds | [reviews/2026-11-28-ui-review.md](reviews/2026-11-28-ui-review.md)  |
+| What               | How                                                                                                                           | Record                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| The plan           | An engineering review, then an independent review against the brief, before any code                                          | [DESIGN.md](DESIGN.md) §2, [BUILD_PLAN.md](BUILD_PLAN.md)              |
+| Hermes integration | A contract test that runs the real runner and real Hermes inside the image against the mock model                             | `apps/api/test/contract/`                                              |
+| Platform behaviour | 14 end-to-end tests against Postgres and a real worker: the lifecycle, retries, cancel, budget, redaction                     | `apps/api/test/`                                                       |
+| Every sample task  | A self-test proves each task's reference solution passes every check, using the real check engine                             | [suites.selftest.spec.ts](../apps/api/test/suites.selftest.spec.ts)    |
+| Security           | A review that found a symlink path traversal in the check engine (fixed, with a test)                                         | `git log --grep scoring`                                               |
+| The UI             | Two review rounds (design review plus automated detector, axe-core and keyboard checks) and two fix rounds                    | [reviews/2026-11-28-ui-review.md](reviews/2026-11-28-ui-review.md)     |
+| The code           | A whole-repo code review; all 20 findings checked against the code, then fixed or listed as limits                            | [reviews/2026-11-28-code-review.md](reviews/2026-11-28-code-review.md) |
+| Everything         | Four role-based reviews in parallel (hiring panel, staff engineer, evaluation science, product design), scored, then acted on | [reviews/2026-11-28-role-review.md](reviews/2026-11-28-role-review.md) |
 
-UI scores: 29/40, then 30/40 on Nielsen's heuristics. Role scores reached 8/10 for the eval-platform engineer and the HighLevel reviewer; accessibility is the weakest at 6, before the second fix round. Screenshots from every round are in `.gstack/design-review/2026-11-28/` (local only).
+The reviews were run as separate AI agent sessions, each given the code (or screenshots) and the brief but not my conclusions, so they read the work cold. Their scores are a structured way to find weaknesses, not outside validation; what counts is the findings and what I changed because of them, which each record lists.
 
 ## 6. Running it and watching what happens
 
@@ -180,7 +182,7 @@ UI scores: 29/40, then 30/40 on Nielsen's heuristics. Role scores reached 8/10 f
 docker compose up --build     # first build takes several minutes; then open http://localhost:8080
 ```
 
-Without an `.env`, everything works on the free mock configs. Real models need `OPENROUTER_API_KEY` in `.env`, and the spend gate blocks paid experiments until it exists.
+Without an `.env`, everything works on the free mock configs. Real models need `ANTHROPIC_API_KEY` in `.env` (or `OPENROUTER_API_KEY` for OpenRouter configs), and the spend gate blocks paid experiments until it exists.
 
 **To watch a run end to end:**
 
@@ -251,7 +253,7 @@ About seven minutes. It follows the five requirements in order, then the real re
 ## 8. What is not done yet
 
 - **Verification:** the full Docker run with real Hermes on the mock model, and the Playwright smoke test against it.
-- **Phase 3, the paid experiments:** pilot, then E0–E3 under the $20 cap. This needs the owner's approval and an OpenRouter key.
+- **Phase 3, the paid experiments:** pilot, then E0–E3 under the $20 cap, on the Claude API.
 - **Phase 4, the write-up:** the README, `docs/LIMITS.md`, `docs/COSTS.md`, the pre-registration in `docs/EXPERIMENT.md` and a CI workflow are written. Still to come: the results in `docs/EXPERIMENT.md`, measured costs, the bundled results in `results/`, and the video.
 - **Planned, not built** (listed in [DESIGN.md](DESIGN.md) §19):
   - the `pnpm rescore` command;

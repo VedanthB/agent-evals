@@ -1,62 +1,82 @@
 # Experiments: pre-registration
 
-**Status: draft, written before any paid run.** Nothing below has been run on a real model yet.
-Before the full runs, the open decisions at the end are settled, this file is frozen, and the
-task content hashes are committed. Results are added under [Results](#results) afterwards, with
-nothing above that heading changed.
+**Status: draft, written before any paid run.** Nothing below has run on a real model yet.
+Before the pilot I confirm the proposed values marked _proposed_, freeze this file and commit
+the task content hashes. Results go under [Results](#results) afterwards, with nothing above
+that heading changed except the change log.
 
 ## What is being tested
 
-|     | Question                              | Baseline         | Candidate         | Suite                    | Expected                 |
-| --- | ------------------------------------- | ---------------- | ----------------- | ------------------------ | ------------------------ |
-| E0  | Does the platform invent differences? | `haiku-baseline` | an identical copy | agency-core              | No detectable difference |
-| E1  | Does adding the playbook skill help?  | `haiku-baseline` | `haiku-playbook`  | agency-skills            | Better                   |
-| E2  | Does turning on memory help?          | `haiku-baseline` | `haiku-memory`    | agency-memory            | Better, by less than E1  |
-| E3  | Is Sonnet worth its cost over Haiku?  | `haiku-baseline` | `sonnet-baseline` | agency-core (see sizing) | Not stated in advance    |
+|     | Question                              | Baseline         | Candidate         | Suite         | Expected               |
+| --- | ------------------------------------- | ---------------- | ----------------- | ------------- | ---------------------- |
+| E0  | Does the platform invent differences? | `haiku-baseline` | an identical copy | agency-core   | Same, or no difference |
+| E1  | Does adding the playbook skill help?  | `haiku-baseline` | `haiku-playbook`  | agency-skills | Better                 |
+| E2  | Does turning on memory help?          | `haiku-baseline` | `haiku-memory`    | agency-memory | Better                 |
+| E3  | Is Sonnet worth its cost over Haiku?  | `haiku-baseline` | `sonnet-baseline` | agency-core   | Not stated in advance  |
 
-- **E0 is the calibration.** Both arms run the same config. If it reports "better" or "worse",
-  the platform or its noise model is wrong, and nothing else is reported until that is found.
+- **E0 is the calibration.** Both arms run the same config. Besides its verdict, its runs are
+  re-split: each task's six runs are pooled and dealt into random three-and-three halves 2,000
+  times, and the share of splits that give "better" or "worse" must stay near 5% or below.
+  One A/A verdict alone is a single draw and proves little. The re-split script lives in
+  `docs/analysis/` and is written before E0 runs.
 - **E1 and E2 are positive controls.** By construction the candidate has information the
   baseline lacks, so they show the platform detects a real effect and explains it run by run.
-  They are reported as controls, not findings. What is uncertain, and measured, is whether the
-  agent loads the skill without being told to (skill uptake), and whether it applies the
-  current fact when memory also holds stale and look-alike entries.
-- **E3 is the headline.** The outcome is not known in advance.
+  They are reported as controls, not findings. What is genuinely uncertain, and measured, is
+  whether the agent loads the skill (skill uptake), and whether it applies the current fact
+  when memory also holds superseded and look-alike entries.
+- **E3 is the headline.** Its outcome is not known in advance.
 
-All configs use the same toolsets (`terminal`, `file`, `todo`, `skills`), reasoning off, and a
-20-turn limit. Haiku is `anthropic/claude-haiku-5.5`, Sonnet is `anthropic/claude-sonnet-5.5`,
-both through OpenRouter. Hermes is v0.23.4 (commit `8fc0374`), pinned by image digest.
+All configs use the same toolsets (`terminal`, `file`, `todo`, `skills`), reasoning off and a
+20-turn limit. Haiku is `claude-haiku-5-5` and Sonnet is `claude-sonnet-5-5`, both called
+directly on the Claude API, so every call is served by Anthropic and none can drift to another
+upstream mid-experiment. "Reasoning off" is `thinking: disabled` on Haiku and `between_tools`
+on Sonnet, the lowest setting Sonnet 5.5 accepts: no thinking before it answers, only short
+notes between tool calls. Hermes is v0.23.4 (commit `8fc0374`), pinned by image digest. Which
+arm of each task-and-trial pair runs first is decided by a hash of the ids, so neither arm is
+always first.
 
 ## Analysis, fixed now
 
 - **Unit of analysis: the task.** Each task's pass rate is the share of its trials that passed.
-  Runs of one task are not independent, so they are never pooled as if they were.
+  Trials of one task are not independent, so runs are never pooled as if they were.
 - **Primary metric: pass rate**, compared task by task: a paired t-test on the per-task
   differences (candidate minus baseline), with a 95% interval.
-- **Verdict:** the interval above zero is "better", below zero is "worse", and containing zero
-  is "no detectable difference". The report also states the smallest difference the
-  experiment could detect 80% of the time.
-- **Errored runs** (provider or platform failures, not the agent's) are left out of pass rates
-  and retried up to three times. The report repeats the comparison counting them as failures;
-  if that changes the verdict, the write-up says so.
+- **Verdict.** Better if the interval is above zero, worse if below. Same if it includes zero
+  and lies within ±10 points, the smallest difference treated as mattering. No detectable
+  difference if it includes zero but is wider. The report always states the smallest
+  difference the experiment could detect.
+- **E3 decision rule** _(proposed)_: Sonnet is worth it when its extra pass rate is worth more
+  than its extra cost: Δpass × V > Δcost per task, where V, the value of one more passed task,
+  is set at $2, roughly what it costs a person to notice and fix a failed agent task. The
+  rule is applied to the whole 95% interval of Δpass: _worth it_ if even the low end clears
+  the cost, _not worth it_ if even the high end doesn't, _inconclusive_ otherwise. At the
+  planning prices (Δcost ≈ $0.26 per task) the break-even is about 13 points. The report's
+  cost per passed run is shown beside it.
+- **Stopping.** No verdict is read before an experiment completes; while it runs the report
+  says "so far". A cancelled or budget-stopped experiment is exploratory, analysed on its
+  complete trial rounds only. Errored runs are retried automatically (three attempts in all);
+  I don't retry them by hand after seeing results.
+- **Errored runs** (provider or platform failures, not the agent's) are left out of pass rates.
+  The report repeats the comparison counting them as failures. If any arm has errored runs,
+  the write-up also gives the best and worst case: one arm's errored runs counted as passes
+  and the other's as failures, then the reverse.
 - **Secondary metrics,** reported but not used for the verdict: mean score (partial credit),
-  pass^k (every trial of a task passed), cost per run, cost per passed task, duration, model
-  calls and tool calls. For E1, skill uptake; for E2, which memory facts the trace used.
+  pass^k (every trial passed), cost per run, cost per passed run (spend of every finished run
+  divided by the passes), duration, model calls and tool calls, and for E1 skill uptake.
 
 ## Design
 
-- **Trials:** 3 per task for E0 to E2.
-- **E3 size** depends only on cost, fixed before any E3 result exists. After the first real
-  runs measure cost per run, E3 uses the largest task set (agency-core, then core plus skills,
-  then all three suites) that fits under $20, minus what has been spent, minus a $2 reserve. If
-  even agency-core does not fit with Sonnet, a cheaper strong model replaces it, chosen by price
-  before running and recorded here.
-- **Pilot:** one trial per task on the Haiku configs, plus a five-task Sonnet smoke run. Pilot
-  runs are excluded from the analysis. After the pilot, the only changes allowed are fixing
-  broken checks, fixing tasks that fail for infrastructure reasons, and reworking tasks every
-  config passes or every config fails. These rules ignore which config did better, and each
-  change is logged below. Removing ceiling and floor tasks inflates effects slightly; the
-  write-up says so.
+- **Trials:** 3 per task.
+- **Suites are frozen before the pilot.** The pilot (one trial per task on the Haiku configs)
+  may only fix broken checks and infrastructure failures. A task is reworked as too easy or
+  too hard only if it is at ceiling or floor across two pilot trials, and E3's suite is not
+  reworked for difficulty at all, so the pilot can't shape the headline. Every change is
+  logged below. Pilot runs are excluded from the analysis.
+- **The Sonnet smoke run** (five tasks) happens after this file is frozen, and only its errors
+  and cost are looked at.
+- **E3 stays on agency-core.** The skills and memory suites would dilute it: both arms lack the
+  skill and the memory by design. More E3 power comes only from new core tasks written and
+  hashed before the pilot.
 
 ## Planned spend
 
@@ -76,7 +96,8 @@ worker starts no run once the next one would pass it.
 
 ## Power
 
-Detectable difference at 80% power, with the planning spread of 0.35 in per-task differences:
+Detectable difference at 80% power, with the planning spread of 0.35 in per-task differences
+(a spread that already includes the noise of 3 trials; fewer trials per task widen it):
 
 | Tasks | Detectable pass-rate difference |
 | ----- | ------------------------------- |
@@ -84,26 +105,34 @@ Detectable difference at 80% power, with the planning spread of 0.35 in per-task
 | 10    | about 35 points                 |
 | 20    | about 23 points                 |
 
-So with 10 tasks, E3 can only detect a large difference. A "no detectable difference" verdict
-there means "no difference of 35 points or more", not "no difference", and the report says so.
+So with 10 tasks, E3 detects only a large difference. If Sonnet's real advantage is around 15
+points, a 10-task E3 will most likely say "no detectable difference", which means "no
+difference of 35 points or more", not "no difference", and the report says so.
 
-## Decisions needed before the pilot
+## Decisions to confirm before the pilot
 
-These are the owner's calls. The defaults are what DESIGN.md §12 specifies.
-
-1. **E3 size.** Option A (default): agency-core as it is, 10 tasks × 3 trials, about $8.51,
-   detects about 35 points. Option B: write 10 more agency-core tasks and run 20 tasks × 2
-   trials, about $11.34, detects about 23 points. B buys real power for E3, but the new tasks
-   need fixtures, checks, solutions and self-tests first.
-2. **E3 decision rule.** Proposed: recommend Sonnet only if pass rate is better (the interval
-   is above zero) and cost per passed task rises by less than a stated factor. The factor is a
-   product decision; without one, E3 reports the trade-off and makes no recommendation.
-3. **The E3 candidate model.** Sonnet 5.5 by default. A cheaper strong model is used only if
-   the sizing rule says Sonnet does not fit.
+1. **E3 size: option A, confirmed 2026-11-28.** Agency-core as it is, 10 tasks × 3 trials,
+   about $8.51, detects about 35 points. Option B: write 10 more agency-core tasks and run 20 tasks × 2
+   trials, about $11.34, detects about 23 points. B buys real power but needs the new tasks,
+   with fixtures, checks, solutions and self-tests, written and hashed first.
+2. **V, the value of a passed task,** in the E3 rule: $2 proposed.
+3. **The E3 candidate model:** Sonnet 5.5. It fits the budget at the planning prices; if the
+   pilot's measured cost says otherwise, a cheaper strong model is chosen by price before any
+   E3 run and recorded here.
 
 ## Change log
 
-None yet.
+- **2026-11-28, before any paid run.** The paid configs moved from OpenRouter (pinned to the
+  Anthropic upstream) to the Claude API directly: same models, same list prices, one upstream
+  by construction. While wiring it I found that Hermes turns on OpenRouter's response cache by
+  default, which would have replayed one trial's first reply into the next; it is now pinned
+  off for any OpenRouter config.
+- **2026-11-28, smoke test added before the pilot.** One Haiku run and one Sonnet run of
+  `agency-core/lead-source-conversion`, to prove the Claude API path end to end. Only its
+  errors and cost are looked at; it is excluded from every analysis. Its first attempts
+  stopped before any model call on a sandbox bug (the runs folder was root-only), fixed and
+  covered in CI; then both runs completed, for $0.049 in all
+  ([COSTS.md](COSTS.md#measured)).
 
 ## Results
 

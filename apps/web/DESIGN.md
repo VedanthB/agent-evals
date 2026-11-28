@@ -4,7 +4,7 @@ The system-level design (architecture, statistics, data model) is `docs/DESIGN.m
 
 ## Direction
 
-**The category standard, executed at full craft.** The owner chose a conventional, professional product UI over a themed one. Two references set the bar:
+**The category standard, executed at full craft.** I chose a conventional, professional product UI over a themed one. Two references set the bar:
 
 - HighLevel's own product UI, which the reviewers work in daily.
 - The leading agent-eval platforms (Braintrust, LangSmith, Langfuse), whose structure engineers already know.
@@ -56,18 +56,20 @@ All colours are CSS variables in `src/styles/globals.css` (OKLCH), mapped into T
 
 ### Semantic
 
-| Meaning                  | Fill         | Text                | Notes                                                    |
-| ------------------------ | ------------ | ------------------- | -------------------------------------------------------- |
-| Baseline arm             | slate-500    | slate-600           | Always paired with the word "Baseline"                   |
-| Candidate arm            | blue-600     | blue-700            | Always paired with "Candidate"; never a generic accent   |
-| Passed                   | emerald-600  | emerald-700 (5.5:1) | Filled square or check icon                              |
-| Failed                   | red-600      | red-700             | Outlined square or x icon                                |
-| Errored                  | amber-500    | amber-700 (5.0:1)   | Hatched square or warning icon; excluded from statistics |
-| Cancelled, queued        | zinc-300     | zinc-500            | Slashed or dashed square                                 |
-| Experiment completed     | zinc         | zinc-500            | Neutral: green is kept for results, never for "finished" |
-| Better, worse            | emerald, red |                     | Verdict only, never decoration                           |
-| No detectable difference | zinc         |                     | A first-class result, not a warning                      |
-| Insufficient data        | amber        |                     |                                                          |
+| Meaning                  | Fill         | Text                | Notes                                                                              |
+| ------------------------ | ------------ | ------------------- | ---------------------------------------------------------------------------------- |
+| Baseline arm             | slate-500    | slate-600           | Always paired with the word "Baseline"                                             |
+| Candidate arm            | blue-600     | blue-700            | Always paired with "Candidate"; never a generic accent                             |
+| Passed                   | emerald-600  | emerald-700 (5.5:1) | Filled square or check icon                                                        |
+| Failed                   | red-600      | red-700             | Outlined square or x icon                                                          |
+| Errored                  | amber-500    | amber-700 (5.0:1)   | Hatched square or warning icon; excluded from statistics                           |
+| Cancelled, queued        | zinc-300     | zinc-500            | Slashed or dashed square                                                           |
+| Experiment completed     | zinc         | zinc-500            | Neutral: green is kept for results, never for "finished"                           |
+| Better, worse            | emerald, red |                     | Verdict only, never decoration                                                     |
+| No detectable difference | zinc         |                     | A first-class result, not a warning                                                |
+| Same (within ±10 pts)    | zinc         |                     | The whole interval sits inside the equivalence margin; neutral, like no difference |
+| Interim (running)        | outlined     |                     | "So far: …" on a neutral chip; a result can change until the experiment completes  |
+| Insufficient data        | amber        |                     |                                                                                    |
 
 State is never carried by colour alone: every badge and cell has an icon or pattern and a word or accessible label. In dark mode the fills step to the 500 shades, text to the 400 shades and soft backgrounds to the 950 shades.
 
@@ -138,7 +140,7 @@ Product components (`src/components`), each a single responsibility:
 
 ## Refusals
 
-These come from the owner's anti-goals and the craft floor:
+These come from the product's anti-goals and the craft floor:
 
 - stat-tile "hero metrics" (the Overview's summary row is the one exception: four numbers, each with context and a link, never a headline on its own);
 - grids of identical cards as page structure, and nested cards (step strips use borderless tinted tiles inside one panel);

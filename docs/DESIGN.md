@@ -1,6 +1,8 @@
 # Agent Evals: design
 
-Status: reviewed plan, 2026-11-28. Revised after an engineering review and an independent review against the brief. This document describes what the platform does, how it is built and why. It is kept current as the implementation lands; §20 records each significant decision and the alternatives that were rejected.
+Status: built, 2026-11-28; the paid experiments are pending. This document describes what the platform does, how it is built and why, and is kept in step with the code; §20 records each significant decision and the alternatives I rejected.
+
+**In one screen.** Agent Evals runs Hermes Agent, unchanged, on a suite of tasks under two configs (baseline and candidate), several trials each. Every run gets a fresh Hermes home and workspace under its own sandbox user; after the agent stops, mechanical checks grade what it left. The task is the unit of analysis: per-task pass rates are compared with a paired t-test, and the verdict comes from its 95% interval: better, worse, the same within ±10 points, or no detectable difference, always with the smallest effect the experiment could have caught. The runs table is the job queue (leases, fencing tokens, a budget gate), each experiment snapshots everything it ran, and every number links to the runs behind it: trace, checks with evidence, files and log.
 
 ## 1. Problem
 
@@ -40,8 +42,8 @@ Agent Evals answers the question with an experiment. The same tasks run several 
 | Production-grade source code in a Git repository, with a README            | Strict TypeScript, tests at every layer, CI workflow, README                                                                                           | The CI steps pass locally; CI runs once the repo is pushed                     |
 | Design document covering architecture and key decisions                    | This file                                                                                                                                              |                                                                                |
 | Known limits                                                               | `docs/LIMITS.md`, summary in §19                                                                                                                       |                                                                                |
-| Approximate costs of running the system                                    | `docs/COSTS.md` with measured numbers, model in §17                                                                                                    | Reconciled against the OpenRouter key's usage                                  |
-| Results of one real experiment comparing two configurations                | `docs/EXPERIMENT.md`: one pre-registered headline comparison plus a calibration and two positive controls (§12)                                        | Bundled results load on first start                                            |
+| Approximate costs of running the system                                    | `docs/COSTS.md` with measured numbers, model in §17                                                                                                    | Reconciled against the provider's own usage figures                            |
+| Results of one real experiment comparing two configurations                | `docs/EXPERIMENT.md`: one pre-registered headline comparison plus a calibration and two positive controls (§12)                                        | Exported results load on first start (after the runs)                          |
 | A video of the working system                                              | Linked from the README                                                                                                                                 |                                                                                |
 
 ## 3. Concepts
@@ -64,7 +66,7 @@ Agent Evals answers the question with an experiment. The same tasks run several 
 ┌──────────────┐   REST (polled while live)   ┌────────────────────────────────────────┐
 │ Vue 3 SPA    │ ───────────────────────────▶ │ NestJS API (apps/api, src/main.ts)     │
 │ (apps/web)   │ ◀─────────────────────────── │  catalog · configs · experiments ·     │
-└──────────────┘                              │  runs · reports · health · OpenAPI     │
+└──────────────┘                              │  runs · reports · health               │
                                               └──────────────┬─────────────────────────┘
                                                              │ SQL
                                               ┌──────────────▼─────────────────────────┐
@@ -102,7 +104,7 @@ runner/             Python runner for Hermes, mock model server, contract test
 suites/             sample suites: tasks, fixture files, check scripts, scenario memory
 library/skills/     skills that configs can install
 configs/            agent configs as YAML
-results/            exported results of the real experiments, loaded on first start
+results/            exported results of the real experiments (after they run), loaded on first start
 docs/               design, limits, costs, experiment write-up
 ```
 
@@ -124,16 +126,16 @@ The worker therefore spawns `runner/hermes_runner.py` once per run. The runner r
 
 ### 5.2 Agent config to Hermes
 
-| Config field                                  | Hermes                                                                                                                                                                              |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model.id`, e.g. `anthropic/claude-haiku-5.5` | `AIAgent(model=…, base_url="https://openrouter.ai/api/v1", api_key=…)`. The model is always pinned, because Hermes silently picks a default when none is set                        |
-| `model.reasoning`                             | `reasoning_config`, always set explicitly, so two configs never differ by an implicit default                                                                                       |
-| `model.routing` (optional)                    | `providers_order`, `providers_allowed`, so OpenRouter does not move a run to a different upstream mid-experiment                                                                    |
-| `toolsets`                                    | `enabled_toolsets`, always an explicit list, because `None` means every tool. Validated against the toolsets the runner reports for the installed Hermes                            |
-| `skills`                                      | Skill folders copied into `$HERMES_HOME/skills/<category>/<name>/`. The agent sees them in Hermes's skills index and loads them with `skill_view`, as in real use                   |
-| `memory: off`                                 | `skip_memory=True` and no `memory` toolset                                                                                                                                          |
-| `memory: on`                                  | The suite's scenario facts are written to `memories/MEMORY.md` and `USER.md`, and the `memory` toolset is enabled. Hermes loads them into the system prompt at the start of the run |
-| `maxTurns`                                    | `max_iterations`. This is the binding limit                                                                                                                                         |
+| Config field                                                             | Hermes                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model.provider` and `model.id`, e.g. `anthropic` and `claude-haiku-5-5` | `AIAgent(model=…, provider="anthropic", base_url="https://api.anthropic.com", api_key=…)`: Hermes's native Messages API client, the one the sample configs use. `openrouter` with `anthropic/claude-haiku-5.5` gets the OpenRouter base URL and Hermes's OpenAI-compatible client instead. The model is always pinned, because Hermes silently picks a default when none is set |
+| `model.reasoning`                                                        | `reasoning_config`, always set explicitly, so two configs never differ by an implicit default. Off becomes `thinking: disabled` on Haiku 5.5 and `between_tools` on Sonnet 5.5, which rejects `disabled`; Opus 5.5 cannot turn thinking off                                                                                                                                     |
+| `model.routing` (OpenRouter only)                                        | `providers_order`, `providers_allowed`, so OpenRouter does not move a run to a different upstream mid-experiment. The schema refuses it on other providers, where it would be ignored                                                                                                                                                                                           |
+| `toolsets`                                                               | `enabled_toolsets`, always an explicit list, because `None` means every tool. Validated against the toolsets the runner reports for the installed Hermes                                                                                                                                                                                                                        |
+| `skills`                                                                 | Skill folders copied into `$HERMES_HOME/skills/<category>/<name>/`. The agent sees them in Hermes's skills index and loads them with `skill_view`, as in real use                                                                                                                                                                                                               |
+| `memory: off`                                                            | `skip_memory=True` and no `memory` toolset                                                                                                                                                                                                                                                                                                                                      |
+| `memory: on`                                                             | The suite's scenario facts are written to `memories/MEMORY.md` and `USER.md`, and the `memory` toolset is enabled. Hermes loads them into the system prompt at the start of the run                                                                                                                                                                                             |
+| `maxTurns`                                                               | `max_iterations`. This is the binding limit                                                                                                                                                                                                                                                                                                                                     |
 
 Settings that are the same for every run, so only the config varies:
 
@@ -142,6 +144,8 @@ Settings that are the same for every run, so only the config varies:
 - `HERMES_SINGLE_QUERY_SESSION=1`. Dangerous commands are denied instead of auto-approved, and Hermes uses its one-shot behaviour, for example no clarifying questions.
 - No `run_budget_seconds`. Hermes injects a "wrap up" notice into the conversation at 80% of that budget, which would make provider latency part of the treatment. The worker enforces a generous wall-clock limit by killing the process instead.
 - `quiet_mode=True`, `platform="batch"`.
+- OpenRouter's response cache is off (`openrouter.response_cache: false`). Hermes turns it on by default, and it returns a stored reply to an identical request for five minutes. Every trial of a task starts with the same request, so with it on, one trial's first reply would be replayed into the next and the trials would no longer be independent samples.
+- The prompt cache is pinned to the five-minute tier (`prompt_caching.cache_ttl: 5m`), the rate the platform's Anthropic prices assume (§17). Prompt caching changes what input costs, never what the model says.
 
 Comparisons change one thing. Every arm in an experiment gets the same toolsets, including `skills`, so adding a skill changes only the skill content, not the tool list. Turning memory on is the exception, by definition: in Hermes it means enabling the memory tool and loading stored facts.
 
@@ -156,7 +160,7 @@ A run must not be able to see answers, other runs or the platform. Each concurre
   - `home/`: a throwaway `HERMES_HOME` generated from the config. It is never under `~/.hermes`, because Hermes falls back to files there.
   - `workspace/`: the task's starting files and the agent's working directory.
 - **Checks run after the agent is gone.** When the agent stops, the worker kills every process owned by the slot user, including anything left running in the background. It then copies in the task's check scripts and runs them as that same user.
-- **Network.** The worker and its runners cannot reach the API container. They still have internet access, which the runner needs for OpenRouter; see §19.
+- **Network.** The worker and its runners cannot reach the API container. They still have internet access, which the runner needs for the model provider; see §19.
 - **Run-to-run state.** Memory writes, created skills and session history land in a home that is deleted after the run, so runs cannot influence each other through Hermes.
 
 ### 5.4 Trace capture
@@ -266,11 +270,11 @@ The final workspace of every run is stored as a snapshot, capped at 5 MB, and ev
 - **Fencing.** Every write a worker makes for a run checks the lease token: events, check results, artifacts and the final update. A worker whose lease expired cannot overwrite the work of the worker that took the run over. Events, check results and artifacts carry the attempt number, and the report reads only the final attempt.
 - **Heartbeat.** The lease is renewed every 5 seconds while the run is active, well inside its 60-second length. The heartbeat also carries a cancel request back to the run, so a cancel takes effect within seconds. If a renewal finds the lease lost, the worker kills its runner.
 - **Ordering.** Runs are claimed round-robin across configs and tasks.
-- **Concurrency.** There is a global limit, set from the measured memory per runner (about 4 by default) and configurable. A provider rate limit currently surfaces as an errored run that is retried with backoff; **planned:** a per-model rate limiter that backs off before the error.
+- **Concurrency.** There is a global limit, `WORKER_CONCURRENCY` (3 by default), sized to the memory each runner needs. A provider rate limit currently surfaces as an errored run that is retried with backoff; **planned:** a per-model rate limiter that backs off before the error.
 - **Process control.** The runner starts in its own process group. On timeout, cancellation or lease loss the worker sends SIGTERM to the group, then SIGKILL after 10 seconds, then kills anything left under the slot user. Event lines are read continuously and framed; a malformed line becomes a `runner.protocol_error` event, not a crash.
 - **Retries.** Only errored runs are retried, with exponential backoff and at most 2 extra attempts. A failed run is a result and is never retried.
 - **Cancellation.** The API only records `cancel_requested_at` on the experiment. The worker stops claiming its runs, ends running ones, and marks them cancelled. Only the worker changes the state of a running run.
-- **Budget.** The cost of finished runs is summed as they complete. When the next runs would exceed the cap, scheduling stops and the experiment is marked `stopped: budget`. A run whose cost Hermes reports as unknown is priced from its tokens and the OpenRouter price list, marked estimated, and still counts against the cap.
+- **Budget.** The cost of finished runs is summed as they complete. When the next runs would exceed the cap, scheduling stops and the experiment is marked `stopped: budget`. Every run's cost counts against the cap: an Anthropic run is priced from its tokens and the bundled price list, call by call, and an OpenRouter run whose cost Hermes reports as unknown is priced the same way from OpenRouter's list; both are marked estimated.
 - **Shutdown.** On SIGTERM the worker stops claiming, ends its runners and returns their runs to the queue.
 
 ## 8. Statistics
@@ -295,19 +299,21 @@ Both configs ran the same tasks, so the comparison is paired. For each task i, `
 - **95% confidence interval and p-value:** from the paired t-test on `d_i`, `mean(d) ± t(0.975, n − 1) · sd(d) / √n`.
 - **Task breakdown:** how many tasks improved, regressed or stayed the same, and which ones.
 
-A simulation of this design gave the following. With 24 tasks and 3 trials, it detected a built-in effect on half the tasks in 98% of simulated experiments. In simulated A/A experiments, where nothing differs, it reported "Better" in under 3%, below the nominal rate. The simulation is in `docs/analysis/power_sim.py`.
+A simulation of this design (`docs/analysis/power_sim.py`) gave the following. In simulated A/A experiments, where nothing differs, it reported "Better" in under 3% of runs, below the nominal rate. Power depends mostly on the number of tasks: with 24 tasks and 3 trials, a large built-in effect (half the tasks moving from 5% to 85%) was detected in 98% of experiments, but the shipped suites have 10 tasks, which detect only differences of about 35 points (docs/EXPERIMENT.md has the table). The report always states the detectable difference for the experiment at hand.
 
 ### 8.4 Verdict
 
 - **Better:** the interval lies entirely above zero.
 - **Worse:** the interval lies entirely below zero.
-- **No detectable difference:** the interval contains zero. The report still states the direction and the range the data cannot rule out, for example "between −4 and +11 points".
-- **Insufficient data:** fewer than 6 paired tasks, or fewer than 2 completed trials in most tasks.
+- **Same:** the interval contains zero and lies entirely within ±10 points (`EQUIVALENCE_MARGIN`), so any real difference is too small to matter. Using the 95% interval rather than TOST's 90% keeps this call conservative and consistent with the interval the report draws.
+- **No detectable difference:** the interval contains zero but is wider than ±10 points. The report still states the direction and the range the data cannot rule out, for example "between −4 and +11 points", and says plainly that this is not proof the configs are equal.
+- **Insufficient data:** fewer than 6 paired tasks.
+- **While an experiment runs,** the report labels its result "so far": stopping the moment a result looks good inflates false wins.
 
 Edge cases are defined rather than left to arithmetic:
 
 - If every `d_i` is zero, the verdict is no difference.
-- If every `d_i` is the same non-zero value, the interval is that point and the report says every task moved by that amount.
+- If every `d_i` is the same non-zero value, the interval is that point, the p-value comes from the exact sign test (2 × 0.5ⁿ), and the report says every task moved by that amount.
 - A task with no completed trials in one config is dropped from the comparison and listed.
 
 ### 8.5 How precise is this experiment
@@ -342,21 +348,21 @@ Drizzle ORM defines the schema. drizzle-kit generates the SQL migrations, which 
 
 All endpoints are under `/api` and validated with the shared zod schemas. **Planned, not built:** OpenAPI documentation at `/api/docs`.
 
-| Method and path                                                       | Purpose                                                                          |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /health`                                                         | Liveness and readiness: database, worker heartbeat, runner environment           |
-| `GET /runtime`                                                        | Installed Hermes version and available toolsets, as reported by the runner       |
-| `GET /suites`, `GET /suites/:id`, `GET /tasks/:id`                    | Suites and tasks                                                                 |
-| `GET /skills`                                                         | Skill library                                                                    |
-| `GET /configs`, `GET /configs/:id`, `POST /configs`                   | Configs; create, or duplicate with changes                                       |
-| `GET /models`                                                         | OpenRouter models (cached, with prices and context length) plus the offline mock |
-| `POST /experiments/estimate`                                          | Cost, duration and detectable-effect estimate for a draft                        |
-| `POST /experiments`, `GET /experiments`, `GET /experiments/:id`       | Launch, list, detail with progress                                               |
-| `POST /experiments/:id/cancel`, `POST /experiments/:id/retry-errored` | Control                                                                          |
-| `GET /experiments/:id/report`                                         | Metrics, comparison, verdict, task matrix, errored-run sensitivity               |
-| `GET /experiments/:id/export`                                         | The experiment, its runs and their traces as one JSON bundle                     |
-| `GET /runs/:id`                                                       | Outcome, checks with evidence, usage, files                                      |
-| `GET /runs/:id/events?after=`                                         | Trace events after a cursor                                                      |
+| Method and path                                                       | Purpose                                                                                              |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /health`                                                         | Liveness and readiness: database, worker heartbeat, runner environment                               |
+| `GET /runtime`                                                        | Installed Hermes version and available toolsets, as reported by the runner                           |
+| `GET /suites`, `GET /suites/:id`, `GET /tasks/:id`                    | Suites and tasks                                                                                     |
+| `GET /skills`                                                         | Skill library                                                                                        |
+| `GET /configs`, `GET /configs/:id`, `POST /configs`                   | Configs; create, or duplicate with changes                                                           |
+| `GET /models`                                                         | The offline mock, the Claude models and OpenRouter's models (cached), with prices and context length |
+| `POST /experiments/estimate`                                          | Cost, duration and detectable-effect estimate for a draft                                            |
+| `POST /experiments`, `GET /experiments`, `GET /experiments/:id`       | Launch, list, detail with progress                                                                   |
+| `POST /experiments/:id/cancel`, `POST /experiments/:id/retry-errored` | Control                                                                                              |
+| `GET /experiments/:id/report`                                         | Metrics, comparison, verdict, task matrix, errored-run sensitivity                                   |
+| `GET /experiments/:id/export`                                         | The experiment, its runs and their traces as one JSON bundle                                         |
+| `GET /runs/:id`                                                       | Outcome, checks with evidence, usage, files                                                          |
+| `GET /runs/:id/events?after=`                                         | Trace events after a cursor                                                                          |
 
 ## 11. UI
 
@@ -439,14 +445,14 @@ The total model spend for development, pilots and all four experiments is capped
 docker compose up --build      # then open http://localhost:8080
 ```
 
-Prerequisites: Docker with Compose v2, about 6 GB of free disk and 4 GB of memory for Docker. The first build pulls the Hermes image, about 1.2 GB compressed; the measured build time is in the README.
+Prerequisites: Docker with Compose v2, about 6 GB of free disk and 4 GB of memory for Docker. The first build pulls the Hermes image, about 1.2 GB compressed, so allow several minutes.
 
-`.env` is optional (`env_file` with `required: false`). Without an OpenRouter key:
+`.env` is optional (`env_file` with `required: false`). Without a model key:
 
-- the bundled results of the real experiments load on first start, traces included, so every report and run can be explored;
+- once the real experiments have run, their exported results ship in `results/` and load on first start, traces included, so every report and run can be explored without a key;
 - experiments can run end to end on the offline `mock` config.
 
-With `OPENROUTER_API_KEY` in `.env`, real experiments run.
+With `ANTHROPIC_API_KEY` in `.env`, the sample Claude configs run; `OPENROUTER_API_KEY` enables configs that use OpenRouter.
 
 Compose runs `db` (PostgreSQL, not published on a host port), `api` (which also serves the built web app on port 8080) and `worker`. `api` and `worker` share one image; only their start command differs.
 
@@ -454,26 +460,26 @@ For development without the Hermes image, the API and worker run natively agains
 
 ## 14. Testing
 
-| Layer             | Tool                                                                 | What                                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Statistics        | Vitest                                                               | Every function against reference values computed with SciPy, and the edge cases in §8.4                                                    |
-| Scoring           | Vitest                                                               | Each check type on passing, failing and malformed input                                                                                    |
-| Task self-tests   | Vitest                                                               | Every sample task: the reference solution passes its checks, untouched fixtures fail them (§6.4)                                           |
-| Config mapping    | Vitest                                                               | Config to Hermes home and run spec, as snapshots                                                                                           |
-| Outcomes          | Vitest                                                               | Every row of the exit-reason table                                                                                                         |
-| API and worker    | Vitest + Supertest against real Postgres                             | Full lifecycle with the FakeRunner; lease expiry and fencing; retry; cancellation; budget stop; timeout kills the process group            |
-| Sandbox           | Vitest in the image                                                  | The agent cannot read `/app` or reach the API; checks are absent during the run; a planted API key never reaches the database or an export |
-| Runner contract   | Vitest in the image, spawning the real runner against the mock model | Events, files, usage, treatment check                                                                                                      |
-| Import and export | Vitest                                                               | Unchanged files import as no-ops; export then import round-trips                                                                           |
-| UI                | Playwright                                                           | Launch an experiment on the mock config, watch it complete, open the report and a run                                                      |
+| Layer             | Tool                                                                 | What                                                                                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Statistics        | Vitest                                                               | Every function against reference values computed with SciPy, and the edge cases in §8.4                                                                                                   |
+| Scoring           | Vitest                                                               | Each check type on passing, failing and malformed input                                                                                                                                   |
+| Task self-tests   | Vitest                                                               | Every sample task: the reference solution passes its checks, untouched fixtures fail them (§6.4)                                                                                          |
+| Config mapping    | Vitest                                                               | Config to Hermes home and run spec, as snapshots                                                                                                                                          |
+| Outcomes          | Vitest                                                               | Every row of the exit-reason table                                                                                                                                                        |
+| API and worker    | Vitest + Supertest against real Postgres                             | Full lifecycle with the FakeRunner; lease expiry and fencing; retry; cancellation; budget stop; timeout kills the process group                                                           |
+| Sandbox           | `scripts/compose-smoke.sh` in the image job                          | The single command starts the stack and a mock experiment runs through real Hermes as slot users. That isolation holds (no access to `/app` or other runs) has no test yet; see LIMITS.md |
+| Runner contract   | Vitest in the image, spawning the real runner against the mock model | Events, files, usage, treatment check                                                                                                                                                     |
+| Import and export | Vitest                                                               | Unchanged files import as no-ops; export then import round-trips                                                                                                                          |
+| UI                | Playwright                                                           | Launch an experiment on the mock config, watch it complete, open the report and a run                                                                                                     |
 
 A GitHub Actions workflow runs lint, type checks and the tests that do not need the Hermes image. The image tests run in a second job that builds the image.
 
 ## 15. Security
 
 - **No authentication.** The app binds to localhost only, and this is documented as a limit.
-- **The OpenRouter key** is read from `.env`. The worker passes it to the runner on stdin, not through the environment or files. Hermes already strips it from the environment of shell commands.
-- **Redaction.** Every stored payload and every export is redacted for the literal key value and the `sk-or-` pattern, with a test that plants the key in a run's output.
+- **The model keys** (`ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`) are read from `.env`. The worker passes the one a run needs to the runner on stdin, not through the environment or files. Hermes already strips provider keys from the environment of shell commands.
+- **Redaction.** Every stored payload and every export is redacted for the literal key values and the `sk-ant-` and `sk-or-` patterns, with a test that plants a key in a run's output.
 - **Agent isolation** is described in §5.3: a separate user per slot, root-only platform code, the API unreachable from the worker network, and processes killed after the run.
 - **Task authors are trusted.** Check scripts are code, and task definitions can run arbitrary commands as the slot user after the agent finishes.
 
@@ -481,34 +487,37 @@ A GitHub Actions workflow runs lint, type checks and the tests that do not need 
 
 - The worker logs one line when each run starts (run id, task, config, trial, slot) and one when it ends: outcome, score, duration, model and tool calls, cost, and which checks failed. `docker compose logs -f worker` is therefore a live view of an experiment. **Planned:** structured JSON logs with request ids.
 - The runner's stderr is stored per run and shown in the inspector.
-- `/api/health` reports the database, the runs in progress, whether Hermes is available and whether an OpenRouter key is configured; the sidebar shows it.
+- `/api/health` reports the database, the runs in progress, whether Hermes is available and which model providers have a key; the sidebar shows it.
 - The report always shows progress, throughput, errored runs and spend.
 
 ## 17. Costs
 
-Cost per run comes from Hermes, which counts input, output and cache tokens for every model call and prices them. For OpenRouter models Hermes marks this as estimated from the models API. So `docs/COSTS.md` reports two figures: the sum of Hermes's estimates, and the key's actual usage before and after each experiment as reported by OpenRouter.
+Hermes counts input, output, cache-read and cache-write tokens for every model call, and the runner reports the running totals after each call (`model.call` events) and at the end. The worker turns those totals into per-call usage and prices it:
 
-**Formula**, per experiment: `runs × (input tokens × input price + cache-read tokens × cache price + output tokens × output price)`, plus judge calls if used, where runs = tasks × 2 configs × trials. The pre-launch estimate uses earlier runs of the same task and model when they exist, and otherwise a default token profile.
+- **Anthropic models** are priced by the platform from a bundled table of Anthropic's list prices (`apps/api/src/models/anthropic-models.ts`), because Hermes v0.23.4 has no prices for the 5.5 models. Each call is priced on its own, so a Haiku 5.5 call whose prompt passes 100K tokens gets Haiku's long-context rate (5×) without repricing the rest. The cost is marked estimated; `docs/COSTS.md` compares the sum with the Console's usage for the same period.
+- **OpenRouter models** use Hermes's figure, which comes from OpenRouter's own accounting, and fall back to the same per-call pricing from OpenRouter's model list.
 
-**Planning figures**, before measurement, at OpenRouter prices on 2026-11-28:
+**Formula**, per call: `uncached input × input price + cache reads × cache-read price + cache writes × cache-write price + output × output price`, at the call's rate card; an experiment is the sum over its runs, where runs = tasks × 2 configs × trials. Before anything is measured, the estimate uses a default token profile.
 
-- Haiku 5.5 is $0.10 input and $0.50 output per million tokens, about $0.015 per run.
+**Planning figures**, at Anthropic's list prices on 2026-11-28:
+
+- Haiku 5.5 is $0.10 input and $0.50 output per million tokens (5× above 100K-token prompts), about $0.0135 per run.
 - Sonnet 5.5 is $2.00 input and $10.00 output per million tokens, about $0.27 per run.
-- These assume about 120k input and 3k output tokens per run, with no prompt-cache savings.
+- These assume six calls, about 120k input and 3k output tokens per run, with no prompt-cache savings, so they are an upper bound for typical runs: Hermes caches its system prompt, and cache reads cost a tenth of input on Haiku and a twentieth on Sonnet.
 - The first real runs replace these figures with measured ones.
 
 **Budget:** $20 for everything (§12).
 
 **Running costs beyond this take-home:**
 
-- A nightly regression run of 30 tasks × 3 trials × 2 configs on Haiku would cost about $2.70 a night at the planning figures.
+- A nightly regression run of 30 tasks × 3 trials × 2 configs on Haiku would cost about $2.40 a night at the planning figures.
 - Hosting the platform for a team would need a small VM and a managed Postgres, roughly $30–60 a month. Model spend dominates.
 
 ## 18. Assumptions
 
 - One trusted operator runs the platform on their own machine, and task authors are trusted.
 - Tasks are self-contained: the agent needs only the prompt, the files, the skill or the memory. Runs make no intended changes outside their workspace.
-- OpenRouter is the model provider. Prices and model availability are as of 2026-11-28.
+- The sample configs call Claude directly on the Claude API; OpenRouter stays available for other vendors' models. Prices and model availability are as of 2026-11-28.
 - "Better" means a higher pass rate on the experiment's suite. Results generalise only as far as the suite represents the real work.
 - Memory content belongs to the scenario, which is the suite. A config only decides whether the agent has memory.
 - Each run is independent. Hermes's self-improvement is off, so skills and memory are evaluated as configured, not as learned.
@@ -519,10 +528,10 @@ Cost per run comes from Hermes, which counts input, output and cache tokens for 
 A summary; `docs/LIMITS.md` has the detail and the measured numbers.
 
 - **Statistical power** is bounded by the number of tasks. A 10-task suite detects only large effects, and the report says how large.
-- **Network access.** The agent's shell can reach the internet, because the runner needs OpenRouter. Sample tasks need no network, and the trajectory checks flag network commands.
+- **Network access.** The agent's shell can reach the internet, because the runner needs the model provider. Sample tasks need no network, and the trajectory checks flag network commands.
 - **Shared container.** Slot users isolate runs from each other and from the platform. Root inside the container, or a container escape, is outside this model.
 - **Hermes internals.** The runner depends on some, guarded by the pin and the contract test.
-- **Model routing.** OpenRouter can route a model to different upstream providers. Configs can pin the provider order.
+- **Model routing.** OpenRouter can route a model to different upstream providers; OpenRouter configs can pin the provider order. Configs on the Claude API are always served by Anthropic.
 - **Judge bias.** Judge checks, if used, inherit the judge model's biases.
 - **Scale.** One host, one worker pool, no accounts.
 - **Budget.** It stops new runs, not runs in progress, so spending can end slightly above the budget when runs cost more than estimated. Models without a known price cannot run.
@@ -530,16 +539,17 @@ A summary; `docs/LIMITS.md` has the detail and the measured numbers.
 
 ## 20. Decision log
 
-| Decision            | Chosen                                                              | Rejected, and why                                                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How to drive Hermes | Python library, one process per run                                 | CLI one-shot: goes through the gateway daemon, refuses a run budget, and its stream lacks reasoning (its usage file does report cost). API server: config applies to a whole profile. ACP: the same daemon |
-| Hermes runtime      | Official image `v0.23.4`, pinned by digest                          | Building Hermes ourselves: needs Hermes's package manager and a patched SQLite; the riskiest build step for no gain                                                                                        |
-| Comparison shape    | Two configs per experiment                                          | Several candidates per experiment: multiple-comparison corrections cut power, and the report needs a selector                                                                                              |
-| Statistics          | Paired t on task means, verdict from its interval                   | Per-run tests: overstate confidence. A permutation test alongside: two rules that can disagree, and less power at these sizes. Bootstrap: too narrow at small n                                            |
-| Queue               | The `runs` table with leases and fencing tokens                     | BullMQ: adds Redis and a second source of truth. pg-boss: a library for what the runs table already holds                                                                                                  |
-| Live updates        | Polling with cursors                                                | LISTEN/NOTIFY with server-sent events: a dedicated connection, reconnect logic and stream lifecycle, for one local user                                                                                    |
-| Definitions         | YAML files, keyed by content hash, snapshotted into each experiment | Revision tables: more tables and services for history nobody needs to query                                                                                                                                |
-| Isolation           | Slot users, root-only platform code, network split                  | Hermes's Docker terminal backend: needs the Docker socket inside the worker, which is root on the host                                                                                                     |
-| Store               | PostgreSQL with JSONB traces                                        | SQLite: concurrent writers from the worker pool. MongoDB: the reports are relational aggregates                                                                                                            |
-| Check scripts       | TypeScript run by Node's type stripping                             | Python: keeps the stack TypeScript-first                                                                                                                                                                   |
-| Packaging           | One image run as two Compose services, `api` and `worker`           | API and worker in one process: a long experiment competes with the API, and a worker crash takes the API down                                                                                              |
+| Decision            | Chosen                                                                            | Rejected, and why                                                                                                                                                                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How to drive Hermes | Python library, one process per run                                               | CLI one-shot: goes through the gateway daemon, refuses a run budget, and its stream lacks reasoning (its usage file does report cost). API server: config applies to a whole profile. ACP: the same daemon                                                                                   |
+| Hermes runtime      | Official image `v0.23.4`, pinned by digest                                        | Building Hermes ourselves: needs Hermes's package manager and a patched SQLite; the riskiest build step for no gain                                                                                                                                                                          |
+| Model provider      | The Claude API directly for the sample configs; OpenRouter kept for other vendors | OpenRouter only: one key for every vendor, but a middleman that can route a model to another upstream, adds its own response cache, and bills through a second account. The headline experiment compares two Claude models, so a direct, single-upstream provider is the cleaner measurement |
+| Comparison shape    | Two configs per experiment                                                        | Several candidates per experiment: multiple-comparison corrections cut power, and the report needs a selector                                                                                                                                                                                |
+| Statistics          | Paired t on task means, verdict from its interval                                 | Per-run tests: overstate confidence. A permutation test alongside: two rules that can disagree, and less power at these sizes. Bootstrap: too narrow at small n                                                                                                                              |
+| Queue               | The `runs` table with leases and fencing tokens                                   | BullMQ: adds Redis and a second source of truth. pg-boss: a library for what the runs table already holds                                                                                                                                                                                    |
+| Live updates        | Polling with cursors                                                              | LISTEN/NOTIFY with server-sent events: a dedicated connection, reconnect logic and stream lifecycle, for one local user                                                                                                                                                                      |
+| Definitions         | YAML files, keyed by content hash, snapshotted into each experiment               | Revision tables: more tables and services for history nobody needs to query                                                                                                                                                                                                                  |
+| Isolation           | Slot users, root-only platform code, network split                                | Hermes's Docker terminal backend: needs the Docker socket inside the worker, which is root on the host                                                                                                                                                                                       |
+| Store               | PostgreSQL with JSONB traces                                                      | SQLite: concurrent writers from the worker pool. MongoDB: the reports are relational aggregates                                                                                                                                                                                              |
+| Check scripts       | TypeScript run by Node's type stripping                                           | Python: keeps the stack TypeScript-first                                                                                                                                                                                                                                                     |
+| Packaging           | One image run as two Compose services, `api` and `worker`                         | API and worker in one process: a long experiment competes with the API, and a worker crash takes the API down                                                                                                                                                                                |

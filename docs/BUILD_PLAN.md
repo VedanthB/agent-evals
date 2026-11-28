@@ -2,7 +2,7 @@
 
 Working plan for the take-home. The deadline is 2026-11-30 17:52 IST. `DESIGN.md` describes what is built; this file gives the order, what "done" means for each step, and what gets cut if time runs short.
 
-**Spend gate.** Nothing that costs money runs until the platform is built, reviewed and walked through with Vedanth, and he has approved it. Until then every run uses the offline mock model. The OpenRouter key is not requested before that point. Total paid spend afterwards is capped at $20.
+**Spend gate.** Nothing that costs money runs until the platform is built, reviewed and walked through end to end. Until then every run uses the offline mock model, and no model key is configured. Total paid spend afterwards is capped at $20.
 
 ## Phase 1. Build (free, mock model only)
 
@@ -56,15 +56,15 @@ Done when every task's self-test passes: the reference solution passes, the unto
 
 ## Phase 2. Review and walkthrough (Sun 13:00–16:00)
 
-- Code review and security pass; browser QA through Aside; fresh-clone test of `docker compose up --build`.
-- Walk Vedanth through the running system using the mock model: what each part does, how a run is scored, how the verdict is computed, how it maps to the brief (DESIGN §2).
+- Code review and security pass; browser QA; fresh-clone test of `docker compose up --build`.
+- Walk through the running system end to end on the mock model: what each part does, how a run is scored, how the verdict is computed, how it maps to the brief (DESIGN §2).
 - Write the pre-registration in `docs/EXPERIMENT.md`: hypotheses, primary metric, decision rule, E3 sizing rule.
 
-Done when no important review finding is open and Vedanth approves the first paid run.
+Done when no important review finding is open; only then does the first paid run start.
 
 ## Phase 3. Paid experiments (Sun afternoon and evening, only after approval)
 
-- Vedanth puts a $20 credit limit on the OpenRouter key and provides it through a secure prompt.
+- Put a spend limit on the model key before using it (the Claude Console's workspace limit).
 - Pilot: one trial per task on the Haiku configs, plus a five-task Sonnet smoke run, about $2. It measures the real cost per run. Tasks are fixed only under the arm-blind rules in DESIGN §12.
 - Commit the task hashes. Run E0, E1 and E2 (about $3), then E3, sized by the cost-only rule to fit what remains of $20.
 - Export the results into `results/` so they load on first start.
@@ -104,6 +104,6 @@ Stretch, only once the must-haves are done, cut in this order:
 | Runner relies on Hermes internals that behave differently than read | Medium     | Medium | Contract test in M0, against the pinned image                                                    |
 | Slot-user sandbox fights the Hermes image (permissions, home paths) | Medium     | Medium | Built and tested in M1, with FakeRunner probes before any real run                               |
 | Tasks carry no signal: all pass or all fail                         | Medium     | High   | Self-tests, then the pilot, then the arm-blind fix rules                                         |
-| Mac memory pressure slows Docker builds                             | High       | Medium | Builds through `agent-heavy`; one image build per milestone                                      |
+| Docker builds are slow on a laptop                                  | High       | Medium | One image build per milestone; day-to-day work runs natively with the simulated runner           |
 | Real cost per run higher than planned                               | Medium     | Medium | E3 is sized after the pilot measures cost; $20 hard cap on the key                               |
 | Time                                                                | High       | High   | Cut stretch items in the listed order; never cut statistics or scoring tests, or the walkthrough |

@@ -9,6 +9,17 @@ task under both configs. It grades each run with mechanical checks and compares 
 task by task. You get a verdict with a 95% interval, and every number links back to the runs
 behind it.
 
+![An experiment report: the verdict sentence, its 95% interval, and the band of differences this experiment could miss](docs/images/report.jpg)
+
+| The task × trial matrix                | Why a run failed                      |
+| -------------------------------------- | ------------------------------------- |
+| ![Task matrix](docs/images/matrix.jpg) | ![Run inspector](docs/images/run.jpg) |
+
+> **Status.** Built and tested on the free mock model; the paid experiments (Haiku against
+> Sonnet, and the skill and memory controls) are pre-registered in
+> [docs/EXPERIMENT.md](docs/EXPERIMENT.md) and run next. Their results and the video will be
+> linked here.
+
 ## Run it
 
 ```bash
@@ -17,21 +28,40 @@ docker compose up --build      # then open http://localhost:8080
 
 - **No key needed to try it.** The two mock configs drive real Hermes against a scripted
   offline model, so an experiment runs end to end for free.
-- **Real models** need `OPENROUTER_API_KEY` in `.env` (copy `.env.example`). A paid experiment
-  shows its estimated cost and asks for a budget before it starts.
+- **Real models** need `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`): the sample
+  configs call Claude Haiku 5.5 and Sonnet 5.5 directly on the Claude API. Configs with
+  `provider: openrouter` reach other vendors' models with `OPENROUTER_API_KEY`. A paid
+  experiment shows its estimated cost and asks for a budget before it starts.
 - **Prerequisites:** Docker with Compose v2, about 6 GB of free disk and 4 GB of memory for
-  Docker. The first build pulls the pinned Hermes image (about 1.2 GB compressed).
+  Docker. The first build pulls the pinned Hermes image (about 1.2 GB compressed), so allow
+  several minutes.
+
+### A ten-minute tour
+
+1. **Overview** (`/`): the five steps of the product, then every experiment's result on one
+   scale. Start the free comparison from "Next steps": two scripted mock agents, one careful and
+   one sloppy, on the ten agency-core tasks. Sixty runs take about a minute.
+2. **Tasks**: "What a task is" takes one real task apart: instructions, starting files, checks,
+   and how checks become a pass.
+3. **The report** fills in live. The verdict leads: better, worse, the same within ±10 points,
+   or no detectable difference, with its interval and the smallest difference the experiment
+   could have caught.
+4. **Tasks tab**: each square is one run. Open a red one: the failed check and its evidence come
+   first, then the agent's full trace, the files it changed and the log. "Same trial on
+   candidate" opens the run it is paired with.
+5. **Configs**: duplicate one and change a single setting, such as adding the playbook skill;
+   the side panel shows exactly what differs.
 
 ## How it works
 
-| Step              | What happens                                                                                                                                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Tasks**      | A task is a folder: a prompt, starting files, check scripts and a reference solution. A self-test proves the solution passes and the untouched files fail. There are 30 sample tasks in three suites.                |
-| **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Configs are YAML files, or you create them in the UI by duplicating one and changing a setting.                                           |
-| **3. Experiment** | One suite, a baseline and a candidate config, and N trials per task. Each run is a fresh Hermes process with its own Hermes home and workspace, under its own sandbox user.                                          |
-| **4. Grading**    | After the agent stops, checks run against what it left: files, its final reply and its tool calls. Checks are scripts and rules, never a model's opinion. A run passes when every required check passes.             |
-| **5. Verdict**    | The task is the unit of analysis. A paired comparison of per-task pass rates gives "better", "worse" or "no detectable difference", with a 95% interval and the smallest effect this experiment could have detected. |
-| **6. Evidence**   | Every verdict links to its runs. Every run shows its checks with evidence, the full trace (reasoning, tool calls and results), the files it changed, and the log.                                                    |
+| Step              | What happens                                                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Tasks**      | A task is a folder: a prompt, starting files, check scripts and a reference solution. A self-test proves the solution passes and the untouched files fail. There are 30 sample tasks in three suites.                                                                  |
+| **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Configs are YAML files, or you create them in the UI by duplicating one and changing a setting.                                                                                             |
+| **3. Experiment** | One suite, a baseline and a candidate config, and N trials per task. Each run is a fresh Hermes process with its own Hermes home and workspace, under its own sandbox user.                                                                                            |
+| **4. Grading**    | After the agent stops, checks run against what it left: files, its final reply and its tool calls. Checks are scripts and rules, never a model's opinion. A run passes when every required check passes.                                                               |
+| **5. Verdict**    | The task is the unit of analysis. A paired comparison of per-task pass rates gives "better", "worse", "the same" (the interval sits within ±10 points) or "no detectable difference", with a 95% interval and the smallest effect this experiment could have detected. |
+| **6. Evidence**   | Every verdict links to its runs. Every run shows its checks with evidence, the full trace (reasoning, tool calls and results), the files it changed, and the log.                                                                                                      |
 
 The brief's three example changes are the sample experiments:
 
@@ -58,14 +88,14 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 | A single local command                    | `docker compose up --build`                                                                        |
 | Sample tasks and documented assumptions   | 30 tasks in `suites/`; assumptions in [docs/DESIGN.md §18](docs/DESIGN.md#18-assumptions)          |
 | Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md) |
-| One real experiment                       | [docs/EXPERIMENT.md](docs/EXPERIMENT.md): pre-registered; the paid runs are waiting for approval   |
+| One real experiment                       | [docs/EXPERIMENT.md](docs/EXPERIMENT.md): pre-registered before any paid run; results next         |
 
 ## Architecture
 
 ```
-browser ── Vue 3 app ──▶ NestJS API ──▶ PostgreSQL ◀── NestJS worker ──▶ hermes_runner.py ──▶ Hermes Agent ──▶ OpenRouter
-                         (serves the                   (claims runs,     (one process per     v0.23.4,        or the offline
-                          built app)                    grades them)      run, sandbox user)  pinned image    mock model
+browser ── Vue 3 app ──▶ NestJS API ──▶ PostgreSQL ◀── NestJS worker ──▶ hermes_runner.py ──▶ Hermes Agent ──▶ Claude API
+                         (serves the                   (claims runs,     (one process per     v0.23.4,        (or OpenRouter,
+                          built app)                    grades them)      run, sandbox user)  pinned image    or the mock)
 ```
 
 - **The runs table is the queue.** Workers claim runs with `SKIP LOCKED`, hold a lease they
@@ -102,6 +132,28 @@ For UI work without the Hermes image, run the API and worker natively, the worke
 the mock model's scripts without Hermes. [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) has a guided tour,
 the queries for watching a run in Postgres, and the demo script.
 
+## How I built this
+
+I built it as a team of one, with AI as the force multiplier.
+
+- **Product and design first.** Before building screens I wrote down who it is for and what it
+  must not be ([PRODUCT.md](apps/web/PRODUCT.md)), a design system
+  ([apps/web/DESIGN.md](apps/web/DESIGN.md)), and a design doc whose decision log records what
+  I chose and what I cut, with reasons: no task editor (tasks are files, reviewed like code),
+  two configs per experiment rather than many, polling rather than server-sent events, and no
+  LLM judge (checks are mechanical).
+- **AI for the breadth.** I defined the problem, the architecture and the acceptance criteria;
+  Claude Code did most of the typing under that bar, and I verified the behaviour in the
+  running app and in tests.
+- **Review as a loop, not a gate.** Each phase was reviewed by separate AI agent sessions that
+  saw the code (or screenshots) but not my conclusions: a whole-repo code review, a UI review
+  with axe-core and keyboard checks, and a four-role review (hiring panel, staff engineer,
+  evaluation science, product design). Each record in [docs/reviews/](docs/reviews/) lists what
+  was found and what changed. Examples: a lease that lapsed during slow checks, spend that went
+  uncharged when an attempt was abandoned, a polling bug that could freeze the live view, and
+  the "stayed the same" verdict the brief asks for, which the statistics couldn't give until
+  an equivalence margin was added.
+
 ## Docs
 
 - [docs/DESIGN.md](docs/DESIGN.md): the design, with the decisions and what was rejected
@@ -110,4 +162,4 @@ the queries for watching a run in Postgres, and the demo script.
 - [docs/COSTS.md](docs/COSTS.md) and [docs/LIMITS.md](docs/LIMITS.md)
 - [suites/README.md](suites/README.md): how to write a task
 - [apps/web/DESIGN.md](apps/web/DESIGN.md): the interface's design system
-- [docs/reviews/](docs/reviews/): how the work was reviewed
+- [docs/reviews/](docs/reviews/): how the work was reviewed, and what changed because of it

@@ -1,32 +1,49 @@
 # Costs
 
 **Status: planning figures.** No paid run has happened yet. After the first real runs, the
-measured numbers replace the estimates here, next to what OpenRouter actually charged.
+measured numbers replace the estimates here, next to what the Claude Console reports for the
+same period.
 
 ## Where the numbers come from
 
-- **Per run, from Hermes.** Hermes counts input, output and cache tokens for every model call
-  and prices them. For OpenRouter models it marks the price as estimated from the models API.
-  The worker stores each run's usage and cost, and the report sums them per config.
-- **Per experiment, from OpenRouter.** The key's usage before and after each experiment is
-  the actual charge. This file will report both figures, so any gap between Hermes's estimate
-  and the bill is visible.
-- **Before a run, from a token profile.** With nothing measured yet, the estimate assumes about
-  120k input and 3k output tokens per run (six model calls carrying Hermes's system prompt),
-  with no prompt-cache savings.
+- **Per run, from the platform.** Hermes counts uncached input, output, cache-read and
+  cache-write tokens for every model call; the runner reports the running totals after each
+  call and at the end. The worker prices each call from Anthropic's list prices, bundled in
+  `apps/api/src/models/anthropic-models.ts` (Hermes v0.23.4 has no prices for the 5.5 models),
+  stores each run's usage and cost, and the report sums them per config. For OpenRouter models
+  the worker uses Hermes's figure, from OpenRouter's own accounting, when there is one.
+- **Per experiment, from Anthropic.** The Console's usage page for the experiment's time
+  window is the actual charge. This file will report both figures, so any gap between the
+  platform's estimate and the bill is visible.
+- **Before a run, from a token profile.** With nothing measured yet, the estimate assumes six
+  model calls, about 120k input and 3k output tokens per run (Hermes's system prompt is resent
+  on every call), with no prompt-cache savings.
 
-The formula for one experiment is `runs × (input tokens × input price + cache-read tokens ×
-cache price + output tokens × output price)`, where runs = tasks × 2 configs × trials.
+Per call, cost = `uncached input × input price + cache reads × cache-read price + cache writes
+× cache-write price + output × output price`, at the call's rate card. An experiment is the
+sum over its runs, where runs = tasks × 2 configs × trials.
 
 ## Planning figures
 
-OpenRouter prices on 2026-11-28:
+Anthropic list prices on 2026-11-28, per million tokens:
 
-| Model                         | Input, per million | Output, per million | Estimated run |
-| ----------------------------- | ------------------ | ------------------- | ------------- |
-| `anthropic/claude-haiku-5.5`  | $0.10              | $0.50               | $0.0135       |
-| `anthropic/claude-sonnet-5.5` | $2.00              | $10.00              | $0.27         |
-| Mock model (offline)          | free               | free                | $0.00         |
+| Model                                 | Input | Output | Cache read | Cache write (5 min) | Estimated run |
+| ------------------------------------- | ----- | ------ | ---------- | ------------------- | ------------- |
+| `claude-haiku-5-5`, prompt ≤ 100K     | $0.10 | $0.50  | $0.01      | $0.125              | $0.0135       |
+| `claude-haiku-5-5`, prompt above 100K | $0.50 | $2.50  | $0.05      | $0.625              |               |
+| `claude-sonnet-5-5`                   | $2.00 | $10.00 | $0.10      | $2.50               | $0.27         |
+| Mock model (offline)                  | free  | free   | free       | free                | $0.00         |
+
+- **Haiku 5.5 has two rate cards.** A call whose prompt (uncached input plus cache reads and
+  writes) is longer than 100K tokens costs five times as much, on every token type. The worker
+  picks the card per call, so one long call late in a run doesn't reprice the earlier ones.
+- **Caching makes real runs cheaper than the estimate.** Hermes marks its system prompt and
+  the conversation for Anthropic's prompt cache. A write costs 1.25× input once; every later
+  call reads it at a tenth of input on Haiku and a twentieth on Sonnet. Hermes is pinned to the
+  five-minute cache, so the one-hour rate (2× input) never applies.
+- **Thinking is off in every paid config,** so there are no thinking tokens to pay for. On
+  Sonnet 5.5 "off" is its `between_tools` setting: the short notes it writes between tool calls
+  are billed as output.
 
 | Experiment                                                           | Runs      | Estimate |
 | -------------------------------------------------------------------- | --------- | -------- |
@@ -38,8 +55,9 @@ The cap for all development, pilots and experiments is $20.
 
 ## How spending is controlled
 
-- **No paid call without a key.** Without `OPENROUTER_API_KEY`, configs that use OpenRouter
-  cannot start; the mock configs still run end to end.
+- **No paid call without a key.** Without `ANTHROPIC_API_KEY`, configs that use Anthropic
+  cannot start (likewise `OPENROUTER_API_KEY` for OpenRouter configs); the mock configs still
+  run end to end.
 - **Each experiment has a budget.** The worker reserves the estimated cost of every run in
   progress and starts no run once the next one would pass the budget. Runs already going
   finish, so spending can end slightly above the budget when runs cost more than estimated.
@@ -47,14 +65,40 @@ The cap for all development, pilots and experiments is $20.
   estimate refuses it up front.
 - **Abandoned attempts are charged.** A run interrupted by shutdown, a worker error or a lost
   lease still adds what it spent before being retried.
+- **A spend limit on the key.** Set a monthly limit for the workspace in the Claude Console
+  before the first paid run, as a backstop to the platform's own budget.
 
 ## Running costs beyond this take-home
 
 - **A nightly regression check** of 30 tasks × 3 trials × 2 configs on Haiku would cost about
-  $2.40 a night at these figures.
+  $2.40 a night at these figures, less with caching.
 - **Hosting for a team** needs a small VM and a managed Postgres, roughly $30 to $60 a month.
   Model spend dominates.
 
 ## Measured
 
-Not measured yet.
+**Smoke test, 2026-11-28:** one run of each model on `agency-core/lead-source-conversion`, an
+easy task. Both passed. Token counts are Hermes's; costs are the platform's per-call pricing.
+
+| Model               | Calls | Uncached input | Cache reads | Cache writes | Output | Cost    | Planning figure |
+| ------------------- | ----- | -------------- | ----------- | ------------ | ------ | ------- | --------------- |
+| `claude-haiku-5-5`  | 4     | 10             | 24,089      | 9,980        | 1,761  | $0.0024 | $0.0135         |
+| `claude-sonnet-5-5` | 5     | 12             | 32,423      | 10,178       | 1,805  | $0.0468 | $0.27           |
+|                     |       |                |             |              |        | $0.0491 | $0.2835         |
+
+- **Caching carries almost all the input.** The first call writes Hermes's system prompt and
+  tool definitions (about 10K tokens) to the cache; every later call reads them back. Only a
+  dozen input tokens per run were billed at the full rate.
+- **Each run cost about 18% of its planning figure,** because the profile assumes no caching
+  and six calls. Harder tasks take more calls, so the pilot will give the typical figure.
+- **Cache writes are now the largest item:** 54% of the Sonnet run's cost. Each run writes its
+  own copy, because the prompt names the run's own working directory; a fixed workspace path
+  per slot would let runs of one config share it. Not done: it would change what the agent
+  sees between versions.
+- **Hermes reported both costs as unknown,** as expected: v0.23.4 has no prices for the 5.5
+  models, which is why the platform prices Anthropic runs itself.
+- **Earlier attempts of these two runs cost nothing.** They stopped before the first model
+  call, on a sandbox permission bug in the Docker setup (fixed, and now covered in CI).
+
+The Console's figure for the same window is still to be compared with these, once its usage
+page has caught up.
