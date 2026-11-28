@@ -167,11 +167,11 @@ export class RunExecutor {
       if (outcome === 'released') return;
       await killSlotProcesses(slot);
 
-      const workspace = await readFileMap(directories.workspace, SNAPSHOT_LIMITS).catch(
-        (error: unknown) => ({
-          _snapshot_error: { encoding: 'utf8' as const, content: String(error) },
-        }),
-      );
+      const workspace = await readFileMap(directories.workspace, SNAPSHOT_LIMITS, {
+        lenient: true,
+      }).catch((error: unknown) => ({
+        _snapshot_error: { encoding: 'utf8' as const, content: String(error) },
+      }));
       const disposition = classifyEnding(outcome.ending);
       const usage = outcome.usage;
       const cost = await this.costOf(configDef, usage);

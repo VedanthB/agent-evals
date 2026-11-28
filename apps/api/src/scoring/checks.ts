@@ -2,7 +2,8 @@
  * The check engine: scores what a run left behind against its task's checks (DESIGN.md §6).
  * Every check returns a pass/fail, a score in [0, 1] and evidence the run inspector shows.
  */
-import { readFile, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { lstat, open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Check, FileMap, TaskDefinition } from '@agent-evals/contracts';
@@ -53,13 +54,26 @@ function resolveInWorkspace(workspaceDir: string, relative: string): string | nu
   return target === workspaceDir || target.startsWith(workspaceDir + path.sep) ? target : null;
 }
 
+/**
+ * Reads a file the agent left in its workspace. Checks run as root in the worker, so this
+ * refuses anything that is not a regular file whose real path is inside the workspace: a
+ * symlink planted by the agent (say `answer.txt -> /app/.env`) must never be followed.
+ */
 async function readWorkspaceFile(workspaceDir: string, relative: string): Promise<Buffer | null> {
   const target = resolveInWorkspace(workspaceDir, relative);
   if (!target) return null;
   try {
-    const info = await stat(target);
-    if (!info.isFile() || info.size > MAX_FILE_BYTES) return null;
-    return await readFile(target);
+    const realRoot = await realpath(workspaceDir);
+    const real = await realpath(target);
+    if (real !== realRoot && !real.startsWith(realRoot + path.sep)) return null;
+    const info = await lstat(target);
+    if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_FILE_BYTES) return null;
+    const handle = await open(real, constants.O_RDONLY | constants.O_NOFOLLOW);
+    try {
+      return await handle.readFile();
+    } finally {
+      await handle.close();
+    }
   } catch {
     return null;
   }

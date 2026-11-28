@@ -41,10 +41,14 @@ export function storedFileBytes(file: StoredFile): Buffer {
  * Reads every regular file under `dir` (recursively) into a map keyed by forward-slash
  * relative paths. Symlinks are refused so a task cannot pull in files from outside its
  * folder. A missing folder reads as an empty map.
+ *
+ * `lenient` is for snapshots of a run's workspace, which the agent controls: symlinks and
+ * files over the limits are left out instead of failing the whole snapshot.
  */
 export async function readFileMap(
   dir: string,
   limits: FileMapLimits = DEFINITION_LIMITS,
+  options: { lenient?: boolean } = {},
 ): Promise<FileMap> {
   const root = path.resolve(dir);
   const files: FileMap = {};
@@ -62,24 +66,28 @@ export async function readFileMap(
       const absolute = path.join(current, entry.name);
       const relative = path.relative(root, absolute).split(path.sep).join('/');
       const info = await lstat(absolute);
-      if (info.isSymbolicLink())
+      if (info.isSymbolicLink()) {
+        if (options.lenient) continue;
         throw new FileMapLimitError(`Symlinks are not allowed: ${relative}`);
+      }
       if (info.isDirectory()) {
         await walk(absolute);
         continue;
       }
       if (!info.isFile()) continue;
       if (info.size > limits.maxFileBytes) {
+        if (options.lenient) continue;
         throw new FileMapLimitError(
           `${relative} is ${info.size} bytes; the limit is ${limits.maxFileBytes}`,
         );
       }
-      total += info.size;
-      if (total > limits.maxTotalBytes) {
+      if (total + info.size > limits.maxTotalBytes) {
+        if (options.lenient) continue;
         throw new FileMapLimitError(
           `Files under ${dir} exceed ${limits.maxTotalBytes} bytes in total`,
         );
       }
+      total += info.size;
       files[relative] = toStoredFile(await readFile(absolute));
     }
   }

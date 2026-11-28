@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -146,6 +146,22 @@ describe('file checks', () => {
     ]);
     expect(result.checks.map((check) => check.passed)).toEqual([true, false, true, true, true]);
     expect(result.passed).toBe(true);
+  });
+
+  it('never follows a symlink the agent planted, even to an existing file', async () => {
+    const outside = await mkdtemp(path.join(tmpdir(), 'outside-'));
+    try {
+      await writeFile(path.join(outside, 'secret.env'), 'OPENROUTER_API_KEY=sk-or-v1-secret');
+      await symlink(path.join(outside, 'secret.env'), path.join(workspace, 'answer.txt'));
+      const result = await score([
+        { id: 'exists', type: 'file-exists', path: 'answer.txt' },
+        { id: 'leak', type: 'file-regex', path: 'answer.txt', pattern: 'sk-or' },
+      ]);
+      expect(result.checks.map((check) => check.passed)).toEqual([false, false]);
+      expect(JSON.stringify(result.checks)).not.toContain('sk-or-v1-secret');
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
   });
 
   it('refuses paths outside the workspace', async () => {
