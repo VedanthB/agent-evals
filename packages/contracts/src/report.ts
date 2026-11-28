@@ -2,6 +2,7 @@
  * Shapes returned by the read endpoints the web app uses: the experiment report, catalog
  * rows, run detail and trace events. Types only; the API builds them from validated data.
  */
+import type { ConfigChange } from './config-changes.js';
 import type { AgentConfigDefinition, SuiteDefinition, TaskDefinition } from './definitions.js';
 import type {
   Arm,
@@ -103,7 +104,7 @@ export interface ExperimentReport {
   experiment: ExperimentSummary;
   hypothesis: string;
   hermes: { version: string; commit: string };
-  configChanges: { field: string; baseline: unknown; candidate: unknown }[];
+  configChanges: ConfigChange[];
   arms: Record<Arm, ArmReport>;
   comparison: {
     passRate: PairedComparison;
@@ -168,6 +169,18 @@ export interface TaskRow {
   contentHash: string;
 }
 
+/** A task's identity and labels, for lists that only need names (search, run tables). */
+export interface TaskSummary {
+  id: string;
+  suiteId: string;
+  suiteName: string;
+  slug: string;
+  title: string;
+  tags: string[];
+  /** Compared with an experiment's snapshot to tell whether the task changed since. */
+  contentHash: string;
+}
+
 export interface SuiteWithTasks extends SuiteRow {
   tasks: TaskRow[];
 }
@@ -210,6 +223,8 @@ export interface HealthInfo {
   status: 'ok';
   database: 'up';
   runsInProgress: number;
+  /** Runs ready to start for over half a minute while none is running: no worker is taking work. */
+  runsWaiting: number;
   hermes: { version: string; commit: string };
   hermesAvailable: boolean;
   openRouterConfigured: boolean;
@@ -241,6 +256,11 @@ export interface TraceEventRow {
 
 export interface RunEventsPage {
   attempt: number;
+  /** Read before the events, so a finished status means the page holds the attempt's last events. */
   status: RunStatus;
   events: TraceEventRow[];
+  /** Opaque position after this page's last event; pass it as `after` to read on. */
+  cursor: number;
+  /** More events follow this page. */
+  hasMore: boolean;
 }

@@ -1,3 +1,4 @@
+export * from './config-changes.js';
 export * from './definitions.js';
 export * from './experiments.js';
 export * from './files.js';

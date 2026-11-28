@@ -165,12 +165,13 @@ export const SuiteDefinitionSchema = z.object({
   id: SlugSchema,
   name: z.string().min(1),
   description: z.string().min(1),
+  /**
+   * Wall-clock limit for the suite's tasks unless a task sets its own. There is no suite turn
+   * limit: the turn limit is part of the agent config (a task may set its own).
+   */
   defaults: z
-    .object({
-      maxTurns: z.number().int().positive().max(100).default(20),
-      timeoutSeconds: z.number().int().positive().max(1800).default(300),
-    })
-    .default({ maxTurns: 20, timeoutSeconds: 300 }),
+    .object({ timeoutSeconds: z.number().int().positive().max(1800).default(300) })
+    .default({ timeoutSeconds: 300 }),
   scenario: ScenarioSchema.default({ memory: [], userProfile: [] }),
 });
 export type SuiteDefinition = z.infer<typeof SuiteDefinitionSchema>;
