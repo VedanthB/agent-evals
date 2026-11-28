@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "test:contract": "vitest run test/contract",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test:suites": "vitest run test/suites.selftest.spec.ts"
   },
   "dependencies": {
     "@agent-evals/contracts": "workspace:*",

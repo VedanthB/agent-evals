@@ -298,8 +298,14 @@ export class ReportsService {
     };
     const finished = rows.filter((row) => row.outcome === 'passed' || row.outcome === 'failed');
     if (finished.length === 0) return result;
+    // Only a `skill_view` of a skill this arm installed counts; Hermes's skill tool takes
+    // the skill as its `name` argument.
     const viewed = await this.db
-      .selectDistinct({ runId: runEvents.runId, attempt: runEvents.attempt })
+      .selectDistinct({
+        runId: runEvents.runId,
+        attempt: runEvents.attempt,
+        skill: sql<string>`${runEvents.payload}->'args'->>'name'`,
+      })
       .from(runEvents)
       .where(
         and(
@@ -311,9 +317,14 @@ export class ReportsService {
           sql`${runEvents.payload}->>'name' = 'skill_view'`,
         ),
       );
-    const viewedKeys = new Set(viewed.map((row) => `${row.runId}:${row.attempt}`));
     for (const arm of ARMS) {
       if (result[arm].installed.length === 0) continue;
+      const installed = result[arm].installed;
+      const viewedKeys = new Set(
+        viewed
+          .filter((row) => installed.some((skill) => (row.skill ?? '').includes(skill)))
+          .map((row) => `${row.runId}:${row.attempt}`),
+      );
       const armRuns = finished.filter((row) => row.arm === arm);
       const withView = armRuns.filter((row) => viewedKeys.has(`${row.id}:${row.attempt}`)).length;
       result[arm] = {
