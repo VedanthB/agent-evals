@@ -91,10 +91,9 @@ easy task. Both passed. Token counts are Hermes's; costs are the platform's per-
   dozen input tokens per run were billed at the full rate.
 - **Each run cost about 18% of its planning figure,** because the profile assumes no caching
   and six calls. Harder tasks take more calls, so the pilot will give the typical figure.
-- **Cache writes are now the largest item:** 54% of the Sonnet run's cost. Each run writes its
-  own copy, because the prompt names the run's own working directory; a fixed workspace path
-  per slot would let runs of one config share it. Not done: it would change what the agent
-  sees between versions.
+- **Cache writes were the largest item here,** 54% of the Sonnet run's cost, because the cache
+  was cold. Across E3's 60 runs (below), runs shared the cached tool definitions and most of
+  the system prompt.
 - **Hermes reported both costs as unknown,** as expected: v0.23.4 has no prices for the 5.5
   models, which is why the platform prices Anthropic runs itself.
 - **Earlier attempts of these two runs cost nothing.** They stopped before the first model
@@ -114,6 +113,31 @@ easy task. Both passed. Token counts are Hermes's; costs are the platform's per-
   didn't have).
 - **At these rates the rest of the plan costs about $2 rather than $12:** about $0.40 for
   E0–E2's 180 Haiku runs, and about $1.50 for E3, almost all of it the 30 Sonnet runs.
+
+**E0–E3, 2026-11-28:** 240 runs, $1.35.
+
+| Experiment                 | Runs | Spent   | Haiku per run | Sonnet per run |
+| -------------------------- | ---- | ------- | ------------- | -------------- |
+| E0: Haiku A/A              | 60   | $0.1207 | $0.0020       |                |
+| E1: the playbook skill     | 60   | $0.1381 | $0.0018–28    |                |
+| E2: memory                 | 60   | $0.1372 | $0.0017–29    |                |
+| E3: Haiku against Sonnet   | 60   | $0.9579 | $0.0018       | $0.0301        |
+| **Every paid run to date** | 302  | $1.535  |               |                |
+
+- **A Sonnet run costs about 17 times a Haiku run** on the same tasks ($0.0301 against
+  $0.0018), close to the ratio of their list prices; the two used about the same number of
+  calls (4.4 and 4.2).
+- **Cheaper with the skill or memory:** configs that had what they needed finished in fewer
+  calls (3.7–3.8 against 6.5) and cost about a third less per run than the baseline, which
+  spent its calls searching for rules it didn't have.
+- **Where the money goes, across E3's 60 runs:** 88% of all input tokens were read from the
+  prompt cache, and fewer than 1% were billed at the full input rate. Each run wrote about
+  4.7K tokens to the cache: its own part of the system prompt (which names the run's working
+  directory) and each new turn of the conversation. Output is now the largest share of the
+  cost (49% for both models), then cache writes (32% Haiku, 39% Sonnet) and cache reads (18%,
+  12%).
+- **The whole plan cost $1.54 against $12.03 planned,** inside the $20 cap with room for an
+  exploratory follow-up.
 
 The Console's figure for the same window is still to be compared with these, once its usage
 page has caught up.

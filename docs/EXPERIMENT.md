@@ -161,4 +161,81 @@ difference of 35 points or more", not "no difference", and the report says so.
 
 ## Results
 
-Not run yet.
+Run on 2026-11-28: 240 runs, three trials per task, **no errored run**, $1.35 in all. The
+exported bundles are in [`results/`](../results/) and load on first start, so every report
+and run below can be opened in the app without a key.
+
+| Experiment                    | Baseline | Candidate | Difference, 95% interval    | Verdict           | Spent |
+| ----------------------------- | -------- | --------- | --------------------------- | ----------------- | ----- |
+| E0: Haiku against itself      | 100%     | 100%      | 0 points (no spread)        | No difference     | $0.12 |
+| E1: + agency-playbook skill   | 0%       | 100%      | +100 points (no spread)     | Better, p = 0.002 | $0.14 |
+| E2: + memory                  | 0%       | 56.7%     | +56.7 points [+22.9, +90.5] | Better, p = 0.004 | $0.14 |
+| E3: Sonnet 5.5 over Haiku 5.5 | 100%     | 100%      | 0 points (no spread)        | No difference     | $0.96 |
+
+Pass rates are per-task means over 10 tasks. With no errored run, counting errors as failures
+and the best and worst cases are all the same as the main analysis.
+
+### E0: the calibration, and how much it shows
+
+Both arms passed all 60 runs, so the verdict is "no detectable difference", as expected. The
+re-split check ([`analysis/aa_resplit.py`](analysis/aa_resplit.py)) dealt each task's six runs
+into random halves 2,000 times: 0% of splits said "better" or "worse", inside the 5% bar. That
+is a weak test, though: with every run passing there is no variation to re-split, so E0 shows
+the platform invents nothing at ceiling, not how it behaves with noise. The platform's
+statistics are tested separately against SciPy (packages/stats).
+
+### E1: the skill (positive control)
+
+Without the playbook Haiku failed every task; with it, it passed every task, in all three
+trials. The agent loaded the skill (`skill_view`) in 30 of 30 runs, and the mean score rose
+from 0.25 to 1.00. Without the skill, half the runs (15 of 30) searched the machine for the
+playbook, found none, and wrote no file rather than invent the agency's rules; the other half
+wrote output that broke conventions they couldn't know. The searching is why the baseline also
+used more model calls (6.5 against 3.8) and cost more per run ($0.0028 against $0.0018).
+
+### E2: memory (positive control)
+
+Memory took Haiku from 0% to 56.7%, and the score from 0.05 to 0.88. Seven tasks improved and
+none regressed, but memory did not make Haiku reliable: two tasks passed only once in three
+trials, and three never passed although they scored 0.6 to 0.92. The run inspector shows why,
+run by run:
+
+- `cancellation-fees`: in one run the fees were right but keyed by row number instead of
+  booking ID, so no row matched; in two, one booking was charged $0.00 instead of $62.50.
+- `earliest-slots`: the second offered slot was wrong in two runs.
+- `booking-conflicts`: one or two overlapping bookings were missed in two runs.
+- `owner-weekly-update`: the update left out the $1,765 revenue in every run.
+- `inquiry-reply`: the facts were right, but the reply used "3pm" where the client's drafting
+  preference is 24-hour times, and once ran to 150 words for a limit of 120.
+
+This is the uncertainty E2 was there to measure: with superseded and look-alike entries next
+to the current ones, Haiku applies its memory imperfectly.
+
+### E3: is Sonnet worth it?
+
+**Not on this work.** Both models passed every one of their 30 runs, so the pass-rate
+difference is zero with no spread. Sonnet cost $0.0301 a run against Haiku's $0.0018, 16.7
+times as much, for the same result; per passed run the figures are the same. Under the
+pre-registered rule (Δpass × $2 > Δcost), Sonnet would have to pass 1.4 more points of tasks to
+pay for itself, and the observed difference is zero: **not worth it**.
+
+What this does not show: agency-core turned out to be within Haiku's reach (the pilot said so,
+and as pre-registered the suite was not made harder after seeing it). Thirty passes in thirty
+runs bound each model's failure rate on these tasks below about 10% (the rule of three), so a
+small Sonnet edge is not ruled out, but there is no evidence of one, and the decision rule
+answers the question that was asked. Where Sonnet pulls ahead needs harder tasks, which would
+be a new, exploratory experiment.
+
+### Spend
+
+| Step                     | Runs | Spent  | Planning figure |
+| ------------------------ | ---- | ------ | --------------- |
+| Smoke test               | 2    | $0.049 | $0.28           |
+| Pilot                    | 60   | $0.132 | $0.81           |
+| E0, E1, E2               | 180  | $0.396 | $2.43           |
+| E3                       | 60   | $0.958 | $8.51           |
+| **All paid runs so far** | 302  | $1.535 | $12.03          |
+
+Prompt caching is why: Hermes caches its system prompt and tools, so nearly all input is read
+at a tenth of the price (a twentieth on Sonnet). [COSTS.md](COSTS.md#measured) has the token
+counts.

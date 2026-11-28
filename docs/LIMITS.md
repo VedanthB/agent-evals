@@ -8,6 +8,9 @@ What this version does not do, or does only partly, and why. DESIGN.md §19 has 
   a pass-rate difference of about 35 points 80% of the time, 20 tasks about 23 points. More
   trials per task help much less than more tasks. The report always states the detectable
   difference, so "no detectable difference" is never read as "no difference".
+- **Agency-core is within Haiku's reach.** In the real experiment Haiku 5.5 and Sonnet 5.5 both
+  passed every core task, so this suite answers "is Sonnet worth it here?" (no) but cannot
+  show where a stronger model helps. That needs harder tasks, written and hashed before a run.
 - **Results hold for the suite, not beyond it.** "Better" means a higher pass rate on these
   tasks. The sample suites are synthetic work for a marketing agency's CRM; they show how the
   platform measures, not how an agent will do on your real traffic. A team would add suites
@@ -36,6 +39,11 @@ What this version does not do, or does only partly, and why. DESIGN.md §19 has 
   client could connect. On a shared machine, set a random `POSTGRES_PASSWORD` in `.env` before
   the first start. The full fix, a least-privilege database role plus a firewall rule that
   blocks slot users from the database port, is not built.
+- **The model key is in the runner's memory.** The worker hands it to the runner on stdin, and
+  neither the runner's environment nor the agent's shell gets it. But the runner and the
+  agent's shell run as the same slot user, so a hostile agent could in principle read the key
+  from the runner process. The sample agents are trusted models; a hardened setup would keep
+  the key in a proxy outside the sandbox, which the proxy above would also give.
 - **Runs share one container.** Each run executes as its own sandbox user that cannot read the
   platform code, the checks or other runs' files. Root inside the container, or a container
   escape, is outside this model. Hermes's own Docker backend was rejected because it needs the

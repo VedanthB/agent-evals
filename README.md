@@ -9,16 +9,19 @@ task under both configs. It grades each run with mechanical checks and compares 
 task by task. You get a verdict with a 95% interval, and every number links back to the runs
 behind it.
 
-![An experiment report: the verdict sentence, its 95% interval, and the band of differences this experiment could miss](docs/images/report.jpg)
+![The report of E2, a real experiment: memory took Claude Haiku 5.5 from 0% to 57% of tasks passed, with the 95% interval drawn against the band of differences the experiment could miss](docs/images/report.jpg)
 
-| The task × trial matrix                | Why a run failed                      |
-| -------------------------------------- | ------------------------------------- |
-| ![Task matrix](docs/images/matrix.jpg) | ![Run inspector](docs/images/run.jpg) |
+| Every run of every task, per config                                                                     | Why one run failed                                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| ![E2's task matrix: memory fixed seven tasks; two pass only one trial in three](docs/images/matrix.jpg) | ![A failed run: the fees were right, but every row was keyed by line number instead of booking ID](docs/images/run.jpg) |
 
-> **Status.** Built and tested on the free mock model; the paid experiments (Haiku against
-> Sonnet, and the skill and memory controls) are pre-registered in
-> [docs/EXPERIMENT.md](docs/EXPERIMENT.md) and run next. Their results and the video will be
-> linked here.
+> **The real experiment** ([docs/EXPERIMENT.md](docs/EXPERIMENT.md#results), pre-registered):
+> on the agency-core suite, Claude Sonnet 5.5 passed no more tasks than Claude Haiku 5.5 (both
+> 100%) at 17 times the cost per run, so by the pre-registered rule it is **not worth it** for
+> this work. The controls show the platform detects real effects: the agency playbook skill
+> took Haiku from 0% to 100%, and memory from 0% to 57%, with every failure explained run by
+> run. 302 paid runs cost $1.54 in all. The four experiments ship in `results/` and load on
+> first start.
 
 ## Run it
 
