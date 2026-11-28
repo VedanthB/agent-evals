@@ -5,6 +5,7 @@ import { diffLines } from '@/lib/diff';
 import { percent, points, reflow, seconds, tokens, usd } from '@/lib/format';
 import { taskPath } from '@/lib/paths';
 import { slugify } from '@/lib/slug';
+import { promptTokens, usageStep } from '@/lib/usage';
 import { toYaml } from '@/lib/yaml';
 
 describe('format', () => {
@@ -171,5 +172,31 @@ describe('taskPath', () => {
     expect(taskPath('agency-core/dedupe-contacts')).toBe(
       '/suites/agency-core/tasks/dedupe-contacts',
     );
+  });
+});
+
+describe('usage', () => {
+  const counts = (calls: number, input: number, read: number, write: number, output: number) => ({
+    apiCalls: calls,
+    inputTokens: input,
+    cacheReadTokens: read,
+    cacheWriteTokens: write,
+    outputTokens: output,
+  });
+
+  it('counts the whole prompt, cached or not, as input', () => {
+    expect(promptTokens(counts(4, 10, 24_089, 9_980, 1_761))).toBe(34_079);
+  });
+
+  it("gives one step's share of cumulative usage, with its cached part", () => {
+    const first = counts(1, 4, 0, 9_980, 265);
+    const second = counts(2, 6, 10_100, 9_980, 1_231);
+    expect(usageStep(first, null)).toEqual({ calls: 1, input: 9_984, cached: 0, output: 265 });
+    expect(usageStep(second, first)).toEqual({
+      calls: 1,
+      input: 10_102,
+      cached: 10_100,
+      output: 966,
+    });
   });
 });

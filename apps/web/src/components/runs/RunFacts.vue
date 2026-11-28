@@ -3,13 +3,23 @@ import { computed } from 'vue';
 import type { RunDetailView } from '@agent-evals/contracts';
 import InfoTip from '@/components/common/InfoTip.vue';
 import { count, duration, percent, tokens, usd } from '@/lib/format';
+import { promptTokens } from '@/lib/usage';
 
 /** The run's numbers in one row; a summary line, not a set of tiles. */
 const props = defineProps<{ run: RunDetailView }>();
 
+/** How much of the input came from the prompt cache, which bills it at a fraction. */
+function cacheHint(usage: RunDetailView['usage']): string | undefined {
+  if (!usage || (usage.cacheReadTokens === 0 && usage.cacheWriteTokens === 0)) return undefined;
+  return (
+    `Input across all model calls: ${tokens(usage.cacheReadTokens)} read from the prompt cache, ` +
+    `${tokens(usage.cacheWriteTokens)} written to it, and ${tokens(usage.inputTokens)} uncached.`
+  );
+}
+
 const costNote: Record<string, string> = {
   actual: 'Cost reported by the provider.',
-  estimated: 'Estimated by Hermes from token counts and list prices.',
+  estimated: "Estimated from the run's token counts at the model's list prices, call by call.",
   included: 'No charge: the mock model is free.',
   unknown: 'The provider did not report a cost.',
 };
@@ -27,11 +37,9 @@ const facts = computed(() => [
   {
     label: 'Tokens',
     value: props.run.usage
-      ? `${tokens(props.run.usage.inputTokens)} in · ${tokens(props.run.usage.outputTokens)} out`
+      ? `${tokens(promptTokens(props.run.usage))} in · ${tokens(props.run.usage.outputTokens)} out`
       : '—',
-    hint: props.run.usage?.cacheReadTokens
-      ? `${tokens(props.run.usage.cacheReadTokens)} read from the prompt cache.`
-      : undefined,
+    hint: cacheHint(props.run.usage),
   },
   {
     label: 'Agent stopped',

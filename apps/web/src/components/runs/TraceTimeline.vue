@@ -19,6 +19,7 @@ import CodeBlock from '@/components/common/CodeBlock.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { count, tokens, usd } from '@/lib/format';
+import { usageStep } from '@/lib/usage';
 import { cn } from '@/lib/utils';
 
 const props = defineProps<{ events: TraceEventRow[]; live?: boolean }>();
@@ -31,7 +32,10 @@ type Item =
       key: string;
       at: number;
       index: number;
+      /** The whole prompt the call read, cached or not. */
       input: number;
+      /** The part of `input` read from the prompt cache. */
+      cached: number;
       output: number;
       cost: number | null;
     }
@@ -58,6 +62,28 @@ type Item =
 
 const time = (event: TraceEventRow) => new Date(event.ts).getTime();
 
+/** One model call's share of the cumulative usage. Hermes's own cost only when it knew one. */
+function modelItem(
+  key: string,
+  at: number,
+  index: number,
+  usage: Usage,
+  previous: Usage | null,
+): Extract<Item, { kind: 'model' }> {
+  const step = usageStep(usage, previous);
+  const known = usage.costUsd !== null && usage.costStatus !== 'unknown';
+  return {
+    kind: 'model',
+    key,
+    at,
+    index,
+    input: step.input,
+    cached: step.cached,
+    output: step.output,
+    cost: known ? (usage.costUsd ?? 0) - (previous?.costUsd ?? 0) : null,
+  };
+}
+
 const items = computed<Item[]>(() => {
   const result: Item[] = [];
   const tools = new Map<string, Extract<Item, { kind: 'tool' }>>();
@@ -83,15 +109,7 @@ const items = computed<Item[]>(() => {
         // Usage is cumulative; each call shows its own share.
         const usage = p.usage as Usage;
         calls += 1;
-        result.push({
-          kind: 'model',
-          key,
-          at,
-          index: calls,
-          input: usage.inputTokens - (previous?.inputTokens ?? 0),
-          output: usage.outputTokens - (previous?.outputTokens ?? 0),
-          cost: usage.costUsd === null ? null : usage.costUsd - (previous?.costUsd ?? 0),
-        });
+        result.push(modelItem(key, at, calls, usage, previous));
         previous = usage;
         break;
       }
@@ -127,7 +145,15 @@ const items = computed<Item[]>(() => {
           exitReason?: string | null;
           completed?: boolean;
           error?: string | null;
+          usage?: Usage;
         };
+        // The runner reports each call's usage when the next step starts, so the last call
+        // only shows up in the final totals.
+        if (r.usage && usageStep(r.usage, previous).calls > 0) {
+          calls += 1;
+          result.push(modelItem(`${key}-last-call`, at, calls, r.usage, previous));
+          previous = r.usage;
+        }
         result.push({
           kind: 'finish',
           key,
@@ -352,9 +378,10 @@ const json = (value: unknown) =>
             <template v-else-if="item.kind === 'model'">
               <span class="font-medium">Model call {{ item.index }}</span>
               <span class="ml-2 text-muted-foreground tabular-nums">
-                {{ tokens(item.input) }} in · {{ tokens(item.output) }} out<template
-                  v-if="item.cost"
+                {{ tokens(item.input) }} in<template v-if="item.cached">
+                  ({{ tokens(item.cached) }} cached)</template
                 >
+                · {{ tokens(item.output) }} out<template v-if="item.cost">
                   · {{ usd(item.cost) }}</template
                 >
               </span>
