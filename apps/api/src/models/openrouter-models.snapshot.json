@@ -1,0 +1,171 @@
+{
+  "source": "https://openrouter.ai/api/v1/models",
+  "capturedAt": "2026-11-28",
+  "models": [
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "name": "Anthropic: Claude Haiku 5.5",
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.1,
+        "outputPerMillion": 0.5,
+        "cacheReadPerMillion": 0.01
+      }
+    },
+    {
+      "id": "anthropic/claude-opus-5.5",
+      "name": "Anthropic: Claude Opus 5.5",
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 4.0,
+        "outputPerMillion": 20.0,
+        "cacheReadPerMillion": 0.2
+      }
+    },
+    {
+      "id": "anthropic/claude-sonnet-5.5",
+      "name": "Anthropic: Claude Sonnet 5.5",
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 2.0,
+        "outputPerMillion": 10.0,
+        "cacheReadPerMillion": 0.1
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4-pro-0813",
+      "name": "DeepSeek: DeepSeek V4 Pro 0813",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.0999,
+        "outputPerMillion": 5.0,
+        "cacheReadPerMillion": 0.0999
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash",
+      "name": "DeepSeek: DeepSeek V4.1 Flash",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.051,
+        "outputPerMillion": 0.567,
+        "cacheReadPerMillion": 0.018
+      }
+    },
+    {
+      "id": "google/gemini-4-carbon",
+      "name": "Google: Gemini 4 Carbon",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 2.0,
+        "outputPerMillion": 10.0,
+        "cacheReadPerMillion": 0.1
+      }
+    },
+    {
+      "id": "google/gemini-4-hydrogen",
+      "name": "Google: Gemini 4 Hydrogen",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 1.5,
+        "outputPerMillion": 7.5,
+        "cacheReadPerMillion": 0.075
+      }
+    },
+    {
+      "id": "minimax/minimax-m3",
+      "name": "MiniMax: MiniMax M3",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.3,
+        "outputPerMillion": 1.2,
+        "cacheReadPerMillion": 0.06
+      }
+    },
+    {
+      "id": "mistralai/mistral-small-2603",
+      "name": "Mistral: Mistral Small 4",
+      "contextLength": 262144,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.15,
+        "outputPerMillion": 0.6,
+        "cacheReadPerMillion": 0.015
+      }
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "name": "MoonshotAI: Kimi K3.1 Pro",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.2403,
+        "outputPerMillion": 8.4023,
+        "cacheReadPerMillion": 0.2
+      }
+    },
+    {
+      "id": "openai/gpt-6.2-sol",
+      "name": "OpenAI: GPT-6.2 Sol",
+      "contextLength": 1050000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 2.0,
+        "outputPerMillion": 10.0,
+        "cacheReadPerMillion": 0.1
+      }
+    },
+    {
+      "id": "qwen/qwen3.8-flash",
+      "name": "Qwen: Qwen3.8 Flash",
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.15,
+        "outputPerMillion": 0.47,
+        "cacheReadPerMillion": 0.016
+      }
+    },
+    {
+      "id": "qwen/qwen4-max",
+      "name": "Qwen: Qwen4 Max",
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 1.425,
+        "outputPerMillion": 4.275,
+        "cacheReadPerMillion": 0.07125
+      }
+    },
+    {
+      "id": "x-ai/grok-4.3",
+      "name": "SpaceXSI: Grok 4.3",
+      "contextLength": 1000000,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 1.25,
+        "outputPerMillion": 2.5,
+        "cacheReadPerMillion": 0.2
+      }
+    },
+    {
+      "id": "z-ai/glm-5.3",
+      "name": "Z.ai: GLM 5.3",
+      "contextLength": 1048576,
+      "supportsTools": true,
+      "pricing": {
+        "inputPerMillion": 0.0699,
+        "outputPerMillion": 1.4,
+        "cacheReadPerMillion": 0.0689
+      }
+    }
+  ]
+}
