@@ -245,6 +245,21 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     expect(response.body.message).toContain('OPENROUTER_API_KEY');
   });
 
+  it('still estimates a paid experiment without a key, and says why it cannot start', async () => {
+    const response = await http().post('/api/experiments/estimate').send({
+      name: 'paid',
+      hypothesis: 'h',
+      suiteId: 'numbers',
+      baselineConfigId: 'fake-good',
+      candidateConfigId: 'paid',
+      trialsPerTask: 1,
+      budgetUsd: 1,
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.blocker).toContain('OPENROUTER_API_KEY');
+    expect(response.body.runs).toBe(response.body.tasks * 2); // one trial per task, two configs
+  });
+
   it('rejects invalid input with field-level errors', async () => {
     const response = await http().post('/api/experiments').send({ name: '', trialsPerTask: 99 });
     expect(response.status).toBe(422);

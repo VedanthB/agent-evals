@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
-import { and, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { AgentConfigDefinition } from '@agent-evals/contracts';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, type Database } from '../database/database.module.js';
@@ -108,8 +108,16 @@ export class CatalogService {
     return catalog;
   }
 
-  listSuites() {
-    return this.db.query.suites.findMany({ orderBy: (suite, { asc }) => [asc(suite.id)] });
+  async listSuites() {
+    const [rows, counts] = await Promise.all([
+      this.db.query.suites.findMany({ orderBy: (suite, { asc }) => [asc(suite.id)] }),
+      this.db
+        .select({ suiteId: tasks.suiteId, count: sql<number>`count(*)::int` })
+        .from(tasks)
+        .groupBy(tasks.suiteId),
+    ]);
+    const taskCounts = new Map(counts.map((row) => [row.suiteId, row.count]));
+    return rows.map((suite) => ({ ...suite, taskCount: taskCounts.get(suite.id) ?? 0 }));
   }
 
   async getSuite(id: string) {
@@ -119,7 +127,7 @@ export class CatalogService {
       where: eq(tasks.suiteId, id),
       orderBy: (task, { asc }) => [asc(task.slug)],
     });
-    return { ...suite, tasks: suiteTasks };
+    return { ...suite, taskCount: suiteTasks.length, tasks: suiteTasks };
   }
 
   async getTask(id: string) {

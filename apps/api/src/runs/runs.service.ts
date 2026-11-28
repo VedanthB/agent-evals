@@ -21,18 +21,22 @@ export class RunsService {
   /** The run with the checks and artifact list of its latest attempt. */
   async get(id: string) {
     const row = await this.row(id);
-    const detail: RunDetail = {
-      ...toRunSummary(row),
-      finalResponse: row.finalResponse,
-      usage: row.usage,
-      systemPromptSha256: row.systemPromptSha256,
-      treatment: row.treatment,
-    };
     const checks = await this.db
       .select()
       .from(checkResults)
       .where(and(eq(checkResults.runId, id), eq(checkResults.attempt, row.attempt)))
       .orderBy(asc(checkResults.id));
+    const failedChecks = checks
+      .filter((check) => !check.passed)
+      .sort((a, b) => Number(b.required) - Number(a.required))
+      .map((check) => check.checkId);
+    const detail: RunDetail = {
+      ...toRunSummary(row, failedChecks),
+      finalResponse: row.finalResponse,
+      usage: row.usage,
+      systemPromptSha256: row.systemPromptSha256,
+      treatment: row.treatment,
+    };
     const artifacts = await this.db
       .select({ kind: runArtifacts.kind, sizeBytes: runArtifacts.sizeBytes })
       .from(runArtifacts)

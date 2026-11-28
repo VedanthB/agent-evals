@@ -27,7 +27,10 @@ function referenceMessages(solution: FileMap): Record<string, unknown>[] {
       {
         id: `ref-${index}`,
         type: 'function',
-        function: { name: 'write_file', arguments: JSON.stringify({ path: file, content: stored.content }) },
+        function: {
+          name: 'write_file',
+          arguments: JSON.stringify({ path: file, content: stored.content }),
+        },
       },
     ],
   }));
@@ -43,7 +46,11 @@ describe('sample suites', () => {
     await rm(scratch, { recursive: true, force: true });
   });
 
-  async function workspaceFor(task: LoadedTask, label: string, withSolution: boolean): Promise<string> {
+  async function workspaceFor(
+    task: LoadedTask,
+    label: string,
+    withSolution: boolean,
+  ): Promise<string> {
     const dir = path.join(scratch, task.id.replace('/', '__'), label);
     await mkdir(dir, { recursive: true });
     await writeFileMap(dir, task.files.fixtures);
@@ -66,7 +73,9 @@ describe('sample suites', () => {
         messages: referenceMessages(task.files.solution),
       });
       const failedRequired = result.checks.filter((check) => check.required && !check.passed);
-      expect(failedRequired.map((check) => ({ id: check.checkId, evidence: check.evidence }))).toEqual([]);
+      expect(
+        failedRequired.map((check) => ({ id: check.checkId, evidence: check.evidence })),
+      ).toEqual([]);
       // Optional checks may only fail when they look for behaviour a file-only reference
       // cannot show, such as loading a skill.
       const failedOptional = result.checks.filter(

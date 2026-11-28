@@ -17,6 +17,7 @@ import {
 import { DATABASE, type Database } from '../database/database.module.js';
 import { checkResults, runEvents, runs } from '../database/schema.js';
 import { ExperimentsService } from '../experiments/experiments.service.js';
+import { passRatePairs } from './pairing.js';
 
 type RunRow = typeof runs.$inferSelect;
 
@@ -45,8 +46,15 @@ export function diffConfigs(baseline: AgentConfigDefinition, candidate: AgentCon
   const compare = (field: string, a: unknown, b: unknown) => {
     if (JSON.stringify(a) !== JSON.stringify(b)) fields.push({ field, baseline: a, candidate: b });
   };
+  compare('provider', baseline.model.provider, candidate.model.provider);
   compare('model', baseline.model.id, candidate.model.id);
   compare('reasoning', baseline.model.reasoning, candidate.model.reasoning);
+  compare('routing', baseline.model.routing ?? null, candidate.model.routing ?? null);
+  compare(
+    'mockErrorRate',
+    baseline.model.mockErrorRate ?? null,
+    candidate.model.mockErrorRate ?? null,
+  );
   compare('toolsets', [...baseline.toolsets].sort(), [...candidate.toolsets].sort());
   compare('skills', [...baseline.skills].sort(), [...candidate.skills].sort());
   compare('memory', baseline.memory, candidate.memory);
@@ -70,7 +78,7 @@ export class ReportsService {
     const judged = finished.filter((row) => row.outcome === 'passed' || row.outcome === 'failed');
 
     const skillUptake = await this.skillUptake(rows, snapshot);
-    const optionalChecks = await this.checkPassRates(judged);
+    const checkPassRates = await this.checkPassRates(judged);
 
     const taskIds = snapshot.tasks.map((task) => task.id);
     const cells = new Map<string, RunRow[]>();
@@ -161,7 +169,7 @@ export class ReportsService {
       return values.length ? average(values) : null;
     };
 
-    const passComparison = comparePaired(pairsFor(passRate));
+    const passComparison = comparePaired(passRatePairs(rows, taskIds));
     const scoreComparison = comparePaired(pairsFor(scoreMean));
     const sensitivity = comparePaired(pairsFor(passRateErroredAsFailed));
 
@@ -262,7 +270,7 @@ export class ReportsService {
         planning: this.planning(passComparison),
         secondary,
       },
-      checks: optionalChecks,
+      checks: checkPassRates,
       tasks: perTask,
     };
   }
@@ -353,10 +361,12 @@ export class ReportsService {
       .where(
         sql`(${checkResults.runId}, ${checkResults.attempt}) IN (${sql.join(latest, sql`, `)})`,
       );
-    const armOf = new Map(judged.map((row) => [row.id, row.arm]));
+    const runsById = new Map(judged.map((row) => [row.id, row]));
+    // Check ids are unique within a task, not across a suite, so results are kept per task.
     const byCheck = new Map<
       string,
       {
+        taskId: string;
         checkId: string;
         type: string;
         required: boolean;
@@ -364,17 +374,21 @@ export class ReportsService {
       }
     >();
     for (const result of results) {
-      const entry = byCheck.get(result.checkId) ?? {
+      const run = runsById.get(result.runId)!;
+      const key = `${run.taskId}|${result.checkId}`;
+      const entry = byCheck.get(key) ?? {
+        taskId: run.taskId,
         checkId: result.checkId,
         type: result.type,
         required: result.required,
         counts: { baseline: { runs: 0, passed: 0 }, candidate: { runs: 0, passed: 0 } },
       };
-      const arm = armOf.get(result.runId)!;
-      entry.counts[arm].runs += 1;
-      if (result.passed) entry.counts[arm].passed += 1;
-      byCheck.set(result.checkId, entry);
+      entry.counts[run.arm].runs += 1;
+      if (result.passed) entry.counts[run.arm].passed += 1;
+      byCheck.set(key, entry);
     }
-    return [...byCheck.values()].sort((a, b) => a.checkId.localeCompare(b.checkId));
+    return [...byCheck.values()].sort(
+      (a, b) => a.taskId.localeCompare(b.taskId) || a.checkId.localeCompare(b.checkId),
+    );
   }
 }

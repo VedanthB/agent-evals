@@ -10,40 +10,38 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type {
   AgentConfigDefinition,
   CreateExperiment,
+  ExperimentEstimate,
+  ExperimentResult,
   ExperimentSnapshot,
   ExperimentSummary,
   RunSummary,
 } from '@agent-evals/contracts';
+import { comparePaired } from '@agent-evals/stats';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, type Database } from '../database/database.module.js';
-import { agentConfigs, experiments, runs, skills, suites, tasks } from '../database/schema.js';
+import {
+  agentConfigs,
+  checkResults,
+  experiments,
+  runs,
+  skills,
+  suites,
+  tasks,
+} from '../database/schema.js';
 import { ModelsService } from '../models/models.service.js';
 import { RuntimeService } from '../models/runtime.service.js';
+import { passRatePairs, type OutcomeRow } from '../reports/pairing.js';
 import { minimumDetectableEffect } from './planning.js';
 
-/** Planning assumption for how long one run takes, until history exists. */
+/** Planning assumptions for how long one run takes, until history exists. */
 const PLANNING_RUN_SECONDS = 60;
+const MOCK_RUN_SECONDS = 2;
 
 type ExperimentRow = typeof experiments.$inferSelect;
 type RunRow = typeof runs.$inferSelect;
 
-export interface ExperimentEstimate {
-  runs: number;
-  tasks: number;
-  arms: {
-    arm: 'baseline' | 'candidate';
-    configId: string;
-    modelId: string;
-    runCostUsd: number | null;
-  }[];
-  totalCostUsd: number | null;
-  durationMinutes: number;
-  /** Smallest pass-rate difference, in points, this design detects 80% of the time. */
-  detectablePoints: number | null;
-  warnings: string[];
-}
-
-export function toRunSummary(row: RunRow): RunSummary {
+/** `failedChecks` lists the latest attempt's failed check ids, required ones first. */
+export function toRunSummary(row: RunRow, failedChecks: string[] = []): RunSummary {
   return {
     id: row.id,
     experimentId: row.experimentId,
@@ -64,6 +62,7 @@ export function toRunSummary(row: RunRow): RunSummary {
     toolCalls: row.toolCalls,
     startedAt: row.startedAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,
+    failedChecks,
   };
 }
 
@@ -108,7 +107,6 @@ export class ExperimentsService {
     const runtime = await this.runtime.describe();
     for (const config of [baseline, candidate])
       this.checkToolsets(config.definition, runtime.toolsets);
-    this.checkSpendGate([baseline.definition, candidate.definition]);
 
     const skillIds = [...new Set([...baseline.definition.skills, ...candidate.definition.skills])];
     const skillRows = skillIds.length
@@ -133,16 +131,20 @@ export class ExperimentsService {
 
   /**
    * Real models cost money, so they need a key the operator configured on purpose. Without
-   * one only the offline mock model can run (DESIGN.md §12, spend gate).
+   * one only the offline mock model can run (DESIGN.md §12, spend gate). Estimating is
+   * always allowed, so a paid experiment can be planned before the key exists.
    */
-  private checkSpendGate(definitions: AgentConfigDefinition[]): void {
-    const paid = definitions.filter((definition) => definition.model.provider === 'openrouter');
-    if (paid.length && !this.config.OPENROUTER_API_KEY) {
-      throw new UnprocessableEntityException(
-        `Config(s) ${paid.map((d) => `"${d.id}"`).join(', ')} use a paid OpenRouter model, and no ` +
-          'OPENROUTER_API_KEY is configured. Add the key to .env to run real models, or use the mock configs.',
-      );
-    }
+  private spendGateProblem(definitions: AgentConfigDefinition[]): string | null {
+    const paid = [
+      ...new Set(
+        definitions.filter((d) => d.model.provider === 'openrouter').map((d) => `"${d.id}"`),
+      ),
+    ];
+    if (paid.length === 0 || this.config.OPENROUTER_API_KEY) return null;
+    return (
+      `Config(s) ${paid.join(', ')} use a paid OpenRouter model, and no OPENROUTER_API_KEY is ` +
+      'configured. Add the key to .env to run real models, or use the mock configs.'
+    );
   }
 
   /**
@@ -151,6 +153,7 @@ export class ExperimentsService {
    */
   async estimate(input: CreateExperiment): Promise<ExperimentEstimate> {
     const { suiteTasks, baseline, candidate } = await this.plan(input);
+    const blocker = this.spendGateProblem([baseline.definition, candidate.definition]);
     const arms = await Promise.all(
       (
         [
@@ -190,15 +193,26 @@ export class ExperimentsService {
       arms,
       totalCostUsd,
       durationMinutes: Math.ceil(
-        (runsPerArm * 2 * PLANNING_RUN_SECONDS) / 60 / this.config.WORKER_CONCURRENCY,
+        [baseline, candidate].reduce(
+          (seconds, row) =>
+            seconds +
+            runsPerArm *
+              (row.definition.model.provider === 'mock' ? MOCK_RUN_SECONDS : PLANNING_RUN_SECONDS),
+          0,
+        ) /
+          60 /
+          this.config.WORKER_CONCURRENCY,
       ),
       detectablePoints: detectable === null ? null : Math.round(detectable * 100),
       warnings,
+      blocker,
     };
   }
 
   async create(input: CreateExperiment): Promise<ExperimentSummary> {
     const { suite, suiteTasks, baseline, candidate, skillRows, runtime } = await this.plan(input);
+    const blocker = this.spendGateProblem([baseline.definition, candidate.definition]);
+    if (blocker) throw new UnprocessableEntityException(blocker);
     const estimate = await this.estimate(input);
     const estimatedRunCostUsd =
       estimate.arms.reduce((sum, arm) => sum + (arm.runCostUsd ?? 0), 0) /
@@ -299,9 +313,40 @@ export class ExperimentsService {
     return progress;
   }
 
+  /** The headline comparison per experiment, from one query over judged runs. */
+  private async resultsFor(ids: string[]) {
+    const results = new Map<string, ExperimentResult>();
+    if (ids.length === 0) return results;
+    const rows = await this.db
+      .select({
+        experimentId: runs.experimentId,
+        taskId: runs.taskId,
+        arm: runs.arm,
+        outcome: runs.outcome,
+      })
+      .from(runs)
+      .where(and(inArray(runs.experimentId, ids), inArray(runs.outcome, ['passed', 'failed'])));
+    const byExperiment = new Map<string, OutcomeRow[]>();
+    for (const row of rows) {
+      byExperiment.set(row.experimentId, [...(byExperiment.get(row.experimentId) ?? []), row]);
+    }
+    for (const [id, outcomes] of byExperiment) {
+      const comparison = comparePaired(passRatePairs(outcomes));
+      if (comparison.n === 0) continue;
+      results.set(id, {
+        verdict: comparison.verdict,
+        n: comparison.n,
+        meanDifference: comparison.meanDifference,
+        ci: comparison.ci,
+      });
+    }
+    return results;
+  }
+
   private toSummary(
     row: ExperimentRow,
     progress: ExperimentSummary['progress'],
+    result: ExperimentResult | null,
   ): ExperimentSummary {
     return {
       id: row.id,
@@ -318,13 +363,17 @@ export class ExperimentsService {
       startedAt: row.startedAt?.toISOString() ?? null,
       finishedAt: row.finishedAt?.toISOString() ?? null,
       progress,
+      result,
     };
   }
 
   async list(): Promise<ExperimentSummary[]> {
     const rows = await this.db.select().from(experiments).orderBy(desc(experiments.createdAt));
-    const progress = await this.progressFor(rows.map((row) => row.id));
-    return rows.map((row) => this.toSummary(row, progress.get(row.id)!));
+    const ids = rows.map((row) => row.id);
+    const [progress, results] = await Promise.all([this.progressFor(ids), this.resultsFor(ids)]);
+    return rows.map((row) =>
+      this.toSummary(row, progress.get(row.id)!, results.get(row.id) ?? null),
+    );
   }
 
   async getRow(id: string): Promise<ExperimentRow> {
@@ -336,8 +385,8 @@ export class ExperimentsService {
 
   async get(id: string): Promise<ExperimentSummary> {
     const row = await this.getRow(id);
-    const progress = await this.progressFor([id]);
-    return this.toSummary(row, progress.get(id)!);
+    const [progress, results] = await Promise.all([this.progressFor([id]), this.resultsFor([id])]);
+    return this.toSummary(row, progress.get(id)!, results.get(id) ?? null);
   }
 
   /** The configs and task list an experiment ran, without file contents. */
@@ -364,7 +413,28 @@ export class ExperimentsService {
       .from(runs)
       .where(eq(runs.experimentId, id))
       .orderBy(runs.taskId, runs.arm, runs.trial);
-    return rows.map(toRunSummary);
+    const failures = await this.db
+      .select({
+        runId: checkResults.runId,
+        attempt: checkResults.attempt,
+        checkId: checkResults.checkId,
+        required: checkResults.required,
+      })
+      .from(checkResults)
+      .innerJoin(runs, eq(runs.id, checkResults.runId))
+      .where(
+        and(
+          eq(runs.experimentId, id),
+          eq(checkResults.passed, false),
+          eq(checkResults.attempt, runs.attempt),
+        ),
+      )
+      .orderBy(desc(checkResults.required), checkResults.id);
+    const failed = new Map<string, string[]>();
+    for (const failure of failures) {
+      failed.set(failure.runId, [...(failed.get(failure.runId) ?? []), failure.checkId]);
+    }
+    return rows.map((row) => toRunSummary(row, failed.get(row.id)));
   }
 
   /** Records the request; the worker stops the runs (only the worker changes running runs). */
