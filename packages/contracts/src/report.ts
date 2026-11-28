@@ -116,6 +116,8 @@ export interface ExperimentReport {
     };
     planning: {
       sdDifference: number | null;
+      /** What this many tasks detects at the planning spread; a bound when the observed spread is zero. */
+      typicalDetectable: number | null;
       tasksFor10Points: number | null;
       tasksFor20Points: number | null;
     };

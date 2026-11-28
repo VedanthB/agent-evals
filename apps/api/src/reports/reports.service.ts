@@ -17,6 +17,7 @@ import {
 import { DATABASE, type Database } from '../database/database.module.js';
 import { checkResults, runEvents, runs } from '../database/schema.js';
 import { ExperimentsService } from '../experiments/experiments.service.js';
+import { minimumDetectableEffect } from '../experiments/planning.js';
 import { passRatePairs } from './pairing.js';
 
 type RunRow = typeof runs.$inferSelect;
@@ -280,6 +281,7 @@ export class ReportsService {
     const sd = comparison.sdDifference;
     return {
       sdDifference: sd,
+      typicalDetectable: minimumDetectableEffect(comparison.n),
       tasksFor10Points: sd === null ? null : tasksNeeded(sd, 0.1),
       tasksFor20Points: sd === null ? null : tasksNeeded(sd, 0.2),
     };
