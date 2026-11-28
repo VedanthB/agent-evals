@@ -19,8 +19,9 @@ the change log.
 - **E0 is the calibration.** Both arms run the same config. Besides its verdict, its runs are
   re-split: each task's six runs are pooled and dealt into random three-and-three halves 2,000
   times, and the share of splits that give "better" or "worse" must stay near 5% or below.
-  One A/A verdict alone is a single draw and proves little. The re-split script lives in
-  `docs/analysis/` and is written before E0 runs.
+  One A/A verdict alone is a single draw and proves little. The re-split script,
+  [`analysis/aa_resplit.py`](analysis/aa_resplit.py), was written and committed before E0
+  ran; it applies the platform's own verdict rule to every split.
 - **E1 and E2 are positive controls.** By construction the candidate has information the
   baseline lacks, so they show the platform detects a real effect and explains it run by run.
   They are reported as controls, not findings. What is genuinely uncertain, and measured, is
