@@ -6,3 +6,10 @@ docs/analysis/
 results/
 suites/**/fixtures/
 suites/**/solution/
+# Task and skill content is hashed into every experiment's snapshot; reformatting it would
+# mark every task as changed since earlier runs.
+suites/**/checks/
+library/
+# Generated or tool state.
+apps/api/drizzle/meta/
+apps/web/.impeccable/

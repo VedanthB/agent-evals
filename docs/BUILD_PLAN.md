@@ -99,11 +99,11 @@ Stretch, only once the must-haves are done, cut in this order:
 
 ## Risks
 
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| Runner relies on Hermes internals that behave differently than read | Medium | Medium | Contract test in M0, against the pinned image |
-| Slot-user sandbox fights the Hermes image (permissions, home paths) | Medium | Medium | Built and tested in M1, with FakeRunner probes before any real run |
-| Tasks carry no signal: all pass or all fail | Medium | High | Self-tests, then the pilot, then the arm-blind fix rules |
-| Mac memory pressure slows Docker builds | High | Medium | Builds through `agent-heavy`; one image build per milestone |
-| Real cost per run higher than planned | Medium | Medium | E3 is sized after the pilot measures cost; $20 hard cap on the key |
-| Time | High | High | Cut stretch items in the listed order; never cut statistics or scoring tests, or the walkthrough |
+| Risk                                                                | Likelihood | Impact | Mitigation                                                                                       |
+| ------------------------------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------ |
+| Runner relies on Hermes internals that behave differently than read | Medium     | Medium | Contract test in M0, against the pinned image                                                    |
+| Slot-user sandbox fights the Hermes image (permissions, home paths) | Medium     | Medium | Built and tested in M1, with FakeRunner probes before any real run                               |
+| Tasks carry no signal: all pass or all fail                         | Medium     | High   | Self-tests, then the pilot, then the arm-blind fix rules                                         |
+| Mac memory pressure slows Docker builds                             | High       | Medium | Builds through `agent-heavy`; one image build per milestone                                      |
+| Real cost per run higher than planned                               | Medium     | Medium | E3 is sized after the pilot measures cost; $20 hard cap on the key                               |
+| Time                                                                | High       | High   | Cut stretch items in the listed order; never cut statistics or scoring tests, or the walkthrough |

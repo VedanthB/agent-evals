@@ -1,0 +1,57 @@
+# Lint, type checks and the tests that need no Hermes image (DESIGN.md §14). The image's
+# contract and sandbox tests need the Hermes image and run in the image job.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_DB: agent_evals
+          POSTGRES_USER: agent_evals
+          POSTGRES_PASSWORD: agent_evals
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U agent_evals -d agent_evals"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: API and worker against Postgres
+        run: pnpm --filter @agent-evals/api test:e2e
+      - name: Task self-tests
+        run: pnpm --filter @agent-evals/api test:suites
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the test stage, on the pinned Hermes image
+        run: docker build --target dev --tag agent-evals:dev .
+      - name: Runner contract tests against real Hermes and the mock model
+        run: docker run --rm agent-evals:dev
+      - name: Build the runtime image
+        run: docker compose build

@@ -196,8 +196,8 @@ Useful queries in `psql`:
 -- The queue: what is waiting, running and done, per experiment
 SELECT experiment_id, status, outcome, count(*) FROM runs GROUP BY 1, 2, 3 ORDER BY 1;
 
--- One run's trace, in order
-SELECT seq, type, left(payload::text, 120) FROM run_events WHERE run_id = '<run id>' ORDER BY seq;
+-- One run's trace, in the order it was stored
+SELECT seq, type, left(payload::text, 120) FROM run_events WHERE run_id = '<run id>' ORDER BY id;
 
 -- Why runs failed
 SELECT check_id, count(*) FROM check_results WHERE NOT passed GROUP BY 1 ORDER BY 2 DESC;
@@ -224,9 +224,9 @@ About seven minutes. It follows the five requirements in order, then the real re
 
 1. **The question** (30 s). "We changed the agent. Did it get better, and how sure are we?" Start on the Overview: its five-step strip is the brief's five requirements, the Results chart shows every experiment's verdict on one scale, and Next steps shows where a newcomer goes first.
 2. **Tasks and scoring** (60 s), requirement 1.
-   - Suites → Agency core → _De-duplicate a contacts export_.
-   - Show the prompt, the starting files and the checks.
-   - Back on Suites, the "Adding a task" guide shows that tasks are plain files.
+   - Tasks: "What a task is" takes one real task apart: instructions, starting files, checks, and how checks become a pass.
+   - Open it, _De-duplicate a merged contacts export_, to show the check script and the reference solution.
+   - Below, every suite lists its tasks with what each one measures; the "Adding a task" guide shows tasks are plain files.
 3. **Configs** (60 s), requirement 2.
    - Configs → _Haiku baseline_ → Duplicate and edit.
    - Add the agency-playbook skill.
@@ -252,10 +252,9 @@ About seven minutes. It follows the five requirements in order, then the real re
 
 - **Verification:** the full Docker run with real Hermes on the mock model, and the Playwright smoke test against it.
 - **Phase 3, the paid experiments:** pilot, then E0–E3 under the $20 cap. This needs the owner's approval and an OpenRouter key.
-- **Phase 4, the write-up:** README, `docs/LIMITS.md`, `docs/COSTS.md`, `docs/EXPERIMENT.md` with the pre-registration and results, the bundled results in `results/`, and the video.
+- **Phase 4, the write-up:** the README, `docs/LIMITS.md`, `docs/COSTS.md`, the pre-registration in `docs/EXPERIMENT.md` and a CI workflow are written. Still to come: the results in `docs/EXPERIMENT.md`, measured costs, the bundled results in `results/`, and the video.
 - **Planned, not built** (listed in [DESIGN.md](DESIGN.md) §19):
   - the `pnpm rescore` command;
   - OpenAPI docs;
   - a per-model rate limiter;
-  - links from check evidence to trace steps;
-  - a CI workflow.
+  - links from check evidence to trace steps.

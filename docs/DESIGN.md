@@ -37,7 +37,7 @@ Agent Evals answers the question with an experiment. The same tasks run several 
 | Runs locally with a single command                                         | `docker compose up --build` (§13)                                                                                                                      | Fresh-clone run during QA                                                      |
 | Includes a sample task set that demonstrates the platform                  | Three suites of about 10 tasks, a skill, scenario memory (§12)                                                                                         | Pilot runs, then the real experiments                                          |
 | Document any assumptions                                                   | §18                                                                                                                                                    |                                                                                |
-| Production-grade source code in a Git repository, with a README            | Strict TypeScript, tests at every layer, CI workflow, README                                                                                           | CI green                                                                       |
+| Production-grade source code in a Git repository, with a README            | Strict TypeScript, tests at every layer, CI workflow, README                                                                                           | The CI steps pass locally; CI runs once the repo is pushed                     |
 | Design document covering architecture and key decisions                    | This file                                                                                                                                              |                                                                                |
 | Known limits                                                               | `docs/LIMITS.md`, summary in §19                                                                                                                       |                                                                                |
 | Approximate costs of running the system                                    | `docs/COSTS.md` with measured numbers, model in §17                                                                                                    | Reconciled against the OpenRouter key's usage                                  |
@@ -89,7 +89,7 @@ Agent Evals answers the question with an experiment. The same tasks run several 
                                               └────────────────────────────────────────┘
 ```
 
-The worker and the API are the same NestJS codebase with two entry points, run as two Compose services from one image. The worker cannot reach the API over the network (§15). Live progress in the UI comes from polling the API every 1–2 seconds while an experiment is running. A run's trace is read with a cursor (`?afterSeq=`), so the inspector streams new steps without re-reading old ones.
+The worker and the API are the same NestJS codebase with two entry points, run as two Compose services from one image. The worker cannot reach the API over the network (§15). Live progress in the UI comes from polling the API every 1–2 seconds while an experiment is running. A run's trace is read with a cursor (`?after=`, the position the previous page returned), so the inspector streams new steps without re-reading old ones.
 
 Repository layout (pnpm workspaces):
 
@@ -356,7 +356,7 @@ All endpoints are under `/api` and validated with the shared zod schemas. **Plan
 | `GET /experiments/:id/report`                                         | Metrics, comparison, verdict, task matrix, errored-run sensitivity               |
 | `GET /experiments/:id/export`                                         | The experiment, its runs and their traces as one JSON bundle                     |
 | `GET /runs/:id`                                                       | Outcome, checks with evidence, usage, files                                      |
-| `GET /runs/:id/events?afterSeq=`                                      | Trace events after a cursor                                                      |
+| `GET /runs/:id/events?after=`                                         | Trace events after a cursor                                                      |
 
 ## 11. UI
 
@@ -525,7 +525,8 @@ A summary; `docs/LIMITS.md` has the detail and the measured numbers.
 - **Model routing.** OpenRouter can route a model to different upstream providers. Configs can pin the provider order.
 - **Judge bias.** Judge checks, if used, inherit the judge model's biases.
 - **Scale.** One host, one worker pool, no accounts.
-- **Not built yet** (planned): the `pnpm rescore` command (§6.5), OpenAPI docs at `/api/docs` (§10), a per-model rate limiter (§7), links from check evidence to trace steps (§11), and a CI workflow.
+- **Budget.** It stops new runs, not runs in progress, so spending can end slightly above the budget when runs cost more than estimated. Models without a known price cannot run.
+- **Not built yet** (planned): the `pnpm rescore` command (§6.5), OpenAPI docs at `/api/docs` (§10), a per-model rate limiter (§7), and links from check evidence to trace steps (§11).
 
 ## 20. Decision log
 
