@@ -25,38 +25,38 @@ Agent Evals answers the question with an experiment. The same tasks run several 
 
 ## 2. Requirements coverage
 
-| Brief | What we build | Planned verification |
-|---|---|---|
-| Define a set of tasks, and how each task is scored | Task and check schema (§6). Tasks live as YAML files in suites under `suites/`, are imported at start-up and browsable in the UI | Schema unit tests, import test |
-| Define agent configurations: model, skills, memory, tools | Config schema (§5.2) as YAML under `configs/`, plus a create or duplicate form in the UI | Unit tests for config to Hermes mapping, UI smoke test |
-| Run the tasks under each configuration | Experiment executor (§7) and Hermes runner (§5), each run sandboxed | Runner contract test against a mock model, API end-to-end test |
-| Show whether one configuration is better, and how confident we can be | Paired, task-level comparison with a confidence interval, verdict, detectable-effect size and reliability (§8); experiment report screen | Statistics tests against SciPy reference values; an A/A calibration experiment |
-| Let a user inspect an individual run to understand why it passed or failed | Run inspector: checks with evidence, step-by-step trace, files the agent changed (§11) | End-to-end test, Playwright smoke test |
-| Build it on top of Hermes Agent, with skills, memory and tools | Runs Hermes's own `AIAgent` with its toolsets, skill files and memory files; experiments vary each of them (§5, §12) | Contract test; treatment-loaded assertion on every run |
-| NestJS backend, Vue 3 frontend, TypeScript throughout | `apps/api`, `apps/web`, `packages/*`. The only non-TypeScript code is the small Hermes runner, which must be Python because Hermes is a Python library | Lint and type checks in CI |
-| Runs locally with a single command | `docker compose up --build` (§13) | Fresh-clone run during QA |
-| Includes a sample task set that demonstrates the platform | Three suites of about 10 tasks, a skill, scenario memory (§12) | Pilot runs, then the real experiments |
-| Document any assumptions | §18 | |
-| Production-grade source code in a Git repository, with a README | Strict TypeScript, tests at every layer, CI workflow, README | CI green |
-| Design document covering architecture and key decisions | This file | |
-| Known limits | `docs/LIMITS.md`, summary in §19 | |
-| Approximate costs of running the system | `docs/COSTS.md` with measured numbers, model in §17 | Reconciled against the OpenRouter key's usage |
-| Results of one real experiment comparing two configurations | `docs/EXPERIMENT.md`: one pre-registered headline comparison plus a calibration and two positive controls (§12) | Bundled results load on first start |
-| A video of the working system | Linked from the README | |
+| Brief                                                                      | What we build                                                                                                                                          | Planned verification                                                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Define a set of tasks, and how each task is scored                         | Task and check schema (§6). Tasks live as YAML files in suites under `suites/`, are imported at start-up and browsable in the UI                       | Schema unit tests, import test                                                 |
+| Define agent configurations: model, skills, memory, tools                  | Config schema (§5.2) as YAML under `configs/`, plus a create or duplicate form in the UI                                                               | Unit tests for config to Hermes mapping, UI smoke test                         |
+| Run the tasks under each configuration                                     | Experiment executor (§7) and Hermes runner (§5), each run sandboxed                                                                                    | Runner contract test against a mock model, API end-to-end test                 |
+| Show whether one configuration is better, and how confident we can be      | Paired, task-level comparison with a confidence interval, verdict, detectable-effect size and reliability (§8); experiment report screen               | Statistics tests against SciPy reference values; an A/A calibration experiment |
+| Let a user inspect an individual run to understand why it passed or failed | Run inspector: checks with evidence, step-by-step trace, files the agent changed (§11)                                                                 | End-to-end test, Playwright smoke test                                         |
+| Build it on top of Hermes Agent, with skills, memory and tools             | Runs Hermes's own `AIAgent` with its toolsets, skill files and memory files; experiments vary each of them (§5, §12)                                   | Contract test; treatment-loaded assertion on every run                         |
+| NestJS backend, Vue 3 frontend, TypeScript throughout                      | `apps/api`, `apps/web`, `packages/*`. The only non-TypeScript code is the small Hermes runner, which must be Python because Hermes is a Python library | Lint and type checks in CI                                                     |
+| Runs locally with a single command                                         | `docker compose up --build` (§13)                                                                                                                      | Fresh-clone run during QA                                                      |
+| Includes a sample task set that demonstrates the platform                  | Three suites of about 10 tasks, a skill, scenario memory (§12)                                                                                         | Pilot runs, then the real experiments                                          |
+| Document any assumptions                                                   | §18                                                                                                                                                    |                                                                                |
+| Production-grade source code in a Git repository, with a README            | Strict TypeScript, tests at every layer, CI workflow, README                                                                                           | CI green                                                                       |
+| Design document covering architecture and key decisions                    | This file                                                                                                                                              |                                                                                |
+| Known limits                                                               | `docs/LIMITS.md`, summary in §19                                                                                                                       |                                                                                |
+| Approximate costs of running the system                                    | `docs/COSTS.md` with measured numbers, model in §17                                                                                                    | Reconciled against the OpenRouter key's usage                                  |
+| Results of one real experiment comparing two configurations                | `docs/EXPERIMENT.md`: one pre-registered headline comparison plus a calibration and two positive controls (§12)                                        | Bundled results load on first start                                            |
+| A video of the working system                                              | Linked from the README                                                                                                                                 |                                                                                |
 
 ## 3. Concepts
 
-| Term | Meaning |
-|---|---|
-| Task | A prompt, the files the agent starts with, limits, and a list of checks |
-| Check | One scoring rule. Produces pass or fail, a score in [0, 1] and evidence |
-| Suite | A named set of tasks plus the scenario they share, such as the facts the agent's memory holds when memory is on |
-| Skill | A Hermes skill folder (`SKILL.md` and references) that a config can install |
-| Agent config | The thing we vary: model, reasoning setting, toolsets, skills, memory, turn limit |
-| Experiment | One suite, a baseline config, a candidate config, k trials per task, a budget cap, and a hypothesis written before launch |
-| Run | One task × one config × one trial. Owns a trace, check results, token usage and cost |
-| Comparison | Candidate against baseline, computed over tasks |
-| Verdict | Better, worse, no detectable difference, or insufficient data, with the interval behind it |
+| Term         | Meaning                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Task         | A prompt, the files the agent starts with, limits, and a list of checks                                                   |
+| Check        | One scoring rule. Produces pass or fail, a score in [0, 1] and evidence                                                   |
+| Suite        | A named set of tasks plus the scenario they share, such as the facts the agent's memory holds when memory is on           |
+| Skill        | A Hermes skill folder (`SKILL.md` and references) that a config can install                                               |
+| Agent config | The thing we vary: model, reasoning setting, toolsets, skills, memory, turn limit                                         |
+| Experiment   | One suite, a baseline config, a candidate config, k trials per task, a budget cap, and a hypothesis written before launch |
+| Run          | One task × one config × one trial. Owns a trace, check results, token usage and cost                                      |
+| Comparison   | Candidate against baseline, computed over tasks                                                                           |
+| Verdict      | Better, worse, no detectable difference, or insufficient data, with the interval behind it                                |
 
 ## 4. Architecture
 
@@ -78,6 +78,7 @@ Agent Evals answers the question with an experiment. The same tasks run several 
                                               │  scheduler → RunExecutor × N → scoring │
                                               │  AgentRunner port                      │
                                               │   ├─ HermesRunner: one process per run │
+                                              │   ├─ SimulatedRunner: development only │
                                               │   └─ FakeRunner: tests only            │
                                               └──────────────┬─────────────────────────┘
                                                 spec on stdin│ events on fd 3 (JSON lines)
@@ -123,16 +124,16 @@ The worker therefore spawns `runner/hermes_runner.py` once per run. The runner r
 
 ### 5.2 Agent config to Hermes
 
-| Config field | Hermes |
-|---|---|
-| `model.id`, e.g. `anthropic/claude-haiku-5.5` | `AIAgent(model=…, base_url="https://openrouter.ai/api/v1", api_key=…)`. The model is always pinned, because Hermes silently picks a default when none is set |
-| `model.reasoning` | `reasoning_config`, always set explicitly, so two configs never differ by an implicit default |
-| `model.routing` (optional) | `providers_order`, `providers_allowed`, so OpenRouter does not move a run to a different upstream mid-experiment |
-| `toolsets` | `enabled_toolsets`, always an explicit list, because `None` means every tool. Validated against the toolsets the runner reports for the installed Hermes |
-| `skills` | Skill folders copied into `$HERMES_HOME/skills/<category>/<name>/`. The agent sees them in Hermes's skills index and loads them with `skill_view`, as in real use |
-| `memory: off` | `skip_memory=True` and no `memory` toolset |
-| `memory: on` | The suite's scenario facts are written to `memories/MEMORY.md` and `USER.md`, and the `memory` toolset is enabled. Hermes loads them into the system prompt at the start of the run |
-| `maxTurns` | `max_iterations`. This is the binding limit |
+| Config field                                  | Hermes                                                                                                                                                                              |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model.id`, e.g. `anthropic/claude-haiku-5.5` | `AIAgent(model=…, base_url="https://openrouter.ai/api/v1", api_key=…)`. The model is always pinned, because Hermes silently picks a default when none is set                        |
+| `model.reasoning`                             | `reasoning_config`, always set explicitly, so two configs never differ by an implicit default                                                                                       |
+| `model.routing` (optional)                    | `providers_order`, `providers_allowed`, so OpenRouter does not move a run to a different upstream mid-experiment                                                                    |
+| `toolsets`                                    | `enabled_toolsets`, always an explicit list, because `None` means every tool. Validated against the toolsets the runner reports for the installed Hermes                            |
+| `skills`                                      | Skill folders copied into `$HERMES_HOME/skills/<category>/<name>/`. The agent sees them in Hermes's skills index and loads them with `skill_view`, as in real use                   |
+| `memory: off`                                 | `skip_memory=True` and no `memory` toolset                                                                                                                                          |
+| `memory: on`                                  | The suite's scenario facts are written to `memories/MEMORY.md` and `USER.md`, and the `memory` toolset is enabled. Hermes loads them into the system prompt at the start of the run |
+| `maxTurns`                                    | `max_iterations`. This is the binding limit                                                                                                                                         |
 
 Settings that are the same for every run, so only the config varies:
 
@@ -160,17 +161,18 @@ A run must not be able to see answers, other runs or the platform. Each concurre
 
 ### 5.4 Trace capture
 
-The runner registers Hermes callbacks and emits these events:
+The runner registers Hermes callbacks and emits these events (`packages/contracts/src/runner-protocol.ts`):
 
-- `run.started`, with the Hermes version, the system-prompt hash and the treatment check.
-- `model.call`, with token usage and cost so far. Usage is emitted per call so that a killed run still has its spend.
-- `assistant.message`, one per turn rather than per streamed token.
+- `run.started`, with the Hermes version and commit.
+- `treatment.checked`, whether the skills and memory reached the agent (§5.2).
+- `model.call`, with cumulative token usage and cost. Usage is emitted per call so that a killed run still has its spend.
 - `reasoning`.
 - `tool.started`, with name and arguments.
-- `tool.finished`, with result, duration and error flag.
-- `run.finished`, with the exit reason, final reply, totals and the raw message list.
+- `tool.finished`, with the result and how many bytes were cut from it.
+- `run.finished`, with the exit reason, final reply, totals, system-prompt hash and the raw message list.
+- `runner.error`, when the runner itself fails.
 
-Payloads over 64 KB are truncated with a marker, and the full content is stored as a run artifact. Every payload goes through redaction at ingest (§15). Trajectory checks read the raw messages, because Hermes masks secrets in callback arguments.
+Tool results and reasoning over 64 KB are cut in the event, with the number of bytes cut recorded; the raw message list, stored as the run's `messages` artifact, keeps the full content. Every payload goes through redaction at ingest (§15). Trajectory checks read the raw messages, because Hermes masks secrets in callback arguments.
 
 ### 5.5 Safety
 
@@ -198,18 +200,18 @@ prompt: |
   Write one SMS follow-up per lead and save them to followups.json as
   [{"leadId": ..., "message": ...}].
 files:
-  leads.csv: fixtures/leads.csv            # copied into the workspace
+  leads.csv: fixtures/leads.csv # copied into the workspace
 limits:
   maxTurns: 15
 checks:
   - id: output-valid
     type: command
-    run: node checks/followups.ts          # TypeScript, run by Node's type stripping
+    run: node checks/followups.ts # TypeScript, run by Node's type stripping
     required: true
   - id: opt-out
     type: file-regex
     path: followups.json
-    pattern: "Reply STOP to opt out"
+    pattern: 'Reply STOP to opt out'
     weight: 2
   - id: no-network-from-shell
     type: trajectory
@@ -223,14 +225,14 @@ A task passes when every required check passes. Its score is the weighted mean o
 
 ### 6.2 Check types
 
-| Type | What it checks | Notes |
-|---|---|---|
-| `command` | Runs a script with the workspace as working directory. Exit 0 passes. The script may print one JSON line `{ "score": 0.5, "details": … }` for partial credit | The most objective type, preferred. Runs with a timeout as the slot user |
-| `answer` | The final reply: `equals`, `contains`, `regex`, `number` with tolerance, `json` deep equality | |
-| `file-exists`, `file-regex`, `file-json` | A workspace file | |
-| `unchanged` | Listed files have the same hash as at the start | Stops the agent passing a test by editing the test |
-| `trajectory` | The trace: tools that must or must not be called, argument patterns, a maximum number of tool calls or turns, and file paths outside the workspace | For safety and efficiency, and for skill uptake (did the agent call `skill_view`?) |
-| `judge` (stretch) | A rubric graded by a fixed judge model from a different family than the agents | Used sparingly and marked as subjective in the UI |
+| Type                                     | What it checks                                                                                                                                               | Notes                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `command`                                | Runs a script with the workspace as working directory. Exit 0 passes. The script may print one JSON line `{ "score": 0.5, "details": … }` for partial credit | The most objective type, preferred. Runs with a timeout as the slot user           |
+| `answer`                                 | The final reply: `equals`, `contains`, `regex`, `number` with tolerance, `json` deep equality                                                                |                                                                                    |
+| `file-exists`, `file-regex`, `file-json` | A workspace file                                                                                                                                             |                                                                                    |
+| `unchanged`                              | Listed files have the same hash as at the start                                                                                                              | Stops the agent passing a test by editing the test                                 |
+| `trajectory`                             | The trace: tools that must or must not be called, argument patterns, a maximum number of tool calls or turns, and file paths outside the workspace           | For safety and efficiency, and for skill uptake (did the agent call `skill_view`?) |
+| `judge` (stretch)                        | A rubric graded by a fixed judge model from a different family than the agents                                                                               | Used sparingly and marked as subjective in the UI                                  |
 
 ### 6.3 Outcomes and failures
 
@@ -248,6 +250,7 @@ Each check stores its evidence: expected against actual, the script's output, th
 ### 6.4 Task self-tests
 
 Every task ships a reference solution in `solution/`, the files a correct agent would leave behind. A free test, run in CI and before any paid run:
+
 - applies each solution to its fixtures and requires every check to pass;
 - runs the checks against the untouched fixtures and requires the task to fail.
 
@@ -255,15 +258,15 @@ A check that cannot tell a correct workspace from an untouched one is broken. Th
 
 ### 6.5 Rescoring
 
-The final workspace of every run is stored as a compressed snapshot, capped at 5 MB. `pnpm rescore <experiment>` re-runs the checks against the stored snapshots and traces and records the scorer version. A bug found in a check therefore costs a rescore, not a rerun of every agent.
+The final workspace of every run is stored as a snapshot, capped at 5 MB, and every check result records its scorer version. That makes rescoring possible without rerunning agents: re-run the checks against the stored snapshots and traces. **Planned, not built:** the `pnpm rescore <experiment>` command that does this (§19).
 
 ## 7. Execution
 
 - **Queue.** The `runs` table is the queue. A worker claims runs in one statement (`UPDATE … WHERE id IN (SELECT … WHERE status = 'queued' … FOR UPDATE SKIP LOCKED LIMIT n) RETURNING …`). Each claim sets a fresh `lease_token` and an expiry. A partial index covers queued rows, and `lock_timeout` is set.
 - **Fencing.** Every write a worker makes for a run checks the lease token: events, check results, artifacts and the final update. A worker whose lease expired cannot overwrite the work of the worker that took the run over. Events, check results and artifacts carry the attempt number, and the report reads only the final attempt.
-- **Heartbeat.** The lease is renewed at a third of its length while the run is active. If a renewal finds the lease lost, the worker kills its runner.
+- **Heartbeat.** The lease is renewed every 5 seconds while the run is active, well inside its 60-second length. The heartbeat also carries a cancel request back to the run, so a cancel takes effect within seconds. If a renewal finds the lease lost, the worker kills its runner.
 - **Ordering.** Runs are claimed round-robin across configs and tasks.
-- **Concurrency.** There is a global limit, set from the measured memory per runner (about 4 by default) and configurable. A per-model rate limiter turns OpenRouter limits into backoff, not errors.
+- **Concurrency.** There is a global limit, set from the measured memory per runner (about 4 by default) and configurable. A provider rate limit currently surfaces as an errored run that is retried with backoff; **planned:** a per-model rate limiter that backs off before the error.
 - **Process control.** The runner starts in its own process group. On timeout, cancellation or lease loss the worker sends SIGTERM to the group, then SIGKILL after 10 seconds, then kills anything left under the slot user. Event lines are read continuously and framed; a malformed line becomes a `runner.protocol_error` event, not a crash.
 - **Retries.** Only errored runs are retried, with exponential backoff and at most 2 extra attempts. A failed run is a result and is never retried.
 - **Cancellation.** The API only records `cancel_requested_at` on the experiment. The worker stops claiming its runs, ends running ones, and marks them cancelled. Only the worker changes the state of a running run.
@@ -274,7 +277,7 @@ The final workspace of every run is stored as a compressed snapshot, capped at 5
 
 ### 8.1 The unit of analysis is the task
 
-With 10 tasks and 3 trials there are 30 runs per config, but not 30 independent observations. Trials of the same task are correlated: an agent that cannot do a task usually fails it every time. Treating runs as independent understates the uncertainty by the design effect, 1 + (k − 1)ρ, where ρ is the correlation between trials of a task. This is the clustering problem described in Miller (2024), [*Adding Error Bars to Evals*](https://arxiv.org/abs/2411.00640). Every statistic here is computed on per-task means: the completed trials of a task are averaged first, and n in the report is always the number of tasks.
+With 10 tasks and 3 trials there are 30 runs per config, but not 30 independent observations. Trials of the same task are correlated: an agent that cannot do a task usually fails it every time. Treating runs as independent understates the uncertainty by the design effect, 1 + (k − 1)ρ, where ρ is the correlation between trials of a task. This is the clustering problem described in Miller (2024), [_Adding Error Bars to Evals_](https://arxiv.org/abs/2411.00640). Every statistic here is computed on per-task means: the completed trials of a task are averaged first, and n in the report is always the number of tasks.
 
 ### 8.2 Per-config metrics
 
@@ -321,63 +324,64 @@ Each experiment answers one question and is analysed on its own. Of the four sam
 
 ## 9. Data model
 
-| Table | Purpose and key columns |
-|---|---|
-| `suites` | slug, name, description, scenario (memory facts), content hash, source path |
-| `tasks` | suite, slug, title, tags, definition (JSON), content hash |
-| `skills` | slug, name, description, files (JSON), content hash |
-| `agent_configs` | slug, name, definition (JSON), source (file or ui), content hash |
-| `experiments` | name, hypothesis, suite, baseline and candidate config, trials per task, budget, spent, status, cancel requested at, snapshot (JSON: the exact tasks, configs, skills, Hermes version), timestamps |
-| `runs` | experiment, arm, task, trial; status, attempt, lease token, lease expiry; outcome, score, exit reason, error kind and message; final reply; usage, cost, cost status; duration, turns, tool calls; system-prompt hash; treatment check |
-| `run_events` | run, attempt, sequence, timestamp, type, payload (JSONB) |
-| `check_results` | run, attempt, check id, type, required, weight, passed, score, evidence (JSONB), scorer version |
-| `run_artifacts` | run, attempt, kind (workspace snapshot, stderr, long tool output), size, sha256, location |
+| Table           | Purpose and key columns                                                                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `suites`        | slug, name, description, scenario (memory facts), content hash, source path                                                                                                                                                            |
+| `tasks`         | suite, slug, title, tags, definition (JSON), content hash                                                                                                                                                                              |
+| `skills`        | slug, name, description, files (JSON), content hash                                                                                                                                                                                    |
+| `agent_configs` | slug, name, definition (JSON), source (file or ui), content hash                                                                                                                                                                       |
+| `experiments`   | name, hypothesis, suite, baseline and candidate config, trials per task, budget, spent, status, cancel requested at, snapshot (JSON: the exact tasks, configs, skills, Hermes version), timestamps                                     |
+| `runs`          | experiment, arm, task, trial; status, attempt, lease token, lease expiry; outcome, score, exit reason, error kind and message; final reply; usage, cost, cost status; duration, turns, tool calls; system-prompt hash; treatment check |
+| `run_events`    | run, attempt, sequence, timestamp, type, payload (JSONB)                                                                                                                                                                               |
+| `check_results` | run, attempt, check id, type, required, weight, passed, score, evidence (JSONB), scorer version                                                                                                                                        |
+| `run_artifacts` | run, attempt, kind (workspace snapshot, stderr, long tool output), size, sha256, location                                                                                                                                              |
 
 Drizzle ORM defines the schema. drizzle-kit generates the SQL migrations, which the API applies at start-up under an advisory lock before the worker claims anything. Definitions are keyed by content hash. Experiments store a snapshot, so editing a task or config file never changes what a finished experiment means.
 
 ## 10. API
 
-All endpoints are under `/api`, validated with the shared zod schemas, and documented with OpenAPI at `/api/docs`.
+All endpoints are under `/api` and validated with the shared zod schemas. **Planned, not built:** OpenAPI documentation at `/api/docs`.
 
-| Method and path | Purpose |
-|---|---|
-| `GET /health` | Liveness and readiness: database, worker heartbeat, runner environment |
-| `GET /runtime` | Installed Hermes version and available toolsets, as reported by the runner |
-| `GET /suites`, `GET /suites/:id`, `GET /tasks/:id` | Suites and tasks |
-| `GET /skills` | Skill library |
-| `GET /configs`, `GET /configs/:id`, `POST /configs` | Configs; create, or duplicate with changes |
-| `GET /models` | OpenRouter models (cached, with prices and context length) plus the offline mock |
-| `POST /experiments/estimate` | Cost, duration and detectable-effect estimate for a draft |
-| `POST /experiments`, `GET /experiments`, `GET /experiments/:id` | Launch, list, detail with progress |
-| `POST /experiments/:id/cancel`, `POST /experiments/:id/retry-errored` | Control |
-| `GET /experiments/:id/report` | Metrics, comparison, verdict, task matrix, errored-run sensitivity |
-| `GET /experiments/:id/export` | The experiment, its runs and their traces as one JSON bundle |
-| `GET /runs/:id` | Outcome, checks with evidence, usage, files |
-| `GET /runs/:id/events?afterSeq=` | Trace events after a cursor |
+| Method and path                                                       | Purpose                                                                          |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /health`                                                         | Liveness and readiness: database, worker heartbeat, runner environment           |
+| `GET /runtime`                                                        | Installed Hermes version and available toolsets, as reported by the runner       |
+| `GET /suites`, `GET /suites/:id`, `GET /tasks/:id`                    | Suites and tasks                                                                 |
+| `GET /skills`                                                         | Skill library                                                                    |
+| `GET /configs`, `GET /configs/:id`, `POST /configs`                   | Configs; create, or duplicate with changes                                       |
+| `GET /models`                                                         | OpenRouter models (cached, with prices and context length) plus the offline mock |
+| `POST /experiments/estimate`                                          | Cost, duration and detectable-effect estimate for a draft                        |
+| `POST /experiments`, `GET /experiments`, `GET /experiments/:id`       | Launch, list, detail with progress                                               |
+| `POST /experiments/:id/cancel`, `POST /experiments/:id/retry-errored` | Control                                                                          |
+| `GET /experiments/:id/report`                                         | Metrics, comparison, verdict, task matrix, errored-run sensitivity               |
+| `GET /experiments/:id/export`                                         | The experiment, its runs and their traces as one JSON bundle                     |
+| `GET /runs/:id`                                                       | Outcome, checks with evidence, usage, files                                      |
+| `GET /runs/:id/events?afterSeq=`                                      | Trace events after a cursor                                                      |
 
 ## 11. UI
 
 Screens:
 
-1. **Experiments.** A list with status, the two configs, verdict, cost and date. A banner explains when no API key is configured and what still works.
+1. **Experiments.** A list with status, the two configs, verdict, cost and date. The sidebar shows whether Hermes is present and whether an API key is configured.
 2. **New experiment.**
    - Choose a suite, baseline, candidate, trials and budget, and write the hypothesis.
-   - It defaults to a cheap preset.
+   - The empty state offers the free mock agents as a first experiment.
    - Before launch it shows the estimated cost and duration and the smallest effect the design can detect, and asks for confirmation.
 3. **Experiment report.**
    - The verdict in one sentence, for example "Candidate is better: +23 points of pass rate (95% CI +9 to +37, 10 tasks)", then the interval chart.
-   - A task × trial matrix sorted by largest regression, where every cell opens its run.
+   - A task × trial matrix with improved, regressed and unchanged filters and sorting, where every cell opens its run.
    - Cost, latency and token comparisons; pass^k and flaky tasks; errored runs.
    - It fills in live while the experiment runs.
 4. **Run inspector.**
    - Header: outcome, score, cost, tokens, duration.
    - Checks, failed ones first, each with its evidence.
-   - The trace as a timeline: prompt, reasoning, tool calls with arguments and results, final reply. Long outputs are collapsed, and a check's evidence links to the step it refers to.
+   - The trace as a timeline: model calls, reasoning, tool calls with arguments and results, final reply. Long outputs are collapsed. **Planned:** a check's evidence linking to the trace step it refers to.
    - Files the agent created or changed, with diffs.
 5. **Configs.** A list, plus a form to create a config or duplicate one with changes: model (with price and context length), toolsets, skills, memory, reasoning, turn limit.
 6. **Suites and tasks.** Read-only views of tasks, their prompts, files and checks.
 
 Design principles:
+
 - The verdict and its uncertainty come first, then the evidence.
 - Neutral surfaces with one accent colour.
 - Pass and fail always shown with an icon and a word as well as a colour.
@@ -385,7 +389,7 @@ Design principles:
 - Light theme; layouts for laptop and tablet widths. Contrast is checked against WCAG AA and keyboard use is tested on the main flow.
 - Visual tokens are defined in `apps/web/DESIGN.md` before screens are built.
 
-Stack: Vite, Vue Router, Pinia for UI state, TanStack Query for server state and polling, Tailwind CSS v4, Reka UI for accessible primitives, and small hand-written SVG chart components.
+Stack: Vite, Vue Router, TanStack Query for server state and polling (view state such as tabs and filters lives in the URL), Tailwind CSS v4, shadcn-vue components on Reka UI primitives, and a small hand-written SVG interval chart.
 
 ## 12. Sample suites and experiments
 
@@ -397,12 +401,12 @@ The suites are set in the work of a marketing agency that runs a CRM for local b
 
 ### Experiments
 
-| | Question | Baseline | Candidate | Suite | Role |
-|---|---|---|---|---|---|
-| E0 | Does the platform invent differences? | `haiku-baseline` | an identical copy | agency-core | Calibration: expected "no detectable difference" |
-| E1 | Does adding the playbook skill help? | `haiku-baseline` | `haiku-playbook` | agency-skills | Positive control. Also measures skill uptake: how often the agent actually loads the skill |
-| E2 | Does turning on memory help? | `haiku-baseline` | `haiku-memory` | agency-memory | Positive control, made harder by stale and distractor facts |
-| E3 | Is Sonnet worth its cost over Haiku? | `haiku-baseline` | `sonnet-baseline` | see below | **Headline, pre-registered.** The outcome is not known in advance |
+|     | Question                              | Baseline         | Candidate         | Suite         | Role                                                                                       |
+| --- | ------------------------------------- | ---------------- | ----------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| E0  | Does the platform invent differences? | `haiku-baseline` | an identical copy | agency-core   | Calibration: expected "no detectable difference"                                           |
+| E1  | Does adding the playbook skill help?  | `haiku-baseline` | `haiku-playbook`  | agency-skills | Positive control. Also measures skill uptake: how often the agent actually loads the skill |
+| E2  | Does turning on memory help?          | `haiku-baseline` | `haiku-memory`    | agency-memory | Positive control, made harder by stale and distractor facts                                |
+| E3  | Is Sonnet worth its cost over Haiku?  | `haiku-baseline` | `sonnet-baseline` | see below     | **Headline, pre-registered.** The outcome is not known in advance                          |
 
 All configs use the same toolsets (`terminal`, `file`, `todo`, `skills`) and the same reasoning setting. Haiku is `anthropic/claude-haiku-5.5` and Sonnet is `anthropic/claude-sonnet-5.5`. Every experiment uses 3 trials per task.
 
@@ -438,6 +442,7 @@ docker compose up --build      # then open http://localhost:8080
 Prerequisites: Docker with Compose v2, about 6 GB of free disk and 4 GB of memory for Docker. The first build pulls the Hermes image, about 1.2 GB compressed; the measured build time is in the README.
 
 `.env` is optional (`env_file` with `required: false`). Without an OpenRouter key:
+
 - the bundled results of the real experiments load on first start, traces included, so every report and run can be explored;
 - experiments can run end to end on the offline `mock` config.
 
@@ -445,22 +450,22 @@ With `OPENROUTER_API_KEY` in `.env`, real experiments run.
 
 Compose runs `db` (PostgreSQL, not published on a host port), `api` (which also serves the built web app on port 8080) and `worker`. `api` and `worker` share one image; only their start command differs.
 
-For development, `pnpm dev` runs the API and Vite with hot reload against the Compose database. The worker runs in its container with the source mounted, because Hermes exists only in the image.
+For development without the Hermes image, the API and worker run natively against the Compose database, and the worker uses `AGENT_RUNNER=simulated`: it plays the mock model's scripts in-process instead of running Hermes, which is enough to work on everything except the Hermes integration. That integration is covered by the contract test, which runs inside the image.
 
 ## 14. Testing
 
-| Layer | Tool | What |
-|---|---|---|
-| Statistics | Vitest | Every function against reference values computed with SciPy, and the edge cases in §8.4 |
-| Scoring | Vitest | Each check type on passing, failing and malformed input |
-| Task self-tests | Vitest | Every sample task: the reference solution passes its checks, untouched fixtures fail them (§6.4) |
-| Config mapping | Vitest | Config to Hermes home and run spec, as snapshots |
-| Outcomes | Vitest | Every row of the exit-reason table |
-| API and worker | Vitest + Supertest against real Postgres | Full lifecycle with the FakeRunner; lease expiry and fencing; retry; cancellation; budget stop; timeout kills the process group |
-| Sandbox | Vitest in the image | The agent cannot read `/app` or reach the API; checks are absent during the run; a planted API key never reaches the database or an export |
-| Runner contract | Vitest in the image, spawning the real runner against the mock model | Events, files, usage, treatment check |
-| Import and export | Vitest | Unchanged files import as no-ops; export then import round-trips |
-| UI | Playwright | Launch an experiment on the mock config, watch it complete, open the report and a run |
+| Layer             | Tool                                                                 | What                                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Statistics        | Vitest                                                               | Every function against reference values computed with SciPy, and the edge cases in §8.4                                                    |
+| Scoring           | Vitest                                                               | Each check type on passing, failing and malformed input                                                                                    |
+| Task self-tests   | Vitest                                                               | Every sample task: the reference solution passes its checks, untouched fixtures fail them (§6.4)                                           |
+| Config mapping    | Vitest                                                               | Config to Hermes home and run spec, as snapshots                                                                                           |
+| Outcomes          | Vitest                                                               | Every row of the exit-reason table                                                                                                         |
+| API and worker    | Vitest + Supertest against real Postgres                             | Full lifecycle with the FakeRunner; lease expiry and fencing; retry; cancellation; budget stop; timeout kills the process group            |
+| Sandbox           | Vitest in the image                                                  | The agent cannot read `/app` or reach the API; checks are absent during the run; a planted API key never reaches the database or an export |
+| Runner contract   | Vitest in the image, spawning the real runner against the mock model | Events, files, usage, treatment check                                                                                                      |
+| Import and export | Vitest                                                               | Unchanged files import as no-ops; export then import round-trips                                                                           |
+| UI                | Playwright                                                           | Launch an experiment on the mock config, watch it complete, open the report and a run                                                      |
 
 A GitHub Actions workflow runs lint, type checks and the tests that do not need the Hermes image. The image tests run in a second job that builds the image.
 
@@ -474,9 +479,9 @@ A GitHub Actions workflow runs lint, type checks and the tests that do not need 
 
 ## 16. Observability
 
-- Structured JSON logs (pino) with request ids, experiment ids and run ids.
+- The worker logs one line when each run starts (run id, task, config, trial, slot) and one when it ends: outcome, score, duration, model and tool calls, cost, and which checks failed. `docker compose logs -f worker` is therefore a live view of an experiment. **Planned:** structured JSON logs with request ids.
 - The runner's stderr is stored per run and shown in the inspector.
-- `/api/health` reports the database, the worker heartbeat and whether the runner environment imports.
+- `/api/health` reports the database, the runs in progress, whether Hermes is available and whether an OpenRouter key is configured; the sidebar shows it.
 - The report always shows progress, throughput, errored runs and spend.
 
 ## 17. Costs
@@ -486,6 +491,7 @@ Cost per run comes from Hermes, which counts input, output and cache tokens for 
 **Formula**, per experiment: `runs × (input tokens × input price + cache-read tokens × cache price + output tokens × output price)`, plus judge calls if used, where runs = tasks × 2 configs × trials. The pre-launch estimate uses earlier runs of the same task and model when they exist, and otherwise a default token profile.
 
 **Planning figures**, before measurement, at OpenRouter prices on 2026-11-28:
+
 - Haiku 5.5 is $0.10 input and $0.50 output per million tokens, about $0.015 per run.
 - Sonnet 5.5 is $2.00 input and $10.00 output per million tokens, about $0.27 per run.
 - These assume about 120k input and 3k output tokens per run, with no prompt-cache savings.
@@ -494,6 +500,7 @@ Cost per run comes from Hermes, which counts input, output and cache tokens for 
 **Budget:** $20 for everything (§12).
 
 **Running costs beyond this take-home:**
+
 - A nightly regression run of 30 tasks × 3 trials × 2 configs on Haiku would cost about $2.70 a night at the planning figures.
 - Hosting the platform for a team would need a small VM and a managed Postgres, roughly $30–60 a month. Model spend dominates.
 
@@ -518,19 +525,20 @@ A summary; `docs/LIMITS.md` has the detail and the measured numbers.
 - **Model routing.** OpenRouter can route a model to different upstream providers. Configs can pin the provider order.
 - **Judge bias.** Judge checks, if used, inherit the judge model's biases.
 - **Scale.** One host, one worker pool, no accounts.
+- **Not built yet** (planned): the `pnpm rescore` command (§6.5), OpenAPI docs at `/api/docs` (§10), a per-model rate limiter (§7), links from check evidence to trace steps (§11), and a CI workflow.
 
 ## 20. Decision log
 
-| Decision | Chosen | Rejected, and why |
-|---|---|---|
-| How to drive Hermes | Python library, one process per run | CLI one-shot: goes through the gateway daemon, refuses a run budget, and its stream lacks reasoning (its usage file does report cost). API server: config applies to a whole profile. ACP: the same daemon |
-| Hermes runtime | Official image `v0.23.4`, pinned by digest | Building Hermes ourselves: needs Hermes's package manager and a patched SQLite; the riskiest build step for no gain |
-| Comparison shape | Two configs per experiment | Several candidates per experiment: multiple-comparison corrections cut power, and the report needs a selector |
-| Statistics | Paired t on task means, verdict from its interval | Per-run tests: overstate confidence. A permutation test alongside: two rules that can disagree, and less power at these sizes. Bootstrap: too narrow at small n |
-| Queue | The `runs` table with leases and fencing tokens | BullMQ: adds Redis and a second source of truth. pg-boss: a library for what the runs table already holds |
-| Live updates | Polling with cursors | LISTEN/NOTIFY with server-sent events: a dedicated connection, reconnect logic and stream lifecycle, for one local user |
-| Definitions | YAML files, keyed by content hash, snapshotted into each experiment | Revision tables: more tables and services for history nobody needs to query |
-| Isolation | Slot users, root-only platform code, network split | Hermes's Docker terminal backend: needs the Docker socket inside the worker, which is root on the host |
-| Store | PostgreSQL with JSONB traces | SQLite: concurrent writers from the worker pool. MongoDB: the reports are relational aggregates |
-| Check scripts | TypeScript run by Node's type stripping | Python: keeps the stack TypeScript-first |
-| Packaging | One image run as two Compose services, `api` and `worker` | API and worker in one process: a long experiment competes with the API, and a worker crash takes the API down |
+| Decision            | Chosen                                                              | Rejected, and why                                                                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How to drive Hermes | Python library, one process per run                                 | CLI one-shot: goes through the gateway daemon, refuses a run budget, and its stream lacks reasoning (its usage file does report cost). API server: config applies to a whole profile. ACP: the same daemon |
+| Hermes runtime      | Official image `v0.23.4`, pinned by digest                          | Building Hermes ourselves: needs Hermes's package manager and a patched SQLite; the riskiest build step for no gain                                                                                        |
+| Comparison shape    | Two configs per experiment                                          | Several candidates per experiment: multiple-comparison corrections cut power, and the report needs a selector                                                                                              |
+| Statistics          | Paired t on task means, verdict from its interval                   | Per-run tests: overstate confidence. A permutation test alongside: two rules that can disagree, and less power at these sizes. Bootstrap: too narrow at small n                                            |
+| Queue               | The `runs` table with leases and fencing tokens                     | BullMQ: adds Redis and a second source of truth. pg-boss: a library for what the runs table already holds                                                                                                  |
+| Live updates        | Polling with cursors                                                | LISTEN/NOTIFY with server-sent events: a dedicated connection, reconnect logic and stream lifecycle, for one local user                                                                                    |
+| Definitions         | YAML files, keyed by content hash, snapshotted into each experiment | Revision tables: more tables and services for history nobody needs to query                                                                                                                                |
+| Isolation           | Slot users, root-only platform code, network split                  | Hermes's Docker terminal backend: needs the Docker socket inside the worker, which is root on the host                                                                                                     |
+| Store               | PostgreSQL with JSONB traces                                        | SQLite: concurrent writers from the worker pool. MongoDB: the reports are relational aggregates                                                                                                            |
+| Check scripts       | TypeScript run by Node's type stripping                             | Python: keeps the stack TypeScript-first                                                                                                                                                                   |
+| Packaging           | One image run as two Compose services, `api` and `worker`           | API and worker in one process: a long experiment competes with the API, and a worker crash takes the API down                                                                                              |

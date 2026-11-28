@@ -12,3 +12,4 @@
 !.env.example
 data
 docs/analysis/__pycache__
+**/.impeccable

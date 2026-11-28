@@ -82,6 +82,11 @@ export class RunExecutor {
     const configDef = snapshot.configs[run.arm].definition;
     const scenario = snapshot.suite.definition.scenario;
     const memoryOn = configDef.memory === 'on';
+    // One line when a run starts and one when it ends: `docker compose logs -f worker` is a
+    // live view of an experiment.
+    const retry = run.attempt > 1 ? `, attempt ${run.attempt}` : '';
+    const label = `Run ${run.id} (${run.taskId}, ${run.arm}, trial ${run.trial}${retry})`;
+    this.logger.log(`${label} started on slot ${slot.index} with ${configDef.id}`);
 
     const directories = await createRunDirectories(
       this.deps.config.DATA_DIR,
@@ -194,7 +199,9 @@ export class RunExecutor {
         treatment: outcome.ending.treatment,
       };
 
+      const took = `${((Date.now() - startedAt) / 1000).toFixed(1)} s`;
       if (disposition.kind === 'cancelled') {
+        this.logger.log(`${label} cancelled after ${took}`);
         await this.deps.store.complete(run, {
           ...common,
           outcome: 'cancelled',
@@ -208,6 +215,7 @@ export class RunExecutor {
         return;
       }
       if (disposition.kind === 'retry' && run.attempt < MAX_ATTEMPTS) {
+        this.logger.warn(`${label} hit ${disposition.errorKind}; queued for another attempt`);
         await this.deps.store.requeue(
           run,
           disposition.errorKind,
@@ -217,6 +225,7 @@ export class RunExecutor {
         return;
       }
       if (disposition.kind === 'retry' || disposition.kind === 'errored') {
+        this.logger.warn(`${label} errored after ${took}: ${disposition.errorKind}`);
         await this.deps.store.complete(run, {
           ...common,
           outcome: 'errored',
@@ -236,6 +245,15 @@ export class RunExecutor {
         directories.workspace,
         slot,
         outcome.ending.result,
+      );
+      const failed = scored.checks.filter((check) => !check.passed).map((check) => check.checkId);
+      const spend = cost.usd === null ? 'cost unknown' : `$${cost.usd.toFixed(4)}`;
+      const calls = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+      this.logger.log(
+        `${label} ${scored.passed ? 'passed' : 'failed'} in ${took}: ` +
+          `score ${Math.round(scored.score * 100)}%, ${calls(usage?.apiCalls ?? 0, 'model call')}, ` +
+          `${calls(outcome.toolCalls, 'tool call')}, ${spend}` +
+          (failed.length ? `; failed ${failed.join(', ')}` : ''),
       );
       await this.deps.store.complete(run, {
         ...common,
