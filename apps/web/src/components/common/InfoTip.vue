@@ -5,8 +5,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 defineProps<{
   text?: string;
-  /** Accessible name of the trigger, e.g. "About pass rate". */
-  label?: string;
+  /** Accessible name of the trigger, e.g. "About pass rate"; required so none reads "More information". */
+  label: string;
 }>();
 
 // Opens on hover and keyboard focus like any tooltip, and on click or tap too, so the
@@ -20,7 +20,7 @@ const open = ref(false);
       <button
         type="button"
         class="relative inline-flex size-4 shrink-0 items-center justify-center rounded-full align-[-3px] text-muted-foreground/80 transition-colors after:absolute after:-inset-1 hover:text-foreground"
-        :aria-label="label ?? 'More information'"
+        :aria-label="label"
         @click.prevent="open = !open"
       >
         <CircleHelp class="size-3.5" />

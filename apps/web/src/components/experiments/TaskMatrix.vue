@@ -129,7 +129,7 @@ function changeTone(difference: number | null) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="suite">Suite order</SelectItem>
-            <SelectItem value="change">Largest change</SelectItem>
+            <SelectItem value="change">Largest difference</SelectItem>
             <SelectItem value="regressed">Most regressed</SelectItem>
           </SelectContent>
         </Select>
@@ -144,7 +144,7 @@ function changeTone(difference: number | null) {
             <TableHead v-for="arm in arms" :key="arm" class="w-[22%]">
               <ArmLabel :arm="arm" />
             </TableHead>
-            <TableHead class="w-28 text-right">Change</TableHead>
+            <TableHead class="w-28 text-right">Difference</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -204,7 +204,8 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
       novalidate
       @submit.prevent="review"
     >
-      <div class="space-y-10">
+      <!-- Below xl the estimate sits between the form and the start button, so it is read first. -->
+      <div class="space-y-10 xl:col-start-1 xl:row-start-1">
         <section class="space-y-5" aria-labelledby="question-heading">
           <div>
             <h2 id="question-heading" class="text-base">Question</h2>
@@ -424,22 +425,11 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
             </FormField>
           </div>
         </section>
-
-        <div class="flex flex-wrap items-center gap-3 border-t pt-6">
-          <Button type="submit" :disabled="create.isPending.value || blocked">
-            {{ create.isPending.value ? 'Starting…' : 'Review and start' }}
-          </Button>
-          <Button variant="ghost" as-child
-            ><RouterLink to="/experiments">Cancel</RouterLink></Button
-          >
-          <p v-if="blocked" class="text-sm text-danger-foreground">
-            This plan can’t start yet; see the estimate.
-          </p>
-          <p v-else-if="errors.form" class="text-sm text-danger-foreground">{{ errors.form }}</p>
-        </div>
       </div>
 
-      <aside class="divide-y rounded-lg border xl:sticky xl:top-20">
+      <aside
+        class="divide-y rounded-lg border xl:sticky xl:top-20 xl:col-start-2 xl:row-span-2 xl:row-start-1"
+      >
         <div class="p-5">
           <EstimatePanel
             :estimate="estimate.data.value"
@@ -456,13 +446,24 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
         </div>
         <section v-if="baseline && candidate" class="space-y-3 p-5" aria-labelledby="diff-heading">
           <h2 id="diff-heading" class="text-sm">What changes</h2>
-          <div class="space-y-1 text-[13px]">
+          <div class="flex flex-col gap-1 text-[13px]">
             <ArmLabel arm="baseline" :name="baseline.name" />
             <ArmLabel arm="candidate" :name="candidate.name" />
           </div>
           <ConfigDiff :baseline="baseline.definition" :candidate="candidate.definition" />
         </section>
       </aside>
+
+      <div class="flex flex-wrap items-center gap-3 border-t pt-6 xl:col-start-1 xl:row-start-2">
+        <Button type="submit" :disabled="create.isPending.value || blocked">
+          {{ create.isPending.value ? 'Starting…' : 'Review and start' }}
+        </Button>
+        <Button variant="ghost" as-child><RouterLink to="/experiments">Cancel</RouterLink></Button>
+        <p v-if="blocked" class="text-sm text-danger-foreground">
+          This plan can’t start yet; see the estimate.
+        </p>
+        <p v-else-if="errors.form" class="text-sm text-danger-foreground">{{ errors.form }}</p>
+      </div>
     </form>
 
     <ConfirmAction
@@ -481,6 +482,10 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
         {{ estimate.data.value?.runs ?? '—' }} runs: {{ taskCount }} tasks ×
         {{ form.trialsPerTask }}
         trials on each config.
+      </p>
+      <p v-if="estimate.data.value?.detectablePoints">
+        With {{ taskCount }} tasks it reliably detects differences of about
+        {{ estimate.data.value.detectablePoints }} points or more.
       </p>
       <p v-if="free">It’s free: both configs use the offline mock model.</p>
       <p v-else-if="estimate.data.value?.totalCostUsd != null">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useHealth } from '@/lib/queries';
 import { cn } from '@/lib/utils';
@@ -66,6 +66,9 @@ const overall = computed<Tone>(() => {
   return tones.includes('ok') ? 'ok' : 'off';
 });
 
+/** The row whose explanation is open; rows open on hover, focus, click and tap. */
+const openRow = ref<string | null>(null);
+
 const dot: Record<Tone, string> = {
   ok: 'bg-success',
   warn: 'bg-warning',
@@ -76,11 +79,19 @@ const dot: Record<Tone, string> = {
 
 <template>
   <div class="group-data-[collapsible=icon]:hidden">
-    <ul class="space-y-1.5 px-2 py-1.5 text-xs" aria-label="System status">
+    <ul class="px-2 py-1 text-xs" aria-label="System status">
       <li v-for="row in rows" :key="row.label">
-        <Tooltip>
+        <Tooltip
+          :open="openRow === row.label"
+          disable-closing-trigger
+          @update:open="(open: boolean) => (openRow = open ? row.label : null)"
+        >
           <TooltipTrigger as-child>
-            <button type="button" class="flex w-full items-center gap-2 rounded-sm text-left">
+            <button
+              type="button"
+              class="flex min-h-6 w-full items-center gap-2 rounded-sm text-left"
+              @click="openRow = openRow === row.label ? null : row.label"
+            >
               <span
                 :class="cn('size-1.5 shrink-0 rounded-full', dot[row.tone])"
                 aria-hidden="true"

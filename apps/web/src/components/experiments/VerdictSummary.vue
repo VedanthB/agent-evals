@@ -65,11 +65,16 @@ const explanation = computed(() => {
   if (zeroSpread.value) {
     const same = c.meanDifference === 0;
     const aa = props.report.arms.baseline.configId === props.report.arms.candidate.configId;
+    const typical = planning.value.typicalDetectable;
+    // No observed spread means no interval; the planning spread still bounds what was missable.
+    const bound = typical
+      ? ` As a rough bound, ${tasks} usually miss differences smaller than about ${Math.round(typical * 100)} points, so this result cannot rule those out.`
+      : '';
     if (same && aa) {
-      return `As an A/A check should: all ${tasks} gave the same pass rate in both arms. With no variation at all there is no interval to compute, and it also means these tasks are too easy to separate configs this close; harder tasks or more trials would show the noise floor.`;
+      return `As an A/A check should: all ${tasks} gave the same pass rate in both arms, so there is no variation to compute an interval from.${bound}`;
     }
     return same
-      ? `All ${tasks} gave exactly the same pass rate in both configs, so there is no variation to estimate an interval from. That is consistent with no difference, but these tasks cannot separate the two configs; harder tasks or more trials would.`
+      ? `All ${tasks} gave exactly the same pass rate in both configs, so there is no variation to compute an interval from. That is consistent with no difference, but these tasks did not separate the configs.${bound}`
       : `Every task moved by exactly ${points(c.meanDifference, 0, false)} points, so there is no spread to estimate uncertainty from. Treat the verdict with care and add trials before relying on it.`;
   }
   if (!ci.value) return '';
@@ -159,8 +164,8 @@ const score = computed(() => props.report.comparison.score);
           class="inline-block h-3 w-5 rounded-[2px] border border-zinc-300 bg-[repeating-linear-gradient(45deg,var(--color-zinc-300)_0_1.5px,transparent_1.5px_5px)]"
           aria-hidden="true"
         />
-        Differences inside ±{{ Math.round(mde * 100) }} pts would usually go undetected with this
-        many tasks.
+        Hatched: effects smaller than about ±{{ Math.round(mde * 100) }} pts, which this many tasks
+        usually misses. A result can still land inside it.
       </p>
     </div>
 

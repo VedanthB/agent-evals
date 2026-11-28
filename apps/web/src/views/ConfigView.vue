@@ -59,6 +59,7 @@ const definitionYaml = computed(() => (config.value ? toYaml(config.value.defini
       <span class="inline-flex items-center gap-1">
         Hash <span class="font-mono text-xs">{{ config.contentHash.slice(0, 12) }}</span>
         <InfoTip
+          label="About the content hash"
           text="A hash of the definition. Experiments snapshot it, so a later edit never changes what an experiment ran."
         />
       </span>
@@ -139,7 +140,7 @@ const definitionYaml = computed(() => (config.value ? toYaml(config.value.defini
                 <TableHead>Experiment</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Result</TableHead>
+                <TableHead>Result for this config</TableHead>
                 <TableHead class="text-right">Created</TableHead>
               </TableRow>
             </TableHeader>
@@ -162,7 +163,12 @@ const definitionYaml = computed(() => (config.value ? toYaml(config.value.defini
                   }}
                 </TableCell>
                 <TableCell><StatusBadge :status="experiment.status" /></TableCell>
-                <TableCell><ExperimentResult :experiment="experiment" /></TableCell>
+                <TableCell>
+                  <ExperimentResult
+                    :experiment="experiment"
+                    :from="experiment.candidateConfigId === id ? 'candidate' : 'baseline'"
+                  />
+                </TableCell>
                 <TableCell
                   class="text-right text-muted-foreground"
                   :title="dateTime(experiment.createdAt)"

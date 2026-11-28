@@ -213,7 +213,9 @@ function signed(value: number | null, digits = 0): string {
 
 function signedSeconds(value: number | null): string {
   if (value === null || Number.isNaN(value)) return '—';
-  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${seconds(Math.abs(value))}`;
+  const text = seconds(Math.abs(value));
+  if (/^0(\.0)? s$/.test(text)) return '0 s';
+  return `${value > 0 ? '+' : '−'}${text}`;
 }
 
 function signedTokens(value: number | null): string {

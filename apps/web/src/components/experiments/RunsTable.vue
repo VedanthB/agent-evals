@@ -116,12 +116,13 @@ function open(event: MouseEvent, id: string) {
   void router.push(`/runs/${id}`);
 }
 
-const columns: { key: SortKey; label: string; numeric: boolean }[] = [
-  { key: 'score', label: 'Score', numeric: true },
-  { key: 'costUsd', label: 'Cost', numeric: true },
-  { key: 'durationMs', label: 'Duration', numeric: true },
-  { key: 'turns', label: 'Turns', numeric: true },
-  { key: 'toolCalls', label: 'Tool calls', numeric: true },
+/** Turns and tool calls give way below 1280px so the table fits a tablet. */
+const columns: { key: SortKey; label: string; wide?: boolean }[] = [
+  { key: 'score', label: 'Score' },
+  { key: 'costUsd', label: 'Cost' },
+  { key: 'durationMs', label: 'Duration' },
+  { key: 'turns', label: 'Turns', wide: true },
+  { key: 'toolCalls', label: 'Tool calls', wide: true },
 ];
 
 const ariaSort = (key: SortKey) =>
@@ -187,7 +188,7 @@ const ariaSort = (key: SortKey) =>
             <TableHead
               v-for="column in columns"
               :key="column.key"
-              class="text-right"
+              :class="['text-right', column.wide && 'hidden xl:table-cell']"
               :aria-sort="ariaSort(column.key)"
             >
               <button
@@ -208,7 +209,7 @@ const ariaSort = (key: SortKey) =>
                 />
               </button>
             </TableHead>
-            <TableHead>Why</TableHead>
+            <TableHead class="hidden xl:table-cell">Why</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -234,14 +235,26 @@ const ariaSort = (key: SortKey) =>
                 >· attempt {{ run.attempt }}</span
               >
             </TableCell>
-            <TableCell><OutcomeBadge :status="run.status" :outcome="run.outcome" /></TableCell>
+            <TableCell>
+              <OutcomeBadge :status="run.status" :outcome="run.outcome" />
+              <span
+                v-if="note(run)"
+                class="mt-1 block max-w-40 truncate font-mono text-xs text-muted-foreground xl:hidden"
+              >
+                {{ note(run) }}
+              </span>
+            </TableCell>
             <TableCell class="text-right tabular-nums">{{ percent(run.score) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ usd(run.costUsd) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ duration(run.durationMs) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ count(run.turns) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ count(run.toolCalls) }}</TableCell>
+            <TableCell class="hidden text-right tabular-nums xl:table-cell">{{
+              count(run.turns)
+            }}</TableCell>
+            <TableCell class="hidden text-right tabular-nums xl:table-cell">{{
+              count(run.toolCalls)
+            }}</TableCell>
             <TableCell
-              class="max-w-56 truncate font-mono text-xs text-muted-foreground"
+              class="hidden max-w-56 truncate font-mono text-xs text-muted-foreground xl:table-cell"
               :title="
                 run.errorMessage ??
                 (run.failedChecks.length ? `Failed: ${run.failedChecks.join(', ')}` : undefined)

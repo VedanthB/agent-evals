@@ -63,7 +63,7 @@ const label = computed(() => {
   if (props.estimate === null || Number.isNaN(props.estimate)) return 'No difference measured yet';
   const base = `Difference ${points(props.estimate)}`;
   return props.low === null || props.high === null
-    ? `${base}; no interval yet`
+    ? `${base}; no interval`
     : `${base}, 95% interval ${points(props.low)} to ${points(props.high)}`;
 });
 </script>

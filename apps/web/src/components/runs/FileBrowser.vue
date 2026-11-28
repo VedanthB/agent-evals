@@ -177,7 +177,7 @@ const statusStyle: Record<Exclude<Status, null>, { label: string; class: string 
           :class="
             cn(
               'flex',
-              wrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre',
+              wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre',
               line.kind === 'added' && 'bg-success-soft',
               line.kind === 'removed' && 'bg-danger-soft',
             )

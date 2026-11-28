@@ -19,7 +19,7 @@ const lines = computed(() => props.code.replace(/\n$/, '').split('\n'));
     :class="
       cn(
         'overflow-auto rounded-md border bg-sidebar p-3 font-mono text-xs leading-5 text-foreground',
-        wrap ? 'break-words whitespace-pre-wrap' : 'whitespace-pre',
+        wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre',
         props.class,
       )
     "
