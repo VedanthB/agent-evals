@@ -2,7 +2,7 @@ id: haiku-baseline
 name: Haiku baseline
 description: >-
   Claude Haiku 5.5 with Hermes's terminal, file, todo and skills tools, no extra skills and
-  memory off. The baseline for E0 (run against itself), E1, E2 and E3.
+  memory off. The reference point: each other Haiku config changes exactly one thing from it.
 model:
   provider: openrouter
   id: anthropic/claude-haiku-5.5

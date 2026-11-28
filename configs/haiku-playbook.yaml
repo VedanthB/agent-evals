@@ -1,8 +1,8 @@
 id: haiku-playbook
 name: Haiku + agency playbook
 description: >-
-  The Haiku baseline with the agency-playbook skill installed. Same tools; only the skill
-  content differs (E1).
+  The Haiku baseline with the agency-playbook skill installed. Same model and tools; only the
+  skill differs.
 model:
   provider: openrouter
   id: anthropic/claude-haiku-5.5

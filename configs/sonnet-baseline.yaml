@@ -1,8 +1,8 @@
 id: sonnet-baseline
 name: Sonnet baseline
 description: >-
-  Claude Sonnet 5.5 with exactly the baseline's tools and settings; only the model differs
-  (E3, the headline comparison).
+  Claude Sonnet 5.5 with exactly the Haiku baseline's tools and settings; only the model
+  differs.
 model:
   provider: openrouter
   id: anthropic/claude-sonnet-5.5
