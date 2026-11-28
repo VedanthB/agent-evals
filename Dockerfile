@@ -20,6 +20,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/stats/package.json packages/stats/
 RUN --mount=type=cache,id=agent-evals-pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 

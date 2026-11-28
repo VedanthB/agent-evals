@@ -6,3 +6,5 @@ packages:
 allowBuilds:
   # drizzle-kit bundles the schema with esbuild, whose script installs its platform binary.
   esbuild: true
+  # TanStack Query uses vue-demi, whose script selects the Vue 3 build.
+  vue-demi: true
