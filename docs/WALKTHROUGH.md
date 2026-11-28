@@ -222,7 +222,7 @@ The simulated runner plays the mock model's scripts without Hermes.
 
 About seven minutes. It follows the five requirements in order, then the real result.
 
-1. **The question** (20 s). "We changed the agent. Did it get better, and how sure are we?"
+1. **The question** (30 s). "We changed the agent. Did it get better, and how sure are we?" Start on the Overview: its five-step strip is the brief's five requirements, the Results chart shows every experiment's verdict on one scale, and Next steps shows where a newcomer goes first.
 2. **Tasks and scoring** (60 s), requirement 1.
    - Suites → Agency core → _De-duplicate a contacts export_.
    - Show the prompt, the starting files and the checks.

@@ -226,7 +226,7 @@ const json = (value: unknown) =>
 
     <p
       v-if="items.length === 0"
-      class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+      class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground bg-card"
     >
       {{ live ? 'Waiting for the first event…' : 'This run recorded no trace events.' }}
     </p>

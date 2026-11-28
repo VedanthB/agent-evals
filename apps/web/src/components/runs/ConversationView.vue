@@ -61,7 +61,7 @@ const roleLabel: Record<string, string> = { user: 'User', assistant: 'Agent', to
         v-if="row.content && row.role !== 'tool'"
         :class="[
           'rounded-lg border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap',
-          row.role === 'user' ? 'bg-sidebar' : 'bg-background',
+          row.role === 'user' ? 'bg-subtle' : 'bg-background',
         ]"
         v-text="row.content"
       />

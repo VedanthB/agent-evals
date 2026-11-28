@@ -163,7 +163,7 @@ const ariaSort = (key: SortKey) =>
       </p>
     </div>
 
-    <div class="overflow-hidden rounded-lg border">
+    <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

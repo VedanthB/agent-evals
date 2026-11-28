@@ -3,7 +3,7 @@
  * experiment runs is polled, and only while it is live; finished data is fetched once.
  */
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/vue-query';
 import type {
   AgentConfigDefinition,
   ConfigRow,
@@ -16,6 +16,7 @@ import type {
   ModelInfo,
   RunDetailView,
   RunEventsPage,
+  RunOutcome,
   RunSummary,
   RuntimeInfo,
   SkillRow,
@@ -146,6 +147,37 @@ export function useRunArtifact<T>(
 
 export function useConfigs() {
   return useQuery({ queryKey: queryKeys.configs, queryFn: () => api.get<ConfigRow[]>('/configs') });
+}
+
+/** The latest finished runs across experiments, e.g. the newest failures to look into. */
+export function useRecentRuns(outcome: RunOutcome | undefined, limit: number) {
+  return useQuery({
+    queryKey: ['runs', 'recent', outcome ?? 'any', limit] as const,
+    queryFn: () =>
+      api.get<RunSummary[]>(`/runs?limit=${limit}${outcome ? `&outcome=${outcome}` : ''}`),
+    refetchInterval: 10_000,
+  });
+}
+
+/** Task titles by task id, from every suite in the catalog. */
+export function useTaskTitles() {
+  const suites = useSuites();
+  const details = useQueries({
+    queries: computed(() =>
+      (suites.data.value ?? []).map((suite) => ({
+        queryKey: queryKeys.suite(suite.id),
+        queryFn: () => api.get<SuiteWithTasks>(`/suites/${suite.id}`),
+        staleTime: 5 * 60 * 1000,
+      })),
+    ),
+  });
+  return computed(() => {
+    const titles = new Map<string, string>();
+    for (const detail of details.value) {
+      for (const task of detail.data?.tasks ?? []) titles.set(task.id, task.title);
+    }
+    return titles;
+  });
 }
 
 export function useSuites() {

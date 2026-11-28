@@ -1,7 +1,12 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: '/experiments' },
+  {
+    path: '/',
+    name: 'overview',
+    component: () => import('@/views/OverviewView.vue'),
+    meta: { title: 'Overview' },
+  },
   {
     path: '/experiments',
     name: 'experiments',

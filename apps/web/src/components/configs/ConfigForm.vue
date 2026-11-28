@@ -130,7 +130,7 @@ const idTaken = computed(() => props.takenIds.includes(config.value.id));
       </FormField>
       <div class="grid gap-5 md:grid-cols-2">
         <div class="space-y-2">
-          <div class="flex items-center justify-between gap-4 rounded-lg border px-4 py-3">
+          <div class="flex items-center justify-between gap-4 rounded-lg border px-4 py-3 bg-card">
             <Label for="config-reasoning" class="flex-col items-start gap-0.5">
               <span>Reasoning</span>
               <span class="text-xs font-normal text-muted-foreground"
@@ -234,7 +234,7 @@ const idTaken = computed(() => props.takenIds.includes(config.value.id));
       </fieldset>
 
       <div class="grid gap-5 md:grid-cols-2">
-        <div class="flex items-center justify-between gap-4 rounded-lg border px-4 py-3">
+        <div class="flex items-center justify-between gap-4 rounded-lg border px-4 py-3 bg-card">
           <Label for="config-memory" class="flex-col items-start gap-0.5">
             <span>Memory</span>
             <span class="text-xs font-normal text-pretty text-muted-foreground"

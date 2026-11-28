@@ -5,8 +5,8 @@ withDefaults(defineProps<{ rows?: number; columns?: number }>(), { rows: 5, colu
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border" aria-busy="true" aria-label="Loading">
-    <div class="flex h-9 items-center gap-6 border-b bg-sidebar px-3">
+  <div class="overflow-hidden rounded-lg border bg-card" aria-busy="true" aria-label="Loading">
+    <div class="flex h-9 items-center gap-6 border-b bg-subtle px-3">
       <Skeleton v-for="column in columns" :key="column" class="h-3 flex-1" />
     </div>
     <div

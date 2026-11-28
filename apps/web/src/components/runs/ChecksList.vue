@@ -36,11 +36,11 @@ const passedCount = computed(() => props.checks.filter((check) => check.passed).
     </div>
     <p
       v-if="checks.length === 0"
-      class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground"
+      class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
     >
       No checks ran: the run ended before it could be scored.
     </p>
-    <ul v-else class="divide-y rounded-lg border">
+    <ul v-else class="divide-y rounded-lg border bg-card">
       <li v-for="check in ordered" :key="check.id">
         <Collapsible :default-open="!check.passed" v-slot="{ open }">
           <CollapsibleTrigger

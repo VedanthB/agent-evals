@@ -38,7 +38,7 @@ const facts = computed(() => [
 </script>
 
 <template>
-  <dl class="flex flex-wrap gap-x-8 gap-y-3 rounded-lg border px-5 py-3.5 text-sm">
+  <dl class="flex flex-wrap gap-x-8 gap-y-3 rounded-lg border px-5 py-3.5 text-sm bg-card">
     <div v-for="fact in facts" :key="fact.label" class="min-w-0 space-y-0.5">
       <dt class="flex items-center gap-1 text-xs text-muted-foreground">
         {{ fact.label }}

@@ -169,6 +169,15 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     const failed = runs.find(
       (run: { arm: string; outcome: string }) => run.arm === 'baseline' && run.outcome === 'failed',
     );
+    expect(failed.failedChecks).toContain('answer-file');
+
+    const { body: recent } = await http().get('/api/runs?outcome=failed&limit=3').expect(200);
+    expect(recent).toHaveLength(3);
+    for (const run of recent) {
+      expect(run).toMatchObject({ outcome: 'failed', experimentId: id });
+      expect(run.failedChecks.length).toBeGreaterThan(0);
+    }
+
     const { body: detail } = await http().get(`/api/runs/${failed.id}`).expect(200);
     const answerCheck = detail.checks.find(
       (check: { checkId: string }) => check.checkId === 'answer-file',

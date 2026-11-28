@@ -39,6 +39,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-canvas: var(--canvas);
+  --color-subtle: var(--subtle);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -97,7 +99,11 @@
   --chart-4: oklch(0.769 0.188 70.08);
   --chart-5: oklch(0.577 0.245 27.325);
 
-  --sidebar: oklch(0.985 0 0); /* zinc-50: the second neutral layer */
+  /* The app canvas is a faint grey; content sits on white cards above it. */
+  --canvas: oklch(0.968 0.004 264);
+  /* Recessed surfaces inside cards: table headers, code, file lists. */
+  --subtle: oklch(0.985 0.001 286);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.21 0.006 285.885);
   --sidebar-primary: oklch(0.546 0.245 262.881);
   --sidebar-primary-foreground: oklch(0.985 0 0);

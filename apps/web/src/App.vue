@@ -18,7 +18,7 @@ const wide = useMediaQuery('(min-width: 1280px)').value;
   </a>
   <SidebarProvider :default-open="wide">
     <AppSidebar />
-    <SidebarInset id="content" tabindex="-1" class="min-w-0 outline-none">
+    <SidebarInset id="content" tabindex="-1" class="min-w-0 bg-canvas outline-none">
       <RouterView />
     </SidebarInset>
     <Toaster position="bottom-right" />

@@ -205,10 +205,16 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
       @submit.prevent="review"
     >
       <!-- Below xl the estimate sits between the form and the start button, so it is read first. -->
-      <div class="space-y-10 xl:col-start-1 xl:row-start-1">
+      <div class="space-y-10 rounded-lg border bg-card p-6 xl:col-start-1 xl:row-start-1">
         <section class="space-y-5" aria-labelledby="question-heading">
           <div>
-            <h2 id="question-heading" class="text-base">Question</h2>
+            <h2 id="question-heading" class="flex items-center gap-2.5 text-base">
+              <span
+                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+                >1</span
+              >
+              Question
+            </h2>
             <p class="mt-1 text-sm text-muted-foreground">
               Saved with the experiment and shown next to its results.
             </p>
@@ -240,7 +246,13 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
 
         <section class="space-y-5" aria-labelledby="configs-heading">
           <div>
-            <h2 id="configs-heading" class="text-base">Configs</h2>
+            <h2 id="configs-heading" class="flex items-center gap-2.5 text-base">
+              <span
+                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+                >2</span
+              >
+              Configs
+            </h2>
             <p class="mt-1 text-sm text-muted-foreground">
               The candidate is compared against the baseline. Use the same config twice for an A/A
               check.
@@ -313,7 +325,13 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
 
         <section class="space-y-5" aria-labelledby="tasks-heading">
           <div>
-            <h2 id="tasks-heading" class="text-base">Tasks</h2>
+            <h2 id="tasks-heading" class="flex items-center gap-2.5 text-base">
+              <span
+                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+                >3</span
+              >
+              Tasks
+            </h2>
             <p class="mt-1 text-sm text-muted-foreground">
               More tasks narrow the interval far more than more trials do.
             </p>
@@ -335,7 +353,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
             </Select>
           </FormField>
 
-          <Collapsible v-if="suite.data.value" v-slot="{ open }" class="rounded-lg border">
+          <Collapsible v-if="suite.data.value" v-slot="{ open }" class="rounded-lg border bg-card">
             <CollapsibleTrigger
               class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm"
             >
@@ -385,7 +403,13 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
         </section>
 
         <section class="space-y-5" aria-labelledby="effort-heading">
-          <h2 id="effort-heading" class="text-base">Trials and budget</h2>
+          <h2 id="effort-heading" class="flex items-center gap-2.5 text-base">
+            <span
+              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+              >4</span
+            >
+            Trials and budget
+          </h2>
           <div class="grid gap-5 md:grid-cols-2">
             <FormField
               label="Trials per task"
@@ -428,7 +452,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
       </div>
 
       <aside
-        class="divide-y rounded-lg border xl:sticky xl:top-20 xl:col-start-2 xl:row-span-2 xl:row-start-1"
+        class="divide-y rounded-lg border xl:sticky xl:top-20 xl:col-start-2 xl:row-span-2 xl:row-start-1 bg-card"
       >
         <div class="p-5">
           <EstimatePanel

@@ -58,7 +58,7 @@ function rule(check: Check): string {
       <section class="space-y-3">
         <h2 class="text-base">Prompt</h2>
         <div
-          class="max-w-[80ch] rounded-lg border bg-sidebar px-5 py-4 text-sm leading-relaxed whitespace-pre-wrap"
+          class="max-w-[80ch] rounded-lg border bg-subtle px-5 py-4 text-sm leading-relaxed whitespace-pre-wrap"
           v-text="reflow(definition.prompt)"
         />
       </section>
@@ -73,7 +73,7 @@ function rule(check: Check): string {
           checks.
         </p>
       </div>
-      <ol class="divide-y rounded-lg border text-sm">
+      <ol class="divide-y rounded-lg border text-sm bg-card">
         <li v-for="check in definition.checks" :key="check.id" class="space-y-1.5 px-4 py-3">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <span class="font-mono text-[13px] font-medium">{{ check.id }}</span>
@@ -90,7 +90,7 @@ function rule(check: Check): string {
       </ol>
       <template v-if="definition.referenceAnswer">
         <h3 class="pt-3 text-sm">Reference reply</h3>
-        <p class="rounded-lg border px-4 py-3 text-sm leading-relaxed text-pretty">
+        <p class="rounded-lg border px-4 py-3 text-sm leading-relaxed text-pretty bg-card">
           {{ definition.referenceAnswer }}
         </p>
       </template>

@@ -57,7 +57,7 @@ const failures = (check: CheckPassRate) =>
         see the runs where it failed.
       </p>
     </div>
-    <div class="overflow-hidden rounded-lg border">
+    <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

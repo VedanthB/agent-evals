@@ -38,14 +38,16 @@ All colours are CSS variables in `src/styles/globals.css` (OKLCH), mapped into T
 
 ### Neutrals and brand
 
-| Token                | Value            | Use                                                  |
-| -------------------- | ---------------- | ---------------------------------------------------- |
-| `--background`       | white            | Content surface                                      |
-| `--sidebar`          | zinc-50          | Second neutral layer: sidebar, table headers         |
-| `--border`           | zinc-200         | Hairlines, table rules, card edges                   |
-| `--foreground`       | zinc-950         | Text                                                 |
-| `--muted-foreground` | zinc-500 (4.8:1) | Secondary text, captions                             |
-| `--primary`          | blue-600 (5.2:1) | Primary actions, selection, focus, the candidate arm |
+| Token                | Value              | Use                                                             |
+| -------------------- | ------------------ | --------------------------------------------------------------- |
+| `--background`       | white              | Cards, the header bar and dialogs                               |
+| `--canvas`           | cool grey, L 0.968 | The app canvas behind the cards                                 |
+| `--subtle`           | zinc-50            | Recessed surfaces inside cards: table headers, code, file lists |
+| `--sidebar`          | white              | The sidebar, separated from the canvas by a border              |
+| `--border`           | zinc-200           | Hairlines, table rules, card edges                              |
+| `--foreground`       | zinc-950           | Text                                                            |
+| `--muted-foreground` | zinc-500 (4.8:1)   | Secondary text, captions                                        |
+| `--primary`          | blue-600 (5.2:1)   | Primary actions, selection, focus, the candidate arm            |
 
 ### Semantic
 
@@ -106,7 +108,8 @@ Product components (`src/components`), each a single responsibility:
 
 ## Layout
 
-- **App shell:** the sidebar (240px, collapses to icons) holds navigation with counts and system status in its footer. The content area has a header bar with breadcrumb and page actions.
+- **App shell:** a white sidebar (240px, collapses to icons) with a primary "New experiment" button, navigation in two groups (Evaluate: Overview, Experiments; Define: Configs, Tasks) with counts, and system status in its footer. The content sits on a grey canvas, in white cards, under a white header bar with breadcrumb and page actions.
+- **Overview (home):** the five-step "How it works" strip (one step per requirement of the brief, dismissible), a summary row of four numbers with context, a forest plot of every experiment's result on one scale, recent failures to inspect, what is running, and next steps ticked off from what has actually happened.
 - **Experiment page:** a header with title, configs, status and actions, then tabs:
   - **Overview:** verdict, comparison table, what changed.
   - **Tasks:** the matrix.
@@ -121,7 +124,7 @@ Product components (`src/components`), each a single responsibility:
 
 These come from the owner's anti-goals and the craft floor:
 
-- stat-tile "hero metrics";
+- stat-tile "hero metrics" (the Overview's summary row is the one exception: four numbers, each with context and a link, never a headline on its own);
 - grids of identical cards as page structure, and nested cards;
 - labels or eyebrows above headings;
 - gradient text and decorative charts;

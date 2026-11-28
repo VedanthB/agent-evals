@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { onKeyStroke } from '@vueuse/core';
 import { ArrowLeftRight, ChevronLeft, ChevronRight } from '@lucide/vue';
@@ -21,6 +21,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { reflow, taskSlug } from '@/lib/format';
+import { markInspectedRun } from '@/lib/journey';
 import { useQueryParam } from '@/lib/route-state';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -108,6 +109,14 @@ onKeyStroke(['j', 'k'], (event) => {
   if (typing(event) || event.metaKey || event.ctrlKey || event.altKey) return;
   step(event.key === 'j' ? nextRun.value : previousRun.value);
 });
+
+watch(
+  () => data.value?.outcome,
+  (outcome) => {
+    if (outcome === 'failed') markInspectedRun();
+  },
+  { immediate: true },
+);
 
 const configName = (arm: Arm) => definition.data.value?.configs[arm].definition.name;
 const taskTitle = computed(
@@ -321,10 +330,13 @@ const changedSinceRun = computed(() => {
             <h2 id="reply-heading" class="text-base">Final reply</h2>
             <div
               v-if="data.finalResponse"
-              class="rounded-lg border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
+              class="rounded-lg border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap bg-card"
               v-text="data.finalResponse"
             />
-            <p v-else class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <p
+              v-else
+              class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
+            >
               {{ live ? 'Not finished yet.' : 'The agent ended without a reply.' }}
             </p>
           </section>
@@ -335,7 +347,7 @@ const changedSinceRun = computed(() => {
             class="space-y-3"
           >
             <h2 id="treatment-heading" class="text-base">Treatment</h2>
-            <ul class="divide-y rounded-lg border text-sm">
+            <ul class="divide-y rounded-lg border text-sm bg-card">
               <li
                 v-for="(installed, skill) in treatment.skills"
                 :key="skill"
@@ -371,7 +383,7 @@ const changedSinceRun = computed(() => {
           </section>
 
           <Collapsible v-if="task.data.value" v-slot="{ open }">
-            <section class="rounded-lg border">
+            <section class="rounded-lg border bg-card">
               <CollapsibleTrigger
                 class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
               >
@@ -387,7 +399,7 @@ const changedSinceRun = computed(() => {
                   This task has changed since the run; this is the current version.
                 </p>
                 <div
-                  class="max-h-96 overflow-y-auto rounded-md border bg-sidebar px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
+                  class="max-h-96 overflow-y-auto rounded-md border bg-subtle px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
                   v-text="reflow(task.data.value.definition.prompt)"
                 />
                 <RouterLink

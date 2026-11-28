@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { FlaskConical, Library, SlidersHorizontal } from '@lucide/vue';
+import { FlaskConical, LayoutDashboard, ListChecks, Plus, SlidersHorizontal } from '@lucide/vue';
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -28,36 +29,59 @@ const running = computed(
     experiments.data.value?.filter((e) => e.status === 'running' || e.status === 'queued').length ??
     0,
 );
+const taskCount = computed(() =>
+  suites.data.value?.reduce((sum, suite) => sum + suite.taskCount, 0),
+);
 
-const items = computed(() => [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: typeof FlaskConical;
+  count?: number;
+  running?: number;
+}
+
+const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
   {
-    to: '/experiments',
-    label: 'Experiments',
-    icon: FlaskConical,
-    count: experiments.data.value?.length,
-    running: running.value,
+    label: 'Evaluate',
+    items: [
+      { to: '/', label: 'Overview', icon: LayoutDashboard },
+      {
+        to: '/experiments',
+        label: 'Experiments',
+        icon: FlaskConical,
+        count: experiments.data.value?.length,
+        running: running.value,
+      },
+    ],
   },
   {
-    to: '/configs',
-    label: 'Configs',
-    icon: SlidersHorizontal,
-    count: configs.data.value?.length,
-    running: 0,
+    label: 'Define',
+    items: [
+      {
+        to: '/configs',
+        label: 'Configs',
+        icon: SlidersHorizontal,
+        count: configs.data.value?.length,
+      },
+      { to: '/suites', label: 'Tasks', icon: ListChecks, count: taskCount.value },
+    ],
   },
-  { to: '/suites', label: 'Suites', icon: Library, count: suites.data.value?.length, running: 0 },
 ]);
 
-const isActive = (to: string) =>
-  route.path === to ||
-  route.path.startsWith(`${to}/`) ||
-  (to === '/experiments' && route.path.startsWith('/runs/'));
+const isActive = (to: string) => {
+  if (to === '/') return route.path === '/';
+  if (to === '/experiments')
+    return route.path.startsWith('/experiments') || route.path.startsWith('/runs/');
+  return route.path === to || route.path.startsWith(`${to}/`);
+};
 </script>
 
 <template>
   <Sidebar collapsible="icon" role="navigation" aria-label="Main">
     <SidebarHeader class="h-14 justify-center border-b border-sidebar-border px-3">
       <RouterLink
-        to="/experiments"
+        to="/"
         class="flex items-center gap-2.5 rounded-md outline-offset-2 group-data-[collapsible=icon]:justify-center"
       >
         <BrandMark class="size-7 shrink-0" />
@@ -71,7 +95,25 @@ const isActive = (to: string) =>
     <SidebarContent>
       <SidebarGroup class="pt-3">
         <SidebarMenu>
-          <SidebarMenuItem v-for="item in items" :key="item.to">
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              as-child
+              tooltip="New experiment"
+              class="bg-primary font-medium text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+            >
+              <RouterLink to="/experiments/new">
+                <Plus />
+                <span>New experiment</span>
+              </RouterLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup v-for="group in groups" :key="group.label" class="py-1">
+        <SidebarGroupLabel>{{ group.label }}</SidebarGroupLabel>
+        <SidebarMenu>
+          <SidebarMenuItem v-for="item in group.items" :key="item.to">
             <SidebarMenuButton as-child :is-active="isActive(item.to)" :tooltip="item.label">
               <RouterLink :to="item.to">
                 <component :is="item.icon" />
@@ -83,11 +125,11 @@ const isActive = (to: string) =>
               class="gap-1.5 text-muted-foreground tabular-nums"
             >
               <span
-                v-if="item.running > 0"
+                v-if="item.running"
                 class="size-1.5 rounded-full bg-primary motion-safe:animate-pulse"
-                :title="`${item.running} running`"
+                aria-hidden="true"
               />
-              <span class="sr-only" v-if="item.running > 0">{{ item.running }} running,</span>
+              <span v-if="item.running" class="sr-only">{{ item.running }} running,</span>
               {{ item.count }}
             </SidebarMenuBadge>
           </SidebarMenuItem>

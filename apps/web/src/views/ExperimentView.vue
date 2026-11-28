@@ -166,7 +166,7 @@ function onRetry() {
     </template>
 
     <template v-else-if="report.data.value && experiment">
-      <div v-if="live" class="rounded-lg border p-4">
+      <div v-if="live" class="rounded-lg border p-4 bg-card">
         <ExperimentProgress :experiment="experiment" />
       </div>
       <Alert

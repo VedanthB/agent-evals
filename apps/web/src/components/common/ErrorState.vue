@@ -20,7 +20,7 @@ const message = computed(() =>
 <template>
   <div
     role="alert"
-    class="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-14 text-center"
+    class="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-14 text-center bg-card"
   >
     <span
       class="flex size-10 items-center justify-center rounded-full bg-warning-soft text-warning-foreground"

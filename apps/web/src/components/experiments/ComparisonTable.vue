@@ -241,7 +241,7 @@ const toneWord = { good: ' (better)', bad: ' (worse)', neutral: '' };
         interval excludes zero.
       </p>
     </div>
-    <div class="overflow-hidden rounded-lg border">
+    <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

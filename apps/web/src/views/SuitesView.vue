@@ -67,7 +67,7 @@ function open(event: MouseEvent, id: string) {
       :error="suites.error.value"
       @retry="suites.refetch()"
     />
-    <div v-else-if="suites.data.value" class="overflow-hidden rounded-lg border">
+    <div v-else-if="suites.data.value" class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
@@ -107,7 +107,7 @@ function open(event: MouseEvent, id: string) {
 
     <section
       aria-labelledby="add-task-heading"
-      class="grid gap-6 rounded-lg border p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      class="grid gap-6 rounded-lg border p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] bg-card"
     >
       <div class="space-y-4">
         <div>

@@ -115,7 +115,7 @@ const score = computed(() => props.report.comparison.score);
 </script>
 
 <template>
-  <section aria-labelledby="verdict-heading" class="rounded-lg border p-6">
+  <section aria-labelledby="verdict-heading" class="rounded-lg border p-6 bg-card">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <VerdictBadge :verdict="verdict" />
       <span class="text-sm text-muted-foreground">

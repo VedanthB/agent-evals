@@ -18,7 +18,7 @@ const lines = computed(() => props.code.replace(/\n$/, '').split('\n'));
   <pre
     :class="
       cn(
-        'overflow-auto rounded-md border bg-sidebar p-3 font-mono text-xs leading-5 text-foreground',
+        'overflow-auto rounded-md border bg-subtle p-3 font-mono text-xs leading-5 text-foreground',
         wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre',
         props.class,
       )

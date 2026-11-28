@@ -86,16 +86,16 @@ const statusStyle: Record<Exclude<Status, null>, { label: string; class: string 
 <template>
   <p
     v-if="entries.length === 0"
-    class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+    class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground bg-card"
   >
     {{ emptyText ?? 'No files.' }}
   </p>
   <div
     v-else
-    class="grid min-h-80 overflow-hidden rounded-lg border lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]"
+    class="grid min-h-80 overflow-hidden rounded-lg border lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)] bg-card"
   >
     <ul
-      class="max-h-[32rem] overflow-y-auto border-b bg-sidebar p-1.5 lg:border-r lg:border-b-0"
+      class="max-h-[32rem] overflow-y-auto border-b bg-subtle p-1.5 lg:border-r lg:border-b-0"
       aria-label="Files"
     >
       <li v-for="entry in entries" :key="entry.path">

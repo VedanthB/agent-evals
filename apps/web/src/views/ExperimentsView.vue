@@ -42,7 +42,7 @@ const experiments = useExperiments();
     />
     <Empty
       v-else-if="experiments.data.value?.length === 0"
-      class="rounded-lg border border-dashed py-16"
+      class="rounded-lg border border-dashed py-16 bg-card"
     >
       <EmptyHeader>
         <EmptyMedia variant="icon"><FlaskConical /></EmptyMedia>

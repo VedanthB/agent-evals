@@ -136,7 +136,7 @@ function changeTone(difference: number | null) {
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-lg border">
+    <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

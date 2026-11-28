@@ -73,7 +73,7 @@ const changes = computed(() => rows.value.filter((row) => row.changed));
     </p>
   </div>
 
-  <div v-else class="overflow-hidden rounded-lg border">
+  <div v-else class="overflow-hidden rounded-lg border bg-card">
     <Table>
       <TableHeader>
         <TableRow>

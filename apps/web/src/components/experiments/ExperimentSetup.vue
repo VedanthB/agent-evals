@@ -35,7 +35,7 @@ const hash = (value: string) => value.slice(0, 12);
     <section aria-labelledby="setup-plan" class="grid gap-6 lg:grid-cols-2">
       <div class="space-y-3">
         <h2 id="setup-plan" class="text-base">Plan</h2>
-        <dl class="divide-y rounded-lg border text-sm">
+        <dl class="divide-y rounded-lg border text-sm bg-card">
           <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
             <dt class="text-muted-foreground">Hypothesis</dt>
             <dd class="text-pretty">{{ report.hypothesis }}</dd>
@@ -75,7 +75,7 @@ const hash = (value: string) => value.slice(0, 12);
 
       <div class="space-y-3">
         <h2 class="text-base">Snapshot</h2>
-        <dl class="divide-y rounded-lg border text-sm">
+        <dl class="divide-y rounded-lg border text-sm bg-card">
           <div class="px-4 py-3 text-pretty text-muted-foreground">
             Frozen when the experiment was created. Editing a task or config file later never
             changes what this experiment ran.
@@ -117,7 +117,7 @@ const hash = (value: string) => value.slice(0, 12);
       <h2 id="setup-tasks" class="text-base">
         Tasks <span class="font-normal text-muted-foreground">{{ definition.tasks.length }}</span>
       </h2>
-      <div class="overflow-hidden rounded-lg border">
+      <div class="overflow-hidden rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

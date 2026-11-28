@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, gt } from 'drizzle-orm';
-import type { RunDetail } from '@agent-evals/contracts';
+import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm';
+import type { RunDetail, RunOutcome, RunSummary } from '@agent-evals/contracts';
 import { DATABASE, type Database } from '../database/database.module.js';
 import { checkResults, runArtifacts, runEvents, runs } from '../database/schema.js';
 import { toRunSummary } from '../experiments/experiments.service.js';
@@ -16,6 +16,41 @@ export class RunsService {
     const row = await this.db.query.runs.findFirst({ where: eq(runs.id, id) });
     if (!row) throw new NotFoundException(`Run "${id}" not found`);
     return row;
+  }
+
+  /** The latest finished runs across all experiments, optionally of one outcome. */
+  async recent(outcome: RunOutcome | undefined, limit: number): Promise<RunSummary[]> {
+    const rows = await this.db
+      .select()
+      .from(runs)
+      .where(and(eq(runs.status, 'finished'), outcome ? eq(runs.outcome, outcome) : undefined))
+      .orderBy(desc(runs.finishedAt))
+      .limit(limit);
+    if (rows.length === 0) return [];
+    const failures = await this.db
+      .select({
+        runId: checkResults.runId,
+        attempt: checkResults.attempt,
+        checkId: checkResults.checkId,
+      })
+      .from(checkResults)
+      .where(
+        and(
+          inArray(
+            checkResults.runId,
+            rows.map((row) => row.id),
+          ),
+          eq(checkResults.passed, false),
+        ),
+      )
+      .orderBy(desc(checkResults.required), asc(checkResults.id));
+    const attemptOf = new Map(rows.map((row) => [row.id, row.attempt]));
+    const failed = new Map<string, string[]>();
+    for (const failure of failures) {
+      if (failure.attempt !== attemptOf.get(failure.runId)) continue;
+      failed.set(failure.runId, [...(failed.get(failure.runId) ?? []), failure.checkId]);
+    }
+    return rows.map((row) => toRunSummary(row, failed.get(row.id)));
   }
 
   /** The run with the checks and artifact list of its latest attempt. */

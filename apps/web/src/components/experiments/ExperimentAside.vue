@@ -17,7 +17,7 @@ function elapsed() {
 </script>
 
 <template>
-  <aside class="divide-y rounded-lg border text-sm">
+  <aside class="divide-y rounded-lg border text-sm bg-card">
     <section class="space-y-2 p-5" aria-labelledby="hypothesis-heading">
       <h2 id="hypothesis-heading" class="text-sm">Hypothesis</h2>
       <p class="text-pretty text-muted-foreground">{{ report.hypothesis }}</p>

@@ -48,7 +48,7 @@ function open(event: MouseEvent, id: string) {
       :error="configs.error.value"
       @retry="configs.refetch()"
     />
-    <div v-else-if="configs.data.value" class="overflow-hidden rounded-lg border">
+    <div v-else-if="configs.data.value" class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

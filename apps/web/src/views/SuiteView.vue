@@ -80,7 +80,7 @@ function open(event: MouseEvent, slug: string) {
           </p>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
-          <div v-if="scenario.memory.length" class="rounded-lg border">
+          <div v-if="scenario.memory.length" class="rounded-lg border bg-card">
             <p class="border-b px-4 py-2.5 text-xs font-medium text-muted-foreground">
               MEMORY.md · {{ scenario.memory.length }} entries
             </p>
@@ -94,7 +94,7 @@ function open(event: MouseEvent, slug: string) {
               </li>
             </ul>
           </div>
-          <div v-if="scenario.userProfile.length" class="rounded-lg border">
+          <div v-if="scenario.userProfile.length" class="rounded-lg border bg-card">
             <p class="border-b px-4 py-2.5 text-xs font-medium text-muted-foreground">
               USER.md · {{ scenario.userProfile.length }} entries
             </p>
@@ -113,7 +113,7 @@ function open(event: MouseEvent, slug: string) {
 
       <section aria-labelledby="tasks-heading" class="space-y-3">
         <h2 id="tasks-heading" class="text-base">Tasks</h2>
-        <div class="overflow-hidden rounded-lg border">
+        <div class="overflow-hidden rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>

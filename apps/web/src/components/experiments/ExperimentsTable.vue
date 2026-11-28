@@ -43,7 +43,7 @@ function open(event: MouseEvent, id: string) {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border">
+  <div class="overflow-hidden rounded-lg border bg-card">
     <Table>
       <TableHeader>
         <TableRow>

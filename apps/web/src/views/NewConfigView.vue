@@ -84,7 +84,10 @@ function submit() {
   create.mutate(config.value, {
     onSuccess: (created) => {
       toast.success(`Created ${created.name}`);
-      void router.push(`/configs/${created.id}`);
+      void router.push({
+        path: `/configs/${created.id}`,
+        query: source.value ? { from: source.value.id } : {},
+      });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.errors.length) {
@@ -123,7 +126,7 @@ function submit() {
       novalidate
       @submit.prevent="submit"
     >
-      <div class="space-y-10">
+      <div class="space-y-10 rounded-lg border bg-card p-6">
         <ConfigForm
           v-model="config"
           :models="models.data.value ?? []"
@@ -141,7 +144,7 @@ function submit() {
         </div>
       </div>
 
-      <aside class="space-y-4 rounded-lg border p-5 text-sm xl:sticky xl:top-20">
+      <aside class="space-y-4 rounded-lg border p-5 text-sm xl:sticky xl:top-20 bg-card">
         <template v-if="source">
           <h2 class="text-sm">Changes from {{ source.name }}</h2>
           <ConfigDiff

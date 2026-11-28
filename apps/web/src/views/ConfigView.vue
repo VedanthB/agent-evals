@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Copy, FlaskConical } from '@lucide/vue';
+import { useRoute } from 'vue-router';
+import { ArrowRight, Copy, FlaskConical } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import InfoTip from '@/components/common/InfoTip.vue';
 import CodeBlock from '@/components/common/CodeBlock.vue';
@@ -8,6 +9,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue';
 import ExperimentResult from '@/components/experiments/ExperimentResult.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -40,6 +42,14 @@ const usedIn = computed(
     ) ?? [],
 );
 const definitionYaml = computed(() => (config.value ? toYaml(config.value.definition) : ''));
+
+/** Set when this config was just made by duplicating another: offer the comparison next. */
+const route = useRoute();
+const source = computed(() =>
+  typeof route.query.from === 'string'
+    ? configs.data.value?.find((c) => c.id === route.query.from)
+    : undefined,
+);
 </script>
 
 <template>
@@ -90,10 +100,21 @@ const definitionYaml = computed(() => (config.value ? toYaml(config.value.defini
       :error="new Error(`No config has the ID “${id}”.`)"
     />
     <template v-else>
+      <Alert v-if="source" class="border-primary/30 bg-primary/[0.04]">
+        <AlertTitle>{{ config.name }} is ready</AlertTitle>
+        <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
+          <span>Next, measure what your change does: run it against {{ source.name }}.</span>
+          <Button size="sm" as-child>
+            <RouterLink :to="`/experiments/new?baseline=${source.id}&candidate=${config.id}`">
+              Compare with {{ source.name }} <ArrowRight />
+            </RouterLink>
+          </Button>
+        </AlertDescription>
+      </Alert>
       <div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <section aria-labelledby="settings-heading" class="space-y-3">
           <h2 id="settings-heading" class="text-base">Settings</h2>
-          <dl class="divide-y rounded-lg border text-sm">
+          <dl class="divide-y rounded-lg border text-sm bg-card">
             <div
               v-for="field in fields"
               :key="field.key"
@@ -129,11 +150,11 @@ const definitionYaml = computed(() => (config.value ? toYaml(config.value.defini
         <h2 id="used-heading" class="text-base">Experiments using this config</h2>
         <p
           v-if="usedIn.length === 0"
-          class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground"
+          class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
         >
           Not used in any experiment yet.
         </p>
-        <div v-else class="overflow-hidden rounded-lg border">
+        <div v-else class="overflow-hidden rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
