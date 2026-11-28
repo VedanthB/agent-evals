@@ -38,6 +38,7 @@ const ticks = computed(() => [-domain.value, -domain.value / 2, 0, domain.value 
 const tone: Record<Verdict, string> = {
   better: 'bg-success',
   worse: 'bg-danger',
+  equivalent: 'bg-muted-foreground',
   no_difference: 'bg-muted-foreground',
   insufficient_data: 'bg-warning',
 };
@@ -68,8 +69,8 @@ const tone: Record<Verdict, string> = {
     </div>
 
     <div v-else class="px-5 py-3">
-      <div class="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_8.5rem] items-end gap-4 pb-1">
-        <span />
+      <div class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_10rem] items-end gap-4 pb-1">
+        <span class="pl-1 text-[11px] text-muted-foreground">Points, candidate − baseline</span>
         <div class="relative h-5" aria-hidden="true">
           <span
             v-for="tick in ticks"
@@ -86,7 +87,7 @@ const tone: Record<Verdict, string> = {
         <li v-for="experiment in rows" :key="experiment.id">
           <RouterLink
             :to="`/experiments/${experiment.id}`"
-            class="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_8.5rem] items-center gap-4 rounded-md py-3 hover:bg-subtle"
+            class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_10rem] items-center gap-4 rounded-md py-3 hover:bg-subtle"
             :aria-label="`${experiment.name}: ${points(experiment.result!.meanDifference)}${experiment.result!.ci && experiment.result!.ci.low !== experiment.result!.ci.high ? `, 95% interval ${points(experiment.result!.ci.low)} to ${points(experiment.result!.ci.high)}` : ''}`"
           >
             <span class="min-w-0 pl-1">
@@ -94,11 +95,12 @@ const tone: Record<Verdict, string> = {
                 experiment.name
               }}</span>
               <span class="block truncate text-xs text-muted-foreground">
-                {{ configName(experiment.candidateConfigId) }} vs
-                {{ configName(experiment.baselineConfigId) }}
+                {{ configName(experiment.baselineConfigId) }} →
+                {{ configName(experiment.candidateConfigId) }}
               </span>
             </span>
-            <span class="relative h-6" aria-hidden="true">
+            <!-- Stretched over the row's padding, so the zero line runs unbroken down the list. -->
+            <span class="relative -my-3 self-stretch" aria-hidden="true">
               <span class="absolute inset-y-0 left-1/2 w-px bg-mark" />
               <span
                 v-if="
@@ -106,7 +108,7 @@ const tone: Record<Verdict, string> = {
                 "
                 :class="
                   cn(
-                    'absolute top-1/2 h-2 -translate-y-1/2 rounded-full opacity-30',
+                    'absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full opacity-70',
                     tone[experiment.result!.verdict],
                   )
                 "
@@ -126,9 +128,23 @@ const tone: Record<Verdict, string> = {
               />
             </span>
             <span class="flex flex-col items-end gap-1 pr-1">
-              <VerdictBadge :verdict="experiment.result!.verdict" short />
+              <VerdictBadge
+                :verdict="experiment.result!.verdict"
+                short
+                :interim="experiment.status === 'running' || experiment.status === 'queued'"
+              />
               <span class="text-xs text-muted-foreground tabular-nums">
-                {{ points(experiment.result!.meanDifference) }} · {{ experiment.result!.n }} tasks
+                {{ points(experiment.result!.meanDifference) }}
+                <template
+                  v-if="
+                    experiment.result!.ci &&
+                    experiment.result!.ci.low !== experiment.result!.ci.high
+                  "
+                >
+                  ({{ points(experiment.result!.ci.low, 0, false) }} to
+                  {{ points(experiment.result!.ci.high, 0, false) }})</template
+                >
+                · {{ experiment.result!.n }} {{ experiment.result!.n === 1 ? 'task' : 'tasks' }}
               </span>
             </span>
           </RouterLink>

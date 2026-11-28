@@ -20,6 +20,10 @@ const EnvSchema = z.object({
   DATA_DIR: z.string().default(path.join(process.cwd(), 'data')),
   /** Built web app to serve from `/`; unset in development, where Vite serves it. */
   WEB_DIST_DIR: z.string().optional(),
+  /** Claude models called directly (provider `anthropic`). Empty counts as unset. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_BASE_URL: z.url().default('https://api.anthropic.com'),
+  /** Any vendor's models through one key (provider `openrouter`). Empty counts as unset. */
   OPENROUTER_API_KEY: z.string().optional(),
   OPENROUTER_BASE_URL: z.url().default('https://openrouter.ai/api/v1'),
   HERMES_PYTHON: z.string().default('/opt/hermes/.venv/bin/python'),

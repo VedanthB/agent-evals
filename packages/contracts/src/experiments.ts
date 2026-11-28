@@ -30,7 +30,24 @@ export const RunOutcomeSchema = z.enum(['passed', 'failed', 'errored', 'cancelle
 export type RunOutcome = z.infer<typeof RunOutcomeSchema>;
 
 /** What the 95% interval of the paired pass-rate difference says (DESIGN.md §8). */
-export const VerdictSchema = z.enum(['better', 'worse', 'no_difference', 'insufficient_data']);
+/**
+ * The smallest pass-rate difference that matters: 10 points. When the whole 95% interval
+ * lies within ±this margin, the two configs performed the same (verdict `equivalent`).
+ */
+export const EQUIVALENCE_MARGIN = 0.1;
+
+/**
+ * better / worse: the interval excludes zero. equivalent: the interval lies within
+ * ±EQUIVALENCE_MARGIN, so the configs performed the same. no_difference: the interval
+ * includes zero but is too wide to say either. insufficient_data: too few paired tasks.
+ */
+export const VerdictSchema = z.enum([
+  'better',
+  'worse',
+  'equivalent',
+  'no_difference',
+  'insufficient_data',
+]);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
 /** The headline comparison: candidate minus baseline pass rate, paired by task. */

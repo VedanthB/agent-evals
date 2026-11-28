@@ -4,7 +4,12 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { configChanges, type Arm, type ExperimentSnapshot } from '@agent-evals/contracts';
+import {
+  configChanges,
+  EQUIVALENCE_MARGIN,
+  type Arm,
+  type ExperimentSnapshot,
+} from '@agent-evals/contracts';
 import {
   comparePaired,
   passAllK,
@@ -41,6 +46,19 @@ function distribution(values: number[]): Distribution {
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
+/**
+ * Spend per passed run, counting what failed and errored runs cost too: the price of one
+ * success, which is what a cheaper but weaker model has to beat.
+ */
+export function costPerPass(
+  rows: { status: string; outcome: string | null; costUsd: number | null }[],
+) {
+  const finished = rows.filter((row) => row.status === 'finished' && row.outcome !== 'cancelled');
+  const passes = finished.filter((row) => row.outcome === 'passed').length;
+  if (passes === 0 || finished.some((row) => row.costUsd === null)) return null;
+  return finished.reduce((sum, row) => sum + (row.costUsd ?? 0), 0) / passes;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -51,7 +69,7 @@ export class ReportsService {
   async report(experimentId: string) {
     const experiment = await this.experiments.getRow(experimentId);
     const summary = await this.experiments.get(experimentId);
-    const snapshot: ExperimentSnapshot = experiment.snapshot;
+    const snapshot: ExperimentSnapshot = await this.experiments.snapshotOf(experimentId);
     const rows = await this.db.select().from(runs).where(eq(runs.experimentId, experimentId));
     const finished = rows.filter((row) => row.status === 'finished');
     const judged = finished.filter((row) => row.outcome === 'passed' || row.outcome === 'failed');
@@ -148,9 +166,10 @@ export class ReportsService {
       return values.length ? average(values) : null;
     };
 
-    const passComparison = comparePaired(passRatePairs(rows, taskIds));
-    const scoreComparison = comparePaired(pairsFor(scoreMean));
-    const sensitivity = comparePaired(pairsFor(passRateErroredAsFailed));
+    // Pass rate and score share one scale, so "the same within ±10 points" applies to both.
+    const passComparison = comparePaired(passRatePairs(rows, taskIds), 0.05, EQUIVALENCE_MARGIN);
+    const scoreComparison = comparePaired(pairsFor(scoreMean), 0.05, EQUIVALENCE_MARGIN);
+    const sensitivity = comparePaired(pairsFor(passRateErroredAsFailed), 0.05, EQUIVALENCE_MARGIN);
 
     const armSummaries = Object.fromEntries(
       ARMS.map((arm) => {
@@ -204,6 +223,7 @@ export class ReportsService {
             costUsd: distribution(
               armJudged.map((row) => row.costUsd).filter((v): v is number => v !== null),
             ),
+            costPerPassUsd: costPerPass(armRuns),
             durationSeconds: distribution(armJudged.map((row) => (row.durationMs ?? 0) / 1000)),
             turns: distribution(
               armJudged.map((row) => row.turns).filter((v): v is number => v !== null),
@@ -310,7 +330,12 @@ export class ReportsService {
       const installed = result[arm].installed;
       const viewedKeys = new Set(
         viewed
-          .filter((row) => installed.some((skill) => (row.skill ?? '').includes(skill)))
+          .filter((row) => {
+            // Hermes names a skill by its name or by category/name; a substring match would
+            // also count a view of a different skill that merely contains this one's name.
+            const name = row.skill ?? '';
+            return installed.some((skill) => name === skill || name.endsWith(`/${skill}`));
+          })
           .map((row) => `${row.runId}:${row.attempt}`),
       );
       const armRuns = finished.filter((row) => row.arm === arm);

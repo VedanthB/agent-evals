@@ -99,7 +99,7 @@ const failures = (check: CheckPassRate) =>
             <TableCell v-for="arm in arms" :key="arm" class="tabular-nums">
               {{ row.check.counts[arm].passed }}/{{ row.check.counts[arm].runs }}
             </TableCell>
-            <!-- Like task changes, per-check changes rest on a few runs: only the icon is coloured. -->
+            <!-- Like task changes, per-check changes rest on a few runs, so they stay uncoloured. -->
             <TableCell class="text-right tabular-nums">
               <span
                 :class="
@@ -111,12 +111,12 @@ const failures = (check: CheckPassRate) =>
               >
                 <TrendingUp
                   v-if="row.difference !== null && row.difference > 0"
-                  class="size-3.5 text-success-foreground"
+                  class="size-3.5 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <TrendingDown
                   v-else-if="row.difference !== null && row.difference < 0"
-                  class="size-3.5 text-danger-foreground"
+                  class="size-3.5 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <Equal v-else class="size-3.5" aria-hidden="true" />

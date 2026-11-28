@@ -33,8 +33,26 @@ const facts = computed(() => [
       ? `${tokens(props.run.usage.cacheReadTokens)} read from the prompt cache.`
       : undefined,
   },
-  { label: 'Exit', value: props.run.exitReason ?? '—', hint: 'How Hermes ended the conversation.' },
+  {
+    label: 'Agent stopped',
+    value: stopReason(props.run.exitReason),
+    hint: 'Why the agent stopped working: on its own, at its turn or time limit, or cancelled. Stopping on its own says nothing about whether the work is right; the checks decide that.',
+  },
 ]);
+
+/** Hermes's exit reason in words; anything unrecognised is shown as Hermes wrote it. */
+function stopReason(reason: string | null) {
+  const words: Record<string, string> = {
+    completed: 'On its own',
+    max_iterations: 'Turn limit',
+    max_turns: 'Turn limit',
+    wall_clock_timeout: 'Time limit',
+    timeout: 'Time limit',
+    cancelled: 'Cancelled',
+    stopped: 'Stopped early',
+  };
+  return reason === null ? '—' : (words[reason] ?? reason);
+}
 </script>
 
 <template>

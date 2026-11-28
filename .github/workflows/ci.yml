@@ -1,5 +1,5 @@
 # Lint, type checks and the tests that need no Hermes image (DESIGN.md §14). The image's
-# contract and sandbox tests need the Hermes image and run in the image job.
+# runner contract test needs the Hermes image and runs in the image job.
 name: CI
 
 on:
@@ -55,3 +55,5 @@ jobs:
         run: docker run --rm agent-evals:dev
       - name: Build the runtime image
         run: docker compose build
+      - name: The single command, end to end, on the mock model in the sandbox
+        run: scripts/compose-smoke.sh --down

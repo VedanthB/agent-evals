@@ -196,6 +196,9 @@ def run(events: EventWriter, spec: dict[str, Any]) -> int:
 
     agent = AIAgent(
         model=model["id"],
+        # "anthropic" selects Hermes's native Messages API client; without a provider Hermes
+        # infers one from the URL (OpenRouter, or the mock's OpenAI-style endpoint).
+        provider=model.get("provider"),
         base_url=model["baseUrl"],
         api_key=model["apiKey"],
         reasoning_config=model.get("reasoning"),

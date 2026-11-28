@@ -24,6 +24,8 @@ const groups = computed(() => {
   const usable = props.models.filter((m) => m.supportsTools);
   return [
     { label: 'Offline', models: usable.filter((m) => m.provider === 'mock') },
+    // Anthropic's list is short and runs from cheapest to most capable; keep that order.
+    { label: 'Anthropic', models: usable.filter((m) => m.provider === 'anthropic') },
     {
       label: 'OpenRouter',
       models: usable
@@ -35,10 +37,14 @@ const groups = computed(() => {
 
 const selected = computed(() => props.models.find((m) => m.id === model.value));
 
-const price = (m: ModelInfo) =>
-  m.provider === 'mock'
-    ? 'Free'
-    : `$${m.pricing.inputPerMillion.toFixed(2)} in · $${m.pricing.outputPerMillion.toFixed(2)} out per M tokens`;
+function price(m: ModelInfo): string {
+  if (m.provider === 'mock') return 'Free';
+  const base = `$${m.pricing.inputPerMillion.toFixed(2)} in · $${m.pricing.outputPerMillion.toFixed(2)} out per M tokens`;
+  const long = m.pricing.longContext;
+  return long
+    ? `${base}; more above ${Math.round(long.aboveInputTokens / 1000)}K-token prompts`
+    : base;
+}
 
 function choose(id: string) {
   model.value = id;

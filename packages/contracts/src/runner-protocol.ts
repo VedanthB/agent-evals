@@ -24,6 +24,11 @@ export const RunSpecSchema = z.object({
   prompt: z.string().min(1),
   model: z.object({
     id: z.string().min(1),
+    /**
+     * Hermes's provider name, which picks its wire format: `anthropic` uses the Messages API.
+     * Absent, Hermes works it out from `baseUrl` (OpenRouter, or the mock's OpenAI-style API).
+     */
+    provider: z.enum(['anthropic', 'openrouter']).optional(),
     baseUrl: z.url(),
     /** Never logged or echoed; the runner hands it straight to Hermes. */
     apiKey: z.string(),

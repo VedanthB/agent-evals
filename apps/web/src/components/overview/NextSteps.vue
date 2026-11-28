@@ -45,18 +45,19 @@ const steps = computed(() => [
   },
   {
     title: 'Connect real models',
-    text: 'Add OPENROUTER_API_KEY to .env and restart, so OpenRouter configs can run.',
-    done: props.health?.openRouterConfigured ?? false,
+    text: 'Add ANTHROPIC_API_KEY (or OPENROUTER_API_KEY) to .env and restart, so real-model configs can run.',
+    done: Boolean(props.health?.providers.anthropic || props.health?.providers.openrouter),
     cta: null,
     to: null,
   },
   {
     title: 'Compare two real models',
     text: 'For example Haiku against Sonnet: is the larger model worth its cost?',
-    done: props.experiments.some(
-      (e) =>
-        providerOf.value.get(e.baselineConfigId) === 'openrouter' ||
-        providerOf.value.get(e.candidateConfigId) === 'openrouter',
+    done: props.experiments.some((e) =>
+      [e.baselineConfigId, e.candidateConfigId].some((id) => {
+        const provider = providerOf.value.get(id);
+        return provider !== undefined && provider !== 'mock';
+      }),
     ),
     cta: 'Plan it',
     to: compareModelsPath,

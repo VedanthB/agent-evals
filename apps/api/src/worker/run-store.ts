@@ -93,7 +93,9 @@ export class RunStore {
               ) <= e.budget_usd
         ORDER BY e.created_at, r.queue_order
         LIMIT 1
-        FOR UPDATE OF r SKIP LOCKED
+        -- Locking the experiment too serialises claims per experiment across workers, so two
+        -- workers can't both count the same runs in flight and start one too many.
+        FOR UPDATE OF r, e SKIP LOCKED
       )
       UPDATE runs
       SET status = 'running',

@@ -176,26 +176,40 @@ export const SuiteDefinitionSchema = z.object({
 });
 export type SuiteDefinition = z.infer<typeof SuiteDefinitionSchema>;
 
-export const ModelSettingsSchema = z.object({
-  /** `openrouter` for real models, `mock` for the offline scripted model. */
-  provider: z.enum(['openrouter', 'mock']),
-  /** Provider model id, e.g. `anthropic/claude-haiku-5.5`; `mock/scripted` for the mock. */
-  id: z.string().min(1),
-  /** Always explicit so two configs never differ by an implicit default. */
-  reasoning: z.object({
-    enabled: z.boolean(),
-    effort: z.enum(['low', 'medium', 'high']).optional(),
-  }),
-  /** Optional OpenRouter upstream pinning. */
-  routing: z
-    .object({
-      order: z.array(z.string()).optional(),
-      allowed: z.array(z.string()).optional(),
-    })
-    .optional(),
-  /** Mock only: chance that the scripted agent skips one of the solution files. */
-  mockErrorRate: z.number().min(0).max(1).optional(),
-});
+/**
+ * Where a config's model calls go: `anthropic` calls the Claude API directly, `openrouter`
+ * reaches many vendors' models through one key, `mock` is the offline scripted model.
+ */
+export const ModelProviderSchema = z.enum(['anthropic', 'openrouter', 'mock']);
+export type ModelProvider = z.infer<typeof ModelProviderSchema>;
+
+export const ModelSettingsSchema = z
+  .object({
+    provider: ModelProviderSchema,
+    /**
+     * The provider's model id: `claude-haiku-5-5` on Anthropic, `anthropic/claude-haiku-5.5`
+     * on OpenRouter, `mock/scripted` for the mock.
+     */
+    id: z.string().min(1),
+    /** Always explicit so two configs never differ by an implicit default. */
+    reasoning: z.object({
+      enabled: z.boolean(),
+      effort: z.enum(['low', 'medium', 'high']).optional(),
+    }),
+    /** OpenRouter only: which upstream providers may serve the model, in order. */
+    routing: z
+      .object({
+        order: z.array(z.string()).optional(),
+        allowed: z.array(z.string()).optional(),
+      })
+      .optional(),
+    /** Mock only: chance that the scripted agent skips one of the solution files. */
+    mockErrorRate: z.number().min(0).max(1).optional(),
+  })
+  .refine((model) => model.routing === undefined || model.provider === 'openrouter', {
+    error: 'routing applies only to OpenRouter models',
+    path: ['routing'],
+  });
 export type ModelSettings = z.infer<typeof ModelSettingsSchema>;
 
 export const AgentConfigDefinitionSchema = z.object({

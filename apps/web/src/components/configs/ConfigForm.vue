@@ -47,6 +47,8 @@ watch(provider, (value) => {
   if (value === 'mock' && config.value.model.mockErrorRate === undefined)
     config.value.model.mockErrorRate = 0.05;
   if (value !== 'mock') delete config.value.model.mockErrorRate;
+  // Upstream pinning is an OpenRouter setting; the API refuses it on any other provider.
+  if (value !== 'openrouter') delete config.value.model.routing;
 });
 
 const errorRatePercent = computed({

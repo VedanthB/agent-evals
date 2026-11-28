@@ -25,7 +25,7 @@ describe('run store (queue SQL)', () => {
     drop = database.drop;
     pool = new pg.Pool({ connectionString: database.url });
     db = drizzle(pool, { schema });
-    await runMigrations(db);
+    await runMigrations(pool);
     store = new RunStore(db);
   });
 
@@ -187,5 +187,34 @@ describe('run store (queue SQL)', () => {
     await store.housekeep();
     const [row] = await db.select().from(experiments).where(eq(experiments.id, experiment.id));
     expect(row).toMatchObject({ status: 'completed', spentUsd: 0.25 });
+  });
+
+  it('charges what an abandoned attempt spent, whoever owns the run now', async () => {
+    const experiment = await experimentWithRuns(3);
+    const spent = async () =>
+      (await db.select().from(experiments).where(eq(experiments.id, experiment.id)))[0]!.spentUsd;
+
+    // Shutdown: the run goes back to the queue and its partial spend is charged.
+    const released = (await store.claim('w1'))!;
+    await store.release(released, 0.1);
+    expect(await spent()).toBeCloseTo(0.1, 10);
+    const [requeued] = await db.select().from(runs).where(eq(runs.id, released.id));
+    expect(requeued).toMatchObject({ status: 'queued', leaseToken: null });
+
+    // A retryable failure: requeued with backoff, spend charged.
+    const failing = (await store.claim('w1'))!;
+    await store.requeue(failing, 'rate_limited', 'Too many requests', 0.2);
+    expect(await spent()).toBeCloseTo(0.3, 10);
+
+    // A lost lease: the fenced writes are refused, but the money is still charged.
+    const lost = (await store.claim('w1'))!;
+    await db
+      .update(runs)
+      .set({ leaseToken: sql`gen_random_uuid()` })
+      .where(eq(runs.id, lost.id));
+    await expect(store.release(lost, 0.4)).rejects.toBeInstanceOf(LeaseLostError);
+    expect(await spent()).toBeCloseTo(0.3, 10);
+    await store.chargeAbandoned(lost, 0.4);
+    expect(await spent()).toBeCloseTo(0.7, 10);
   });
 });

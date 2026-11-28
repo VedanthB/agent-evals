@@ -18,9 +18,15 @@ import type { AppConfig } from '../config/app-config.js';
 import { readFileMap, writeFileMap } from '../catalog/file-map.js';
 import type { MockModelServer } from '../mock-model/mock-model-server.js';
 import type { ModelsService } from '../models/models.service.js';
+import { usageCostUsd } from '../models/pricing.js';
 import { writeHermesHome } from '../runner/hermes-home.js';
 import type { RunnerStreamItem } from '../runner/hermes-runner.js';
-import { SCORER_VERSION, scoreRun, type ScoringResult } from '../scoring/checks.js';
+import {
+  SCORER_VERSION,
+  checksTimeLimitSeconds,
+  scoreRun,
+  type ScoringResult,
+} from '../scoring/checks.js';
 import { runCommand } from '../scoring/command.js';
 import type { AgentRunner } from './agent-runner.js';
 import { buildMockScript } from './mock-agent.js';
@@ -37,6 +43,7 @@ import {
 import {
   clearChecksFolder,
   createRunDirectories,
+  type RunDirectories,
   handOver,
   killSlotProcesses,
   removeRunDirectories,
@@ -59,14 +66,39 @@ export interface ExecutorDeps {
 }
 
 interface ModelTarget {
+  /** Hermes's provider name; absent for the mock, which Hermes reaches as a plain OpenAI-style API. */
+  provider?: 'anthropic' | 'openrouter';
   baseUrl: string;
   apiKey: string;
   mockKey?: string;
 }
 
+/** The setting each paid provider's key comes from, for error messages. */
+const PROVIDER_KEYS = {
+  anthropic: { name: 'Anthropic', variable: 'ANTHROPIC_API_KEY' },
+  openrouter: { name: 'OpenRouter', variable: 'OPENROUTER_API_KEY' },
+} as const;
+
+/** Headroom on top of the agent's and the checks' own limits before the watchdog acts. */
+const ATTEMPT_DEADLINE_MARGIN_SECONDS = 120;
+
+/** The longest an attempt may take: the agent's wall-clock limit plus every check's, plus a margin. */
+function attemptDeadlineMs(
+  task: ExperimentSnapshot['tasks'][number],
+  snapshot: ExperimentSnapshot,
+): number {
+  const agentSeconds =
+    task.definition.limits.timeoutSeconds ?? snapshot.suite.definition.defaults.timeoutSeconds;
+  const checkSeconds = checksTimeLimitSeconds(task.definition);
+  return (agentSeconds + checkSeconds + ATTEMPT_DEADLINE_MARGIN_SECONDS) * 1000;
+}
+
 /** What an attempt has spent so far, so every way it can end charges it. */
 interface SpendTracker {
+  /** The latest cumulative usage the runner reported. */
   usage: Usage | null;
+  /** Every cumulative report in order, so each model call can be priced at its own rate. */
+  snapshots: Usage[];
 }
 
 /**
@@ -119,35 +151,56 @@ export class RunExecutor {
   private readonly redact;
 
   constructor(private readonly deps: ExecutorDeps) {
-    this.redact = createRedactor([deps.config.OPENROUTER_API_KEY]);
+    this.redact = createRedactor([deps.config.ANTHROPIC_API_KEY, deps.config.OPENROUTER_API_KEY]);
   }
 
   /** Runs the claimed attempt in `slot`. `shutdown` aborts it and returns it to the queue. */
   async execute(run: ClaimedRun, slot: Slot, shutdown: AbortSignal): Promise<void> {
     const startedAt = Date.now();
-    const snapshot = await this.deps.snapshot(run.experimentId);
-    const task = snapshot.tasks.find((candidate) => candidate.id === run.taskId);
-    if (!task)
-      throw new Error(`Run ${run.id} refers to task ${run.taskId}, missing from its snapshot`);
-    const configDef = snapshot.configs[run.arm].definition;
-    const scenario = snapshot.suite.definition.scenario;
-    const memoryOn = configDef.memory === 'on';
-    // One line when a run starts and one when it ends: `docker compose logs -f worker` is a
-    // live view of an experiment.
-    const retry = run.attempt > 1 ? `, attempt ${run.attempt}` : '';
-    const label = `Run ${run.id} (${run.taskId}, ${run.arm}, trial ${run.trial}${retry})`;
-    this.logger.log(`${label} started on slot ${slot.index} with ${configDef.id}`);
-
-    const directories = await createRunDirectories(
-      this.deps.config.DATA_DIR,
-      `${run.id}-a${run.attempt}`,
-    );
-    let target: ModelTarget | null = null;
+    // Renewed from the first moment, and every failure below (setup included) ends in the
+    // catch, which requeues the run with its reason instead of leaving it to expire.
     const lease = new LeaseKeeper(this.deps.store, run);
-    const spent: SpendTracker = { usage: null };
+    const spent: SpendTracker = { usage: null, snapshots: [] };
+    let attemptConfig: AgentConfigDefinition | null = null;
+    let directories: RunDirectories | null = null;
+    let target: ModelTarget | null = null;
+    let watchdog: NodeJS.Timeout | undefined;
     try {
-      await writeFileMap(directories.workspace, task.files.fixtures);
-      await writeHermesHome(directories.home, {
+      const snapshot = await this.deps.snapshot(run.experimentId);
+      const task = snapshot.tasks.find((candidate) => candidate.id === run.taskId);
+      if (!task)
+        throw new Error(`Run ${run.id} refers to task ${run.taskId}, missing from its snapshot`);
+      const configDef = snapshot.configs[run.arm].definition;
+      attemptConfig = configDef;
+      const scenario = snapshot.suite.definition.scenario;
+      const memoryOn = configDef.memory === 'on';
+      // One line when a run starts and one when it ends: `docker compose logs -f worker` is a
+      // live view of an experiment.
+      const retry = run.attempt > 1 ? `, attempt ${run.attempt}` : '';
+      const label = `Run ${run.id} (${run.taskId}, ${run.arm}, trial ${run.trial}${retry})`;
+      this.logger.log(`${label} started on slot ${slot.index} with ${configDef.id}`);
+
+      // A backstop over the agent's and the checks' own timeouts: if anything still hangs (a
+      // process that escaped its group, say), stop renewing the lease so another attempt can
+      // take the run, and kill everything the slot user is running so this one unwinds.
+      watchdog = setTimeout(
+        () => {
+          this.logger.error(
+            `${label} passed its deadline; releasing it and stopping its processes`,
+          );
+          lease.stop();
+          void killSlotProcesses(slot);
+        },
+        attemptDeadlineMs(task, snapshot),
+      );
+
+      const workDirs = await createRunDirectories(
+        this.deps.config.DATA_DIR,
+        `${run.id}-a${run.attempt}`,
+      );
+      directories = workDirs;
+      await writeFileMap(workDirs.workspace, task.files.fixtures);
+      await writeHermesHome(workDirs.home, {
         memoryEnabled: memoryOn,
         memory: { agent: scenario.memory, user: scenario.userProfile },
         skills: configDef.skills.map((id) => {
@@ -162,7 +215,7 @@ export class RunExecutor {
           };
         }),
       });
-      await handOver(directories, slot);
+      await handOver(workDirs, slot);
 
       target = this.modelTarget(
         run,
@@ -171,12 +224,14 @@ export class RunExecutor {
         task.definition.referenceAnswer,
       );
       if (!target) {
+        // Only a paid provider can lack a target: the mock always has one.
+        const key = PROVIDER_KEYS[configDef.model.provider as keyof typeof PROVIDER_KEYS];
         await this.deps.store.complete(
           run,
           this.erroredCompletion(
             startedAt,
             'missing_api_key',
-            'This config uses OpenRouter and no OPENROUTER_API_KEY is configured.',
+            `This config uses ${key.name} and no ${key.variable} is configured.`,
           ),
         );
         return;
@@ -192,6 +247,7 @@ export class RunExecutor {
         prompt: task.definition.prompt,
         model: {
           id: configDef.model.id,
+          ...(target.provider ? { provider: target.provider } : {}),
           baseUrl: target.baseUrl,
           apiKey: target.apiKey,
           reasoning: configDef.model.reasoning,
@@ -217,26 +273,26 @@ export class RunExecutor {
         run,
         spec,
         slot,
-        directories,
+        workDirs,
         timeoutSeconds * 1000,
         shutdown,
         lease,
         spent,
       );
       if (outcome === 'released') {
-        await this.deps.store.release(run, await this.spentUsd(configDef, spent.usage));
+        await this.deps.store.release(run, await this.spentUsd(configDef, spent));
         return;
       }
       await killSlotProcesses(slot);
 
-      const workspace = await readFileMap(directories.workspace, SNAPSHOT_LIMITS, {
+      const workspace = await readFileMap(workDirs.workspace, SNAPSHOT_LIMITS, {
         lenient: true,
       }).catch((error: unknown) => ({
         _snapshot_error: { encoding: 'utf8' as const, content: String(error) },
       }));
       const disposition = classifyEnding(outcome.ending);
       const usage = outcome.usage;
-      const cost = await this.costOf(configDef, usage);
+      const cost = await this.costOf(configDef, spent);
       // Everything stored is redacted: the agent may have echoed a secret into a reply, a
       // tool result (kept in the transcript) or a file it wrote.
       const artifacts = [
@@ -299,7 +355,7 @@ export class RunExecutor {
       const scored = await this.score(
         task.definition,
         task.files,
-        directories.workspace,
+        workDirs.workspace,
         slot,
         outcome.ending.result,
       );
@@ -330,7 +386,7 @@ export class RunExecutor {
       // Whatever went wrong, the money the agent already spent is charged exactly once: each
       // store write below charges in the same transaction that would have charged on success,
       // and that transaction rolled back if it is what threw.
-      const abandonedCost = await this.spentUsd(configDef, spent.usage);
+      const abandonedCost = attemptConfig ? await this.spentUsd(attemptConfig, spent) : null;
       if (error instanceof LeaseLostError) {
         this.logger.warn(`Run ${run.id}: ${error.message}; another worker owns it now`);
         await this.deps.store.chargeAbandoned(run, abandonedCost);
@@ -351,10 +407,11 @@ export class RunExecutor {
         await this.deps.store.chargeAbandoned(run, abandonedCost);
       }
     } finally {
+      clearTimeout(watchdog);
       lease.stop();
       if (target?.mockKey) this.deps.mock.unregister(target.mockKey);
       await killSlotProcesses(slot);
-      await removeRunDirectories(directories).catch(() => undefined);
+      if (directories) await removeRunDirectories(directories).catch(() => undefined);
     }
   }
 
@@ -379,8 +436,17 @@ export class RunExecutor {
       );
       return { baseUrl: this.deps.mock.baseUrlFor(mockKey), apiKey: 'mock', mockKey };
     }
+    if (configDef.model.provider === 'anthropic') {
+      if (!this.deps.config.ANTHROPIC_API_KEY) return null;
+      return {
+        provider: 'anthropic',
+        baseUrl: this.deps.config.ANTHROPIC_BASE_URL,
+        apiKey: this.deps.config.ANTHROPIC_API_KEY,
+      };
+    }
     if (!this.deps.config.OPENROUTER_API_KEY) return null;
     return {
+      provider: 'openrouter',
       baseUrl: this.deps.config.OPENROUTER_BASE_URL,
       apiKey: this.deps.config.OPENROUTER_API_KEY,
     };
@@ -449,9 +515,11 @@ export class RunExecutor {
             result = item.result;
             usage = item.result.usage;
             spent.usage = usage;
+            spent.snapshots.push(usage);
           } else if (item.type === 'model.call') {
             usage = item.usage;
             spent.usage = usage;
+            spent.snapshots.push(usage);
           } else if (item.type === 'treatment.checked') treatment = item.check;
           else if (item.type === 'runner.error') runnerError = item.message;
           else if (item.type === 'tool.started') toolCalls += 1;
@@ -521,29 +589,32 @@ export class RunExecutor {
     });
   }
 
-  /** Hermes's cost when it has one; otherwise tokens priced from the model list, marked estimated. */
+  /**
+   * What an attempt cost. OpenRouter: Hermes's figure when it has one (from OpenRouter's own
+   * accounting). Otherwise, and always for Anthropic, whose 5.5 models Hermes has no prices for:
+   * the reported tokens priced from the model list call by call, so a call over a long-context
+   * threshold gets its own rate, and marked estimated.
+   */
   private async costOf(
     configDef: AgentConfigDefinition,
-    usage: Usage | null,
+    spent: SpendTracker,
   ): Promise<{ usd: number | null; status: string | null }> {
-    if (configDef.model.provider === 'mock') return { usd: 0, status: 'included' };
+    const { provider, id } = configDef.model;
+    if (provider === 'mock') return { usd: 0, status: 'included' };
+    const usage = spent.usage;
     if (!usage) return { usd: null, status: null };
-    if (usage.costUsd !== null && usage.costStatus !== 'unknown')
+    if (provider === 'openrouter' && usage.costUsd !== null && usage.costStatus !== 'unknown')
       return { usd: usage.costUsd, status: usage.costStatus };
-    const model = await this.deps.models.get(configDef.model.id);
+    const model = await this.deps.models.get(id, provider);
     if (!model) return { usd: null, status: 'unknown' };
-    const usd =
-      (usage.inputTokens * model.pricing.inputPerMillion +
-        usage.cacheReadTokens * model.pricing.cacheReadPerMillion +
-        usage.outputTokens * model.pricing.outputPerMillion) /
-      1e6;
-    return { usd, status: 'estimated' };
+    const snapshots = spent.snapshots.length > 0 ? spent.snapshots : [usage];
+    return { usd: usageCostUsd(model.pricing, snapshots), status: 'estimated' };
   }
 
   /** The cost of what an attempt spent, or null when unknown; never throws. */
-  private async spentUsd(configDef: AgentConfigDefinition, usage: Usage | null) {
+  private async spentUsd(configDef: AgentConfigDefinition, spent: SpendTracker) {
     try {
-      return (await this.costOf(configDef, usage)).usd;
+      return (await this.costOf(configDef, spent)).usd;
     } catch {
       return null;
     }

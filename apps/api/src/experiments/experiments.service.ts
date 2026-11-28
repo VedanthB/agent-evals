@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   ConflictException,
   Inject,
@@ -5,7 +6,8 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, isNull, sql } from 'drizzle-orm';
+import { EQUIVALENCE_MARGIN } from '@agent-evals/contracts';
 import type {
   AgentConfigDefinition,
   CreateExperiment,
@@ -38,7 +40,13 @@ import { toRunSummary } from '../runs/run-summary.js';
 const PLANNING_RUN_SECONDS = 60;
 const MOCK_RUN_SECONDS = 2;
 
-type ExperimentRow = typeof experiments.$inferSelect;
+/**
+ * An experiment without its snapshot. The snapshot holds every task's files and the skills,
+ * hundreds of kilobytes, and only three readers need it (definition, snapshot task, report),
+ * so the endpoints polled while an experiment runs never load it.
+ */
+type ExperimentRow = Omit<typeof experiments.$inferSelect, 'snapshot'>;
+const { snapshot: _snapshot, ...summaryColumns } = getTableColumns(experiments);
 
 @Injectable()
 export class ExperimentsService {
@@ -86,6 +94,14 @@ export class ExperimentsService {
     const skillRows = skillIds.length
       ? await this.db.query.skills.findMany({ where: inArray(skills.id, skillIds) })
       : [];
+    // A config can outlive a skill removed from library/skills; every run of that arm would
+    // then error three times over, so refuse the plan instead.
+    const missing = skillIds.filter((id) => !skillRows.some((row) => row.id === id));
+    if (missing.length) {
+      throw new UnprocessableEntityException(
+        `Skill(s) ${missing.join(', ')} are not in the library; edit the config or add them.`,
+      );
+    }
 
     return { suite, suiteTasks, baseline, candidate, skillRows, runtime };
   }
@@ -109,16 +125,33 @@ export class ExperimentsService {
    * always allowed, so a paid experiment can be planned before the key exists.
    */
   private spendGateProblem(definitions: AgentConfigDefinition[]): string | null {
-    const paid = [
-      ...new Set(
-        definitions.filter((d) => d.model.provider === 'openrouter').map((d) => `"${d.id}"`),
-      ),
-    ];
-    if (paid.length === 0 || this.config.OPENROUTER_API_KEY) return null;
-    return (
-      `Config(s) ${paid.join(', ')} use a paid OpenRouter model, and no OPENROUTER_API_KEY is ` +
-      'configured. Add the key to .env to run real models, or use the mock configs.'
-    );
+    const keys = {
+      anthropic: {
+        name: 'Anthropic',
+        variable: 'ANTHROPIC_API_KEY',
+        set: this.config.ANTHROPIC_API_KEY,
+      },
+      openrouter: {
+        name: 'OpenRouter',
+        variable: 'OPENROUTER_API_KEY',
+        set: this.config.OPENROUTER_API_KEY,
+      },
+    } as const;
+    for (const provider of ['anthropic', 'openrouter'] as const) {
+      const key = keys[provider];
+      if (key.set) continue;
+      const configs = [
+        ...new Set(
+          definitions.filter((d) => d.model.provider === provider).map((d) => `"${d.id}"`),
+        ),
+      ];
+      if (configs.length === 0) continue;
+      return (
+        `Config(s) ${configs.join(', ')} use a paid ${key.name} model, and no ${key.variable} is ` +
+        'configured. Add the key to .env to run real models, or use the mock configs.'
+      );
+    }
+    return null;
   }
 
   /**
@@ -146,7 +179,10 @@ export class ExperimentsService {
         runCostUsd:
           row.definition.model.provider === 'mock'
             ? 0
-            : await this.models.estimatedRunCostUsd(row.definition.model.id),
+            : await this.models.estimatedRunCostUsd(
+                row.definition.model.id,
+                row.definition.model.provider,
+              ),
       })),
     );
     // Without a price the budget cannot be enforced: the worker would reserve nothing per run.
@@ -244,12 +280,18 @@ export class ExperimentsService {
       if (!experiment) throw new Error('Experiment insert returned no row');
 
       // Trial-major, then task, then arm: after each round every task has run under both
-      // configs, so stopping early still leaves a balanced, paired sample.
+      // configs, so stopping early still leaves a balanced, paired sample. Which arm of a pair
+      // goes first comes from a hash of the ids: balanced over pairs, reproducible, and never
+      // always the same arm (which a warm prompt cache or provider load could favour).
+      const armOrder = (taskId: string, trial: number) =>
+        createHash('sha256').update(`${experiment.id}:${taskId}:${trial}`).digest()[0]! % 2 === 0
+          ? (['baseline', 'candidate'] as const)
+          : (['candidate', 'baseline'] as const);
       const rows: (typeof runs.$inferInsert)[] = [];
       let order = 0;
       for (let trial = 1; trial <= input.trialsPerTask; trial += 1) {
         for (const task of suiteTasks) {
-          for (const arm of ['baseline', 'candidate'] as const) {
+          for (const arm of armOrder(task.id, trial)) {
             rows.push({
               experimentId: experiment.id,
               arm,
@@ -318,7 +360,7 @@ export class ExperimentsService {
       byExperiment.set(row.experimentId, [...(byExperiment.get(row.experimentId) ?? []), row]);
     }
     for (const [id, outcomes] of byExperiment) {
-      const comparison = comparePaired(passRatePairs(outcomes));
+      const comparison = comparePaired(passRatePairs(outcomes), 0.05, EQUIVALENCE_MARGIN);
       if (comparison.n === 0) continue;
       results.set(id, {
         verdict: comparison.verdict,
@@ -355,7 +397,10 @@ export class ExperimentsService {
   }
 
   async list(): Promise<ExperimentSummary[]> {
-    const rows = await this.db.select().from(experiments).orderBy(desc(experiments.createdAt));
+    const rows = await this.db
+      .select(summaryColumns)
+      .from(experiments)
+      .orderBy(desc(experiments.createdAt));
     const ids = rows.map((row) => row.id);
     const [progress, results] = await Promise.all([this.progressFor(ids), this.resultsFor(ids)]);
     return rows.map((row) =>
@@ -364,9 +409,22 @@ export class ExperimentsService {
   }
 
   async getRow(id: string): Promise<ExperimentRow> {
-    const row = await this.db.query.experiments.findFirst({ where: eq(experiments.id, id) });
+    const row = await this.db.query.experiments.findFirst({
+      where: eq(experiments.id, id),
+      columns: { snapshot: false },
+    });
     if (!row) throw new NotFoundException(`Experiment "${id}" not found`);
     return row;
+  }
+
+  /** What the experiment froze at launch: suite, tasks with their files, configs, skills. */
+  async snapshotOf(id: string): Promise<ExperimentSnapshot> {
+    const row = await this.db.query.experiments.findFirst({
+      where: eq(experiments.id, id),
+      columns: { snapshot: true },
+    });
+    if (!row) throw new NotFoundException(`Experiment "${id}" not found`);
+    return row.snapshot;
   }
 
   async get(id: string): Promise<ExperimentSummary> {
@@ -377,8 +435,7 @@ export class ExperimentsService {
 
   /** The configs and task list an experiment ran, without file contents. */
   async definition(id: string) {
-    const row = await this.getRow(id);
-    const { snapshot } = row;
+    const snapshot = await this.snapshotOf(id);
     return {
       suite: snapshot.suite,
       configs: snapshot.configs,
@@ -394,7 +451,7 @@ export class ExperimentsService {
 
   /** A task exactly as this experiment ran it, from the snapshot taken at launch. */
   async snapshotTask(id: string, taskId: string): Promise<TaskRow> {
-    const { snapshot } = await this.getRow(id);
+    const snapshot = await this.snapshotOf(id);
     const task = snapshot.tasks.find((candidate) => candidate.id === taskId);
     if (!task) throw new NotFoundException(`Task "${taskId}" is not part of this experiment`);
     return {
@@ -443,13 +500,26 @@ export class ExperimentsService {
   /** Records the request; the worker stops the runs (only the worker changes running runs). */
   async cancel(id: string): Promise<ExperimentSummary> {
     const row = await this.getRow(id);
-    if (['completed', 'cancelled', 'stopped_budget'].includes(row.status)) {
-      throw new ConflictException(`The experiment is already ${row.status}`);
-    }
-    await this.db
+    // One conditional update, so a cancel that races the last run finishing can't stamp a
+    // completed experiment as cancelled.
+    const [updated] = await this.db
       .update(experiments)
       .set({ cancelRequestedAt: new Date() })
-      .where(eq(experiments.id, id));
+      .where(
+        and(
+          eq(experiments.id, id),
+          inArray(experiments.status, ['queued', 'running']),
+          isNull(experiments.cancelRequestedAt),
+        ),
+      )
+      .returning({ id: experiments.id });
+    if (!updated) {
+      throw new ConflictException(
+        row.cancelRequestedAt
+          ? 'Cancelling was already requested'
+          : `The experiment is already ${row.status}`,
+      );
+    }
     return this.get(id);
   }
 

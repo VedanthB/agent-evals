@@ -64,8 +64,14 @@ watch(
 
 const current = computed(() => entries.value.find((entry) => entry.path === selected.value));
 const view = ref<'changes' | 'file'>('changes');
-/** Long data lines (CSV, JSON) are easier to read wrapped than scrolled. */
+/**
+ * Prose and code read best wrapped; tables (CSV, TSV) and JSON keep their columns unwrapped,
+ * since a row without spaces would otherwise break mid-value. Reset per file; the toggle wins.
+ */
 const wrap = ref(true);
+watch(selected, (path) => (wrap.value = !/\.(csv|tsv|json|jsonl)$/i.test(path ?? '')), {
+  immediate: true,
+});
 
 const diff = computed(() => {
   const entry = current.value;

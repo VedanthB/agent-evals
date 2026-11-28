@@ -59,6 +59,8 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       HERMES_PYTHON: '/nonexistent/python',
       RUNNER_PATH: '/nonexistent/runner.py',
     });
+    // A developer's shell may hold real keys; these tests must never be able to spend.
+    delete process.env.ANTHROPIC_API_KEY;
     delete process.env.OPENROUTER_API_KEY;
 
     behaviours.set('default', (n, _attempt, model) => ({
@@ -155,6 +157,7 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       'fake-bad',
       'fake-good',
       'paid',
+      'paid-openrouter',
     ]);
   });
 
@@ -176,6 +179,17 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     expect(report.comparison.passRate.verdict).toBe('better');
     expect(report.comparison.passRate.n).toBe(TASK_COUNT);
     expect(report.tasks).toHaveLength(TASK_COUNT);
+    expect(report.arms.candidate.costPerPassUsd).toBe(0);
+
+    // A task as the experiment ran it, from the snapshot; a finished experiment can't be cancelled.
+    const taskId = report.tasks[0].taskId as string;
+    const { body: snapshotTask } = await http()
+      .get(`/api/experiments/${id}/tasks/${taskId}`)
+      .expect(200);
+    expect(snapshotTask).toMatchObject({ id: taskId, suiteId: 'numbers' });
+    expect(Object.keys(snapshotTask.files.fixtures).length).toBeGreaterThanOrEqual(0);
+    await http().get(`/api/experiments/${id}/tasks/numbers/not-a-task`).expect(404);
+    await http().post(`/api/experiments/${id}/cancel`).expect(409);
 
     const { body: runs } = await http().get(`/api/experiments/${id}/runs`).expect(200);
     const failed = runs.find(
@@ -255,18 +269,21 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     expect(text).toContain('[REDACTED]');
   }, 90_000);
 
-  it('refuses paid models when no OpenRouter key is configured', async () => {
+  it.each([
+    ['paid', 'ANTHROPIC_API_KEY'],
+    ['paid-openrouter', 'OPENROUTER_API_KEY'],
+  ])('refuses %s models when no key for their provider is configured', async (config, key) => {
     const response = await http().post('/api/experiments').send({
       name: 'paid',
       hypothesis: 'h',
       suiteId: 'numbers',
       baselineConfigId: 'fake-good',
-      candidateConfigId: 'paid',
+      candidateConfigId: config,
       trialsPerTask: 1,
       budgetUsd: 1,
     });
     expect(response.status).toBe(422);
-    expect(response.body.message).toContain('OPENROUTER_API_KEY');
+    expect(response.body.message).toContain(key);
   });
 
   it('still estimates a paid experiment without a key, and says why it cannot start', async () => {
@@ -280,7 +297,7 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       budgetUsd: 1,
     });
     expect(response.status).toBe(200);
-    expect(response.body.blocker).toContain('OPENROUTER_API_KEY');
+    expect(response.body.blocker).toContain('ANTHROPIC_API_KEY');
     expect(response.body.runs).toBe(response.body.tasks * 2); // one trial per task, two configs
   });
 

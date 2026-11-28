@@ -4,8 +4,10 @@ description: >-
   The Haiku baseline with the agency-playbook skill installed. Same model and tools; only the
   skill differs.
 model:
-  provider: openrouter
-  id: anthropic/claude-haiku-5.5
+  # Called directly on the Claude API, so every call is served by Anthropic itself.
+  provider: anthropic
+  id: claude-haiku-5-5
+  # Thinking off: Hermes sends Haiku 5.5 `thinking: {type: disabled}`.
   reasoning:
     enabled: false
 toolsets: [terminal, file, todo, skills]

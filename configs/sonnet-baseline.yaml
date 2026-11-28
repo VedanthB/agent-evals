@@ -4,8 +4,11 @@ description: >-
   Claude Sonnet 5.5 with exactly the Haiku baseline's tools and settings; only the model
   differs.
 model:
-  provider: openrouter
-  id: anthropic/claude-sonnet-5.5
+  # Called directly on the Claude API, so every call is served by Anthropic itself.
+  provider: anthropic
+  id: claude-sonnet-5-5
+  # Thinking off. Sonnet 5.5 rejects `disabled`; Hermes sends its lowest setting instead,
+  # `between_tools`: no thinking before answering, only short notes between tool calls.
   reasoning:
     enabled: false
 toolsets: [terminal, file, todo, skills]

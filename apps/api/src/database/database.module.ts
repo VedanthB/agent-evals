@@ -7,7 +7,8 @@ import * as schema from './schema.js';
 export type Database = NodePgDatabase<typeof schema>;
 
 export const DATABASE = Symbol('DATABASE');
-const POOL = Symbol('PG_POOL');
+/** The pg pool itself, for the few callers that need one connection (the migration lock). */
+export const PG_POOL = Symbol('PG_POOL');
 
 /**
  * One pg pool per process, wrapped in Drizzle. The pool closes on application shutdown,
@@ -17,7 +18,7 @@ const POOL = Symbol('PG_POOL');
 @Module({
   providers: [
     {
-      provide: POOL,
+      provide: PG_POOL,
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) =>
         new pg.Pool({
@@ -28,18 +29,16 @@ const POOL = Symbol('PG_POOL');
     },
     {
       provide: DATABASE,
-      inject: [POOL],
+      inject: [PG_POOL],
       useFactory: (pool: pg.Pool): Database => drizzle(pool, { schema }),
     },
   ],
-  exports: [DATABASE, POOL],
+  exports: [DATABASE, PG_POOL],
 })
 export class DatabaseModule implements OnApplicationShutdown {
-  constructor(@Inject(POOL) private readonly pool: pg.Pool) {}
+  constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
 
   async onApplicationShutdown(): Promise<void> {
     await this.pool.end();
   }
 }
-
-export { POOL };

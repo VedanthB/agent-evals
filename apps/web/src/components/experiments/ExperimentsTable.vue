@@ -42,7 +42,7 @@ const live = (experiment: ExperimentSummary) =>
       <TableHeader>
         <TableRow>
           <TableHead class="min-w-64">Experiment</TableHead>
-          <TableHead>Configs</TableHead>
+          <TableHead>Baseline → candidate</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Result</TableHead>
           <TableHead class="hidden text-right xl:table-cell">Spent</TableHead>

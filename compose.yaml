@@ -2,7 +2,7 @@
 #
 # Networks: the API and the worker each reach the database, but the worker (where agents
 # run) cannot reach the API (DESIGN.md §5.3). The worker keeps internet access because the
-# Hermes runner calls OpenRouter.
+# Hermes runner calls the model provider (Anthropic or OpenRouter).
 name: agent-evals
 
 x-app: &app
@@ -14,7 +14,7 @@ x-app: &app
     - path: .env
       required: false
   environment: &app-env
-    DATABASE_URL: postgres://agent_evals:agent_evals@db:5432/agent_evals
+    DATABASE_URL: postgres://agent_evals:${POSTGRES_PASSWORD:-agent_evals}@db:5432/agent_evals
   depends_on:
     db:
       condition: service_healthy
@@ -26,8 +26,10 @@ services:
     environment:
       POSTGRES_DB: agent_evals
       POSTGRES_USER: agent_evals
-      # Not published outside the Compose networks; local use only.
-      POSTGRES_PASSWORD: agent_evals
+      # Not published outside the Compose networks. Agents run in the worker container, which
+      # can reach the database, so on a shared machine set a random POSTGRES_PASSWORD in .env
+      # before the first start (docs/LIMITS.md).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent_evals}
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:

@@ -158,7 +158,7 @@ const ariaSort = (key: SortKey) =>
       </p>
     </div>
 
-    <div class="overflow-hidden rounded-lg border bg-card">
+    <div class="overflow-x-auto rounded-lg border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
@@ -249,13 +249,14 @@ const ariaSort = (key: SortKey) =>
               count(run.toolCalls)
             }}</TableCell>
             <TableCell
-              class="hidden max-w-56 truncate font-mono text-xs text-muted-foreground xl:table-cell"
+              class="hidden font-mono text-xs text-muted-foreground xl:table-cell"
               :title="
                 run.errorMessage ??
                 (run.failedChecks.length ? `Failed: ${run.failedChecks.join(', ')}` : undefined)
               "
             >
-              {{ note(run) }}
+              <!-- A table cell ignores max-width under auto layout; a block inside it doesn't. -->
+              <span class="block max-w-44 truncate">{{ note(run) }}</span>
             </TableCell>
           </TableRow>
         </TableBody>

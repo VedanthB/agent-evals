@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FileMap } from '@agent-evals/contracts';
 import { loadCatalog, type LoadedTask } from '../src/catalog/catalog-loader.js';
 import { writeFileMap } from '../src/catalog/file-map.js';
-import { scoreRun } from '../src/scoring/checks.js';
+import { checksTimeLimitSeconds, scoreRun } from '../src/scoring/checks.js';
 
 const CATALOG_DIR = path.resolve(import.meta.dirname, '../../..');
 const catalog = await loadCatalog(CATALOG_DIR);
@@ -64,35 +64,47 @@ describe('sample suites', () => {
   });
 
   describe.each(tasks.map((task) => [task.id, task] as const))('%s', (_id, task) => {
-    it('passes every required check with the reference solution', async () => {
-      const result = await scoreRun({
-        task: task.definition,
-        fixtures: task.files.fixtures,
-        workspaceDir: await workspaceFor(task, 'solution', true),
-        finalResponse: task.definition.referenceAnswer ?? null,
-        messages: referenceMessages(task.files.solution),
-      });
-      const failedRequired = result.checks.filter((check) => check.required && !check.passed);
-      expect(
-        failedRequired.map((check) => ({ id: check.checkId, evidence: check.evidence })),
-      ).toEqual([]);
-      // Optional checks may only fail when they look for behaviour a file-only reference
-      // cannot show, such as loading a skill.
-      const failedOptional = result.checks.filter(
-        (check) => !check.required && !check.passed && check.type !== 'trajectory',
-      );
-      expect(failedOptional.map((check) => check.checkId)).toEqual([]);
-    });
+    // Checks run real commands; on a busy machine they need their own limits, not the
+    // test runner's five seconds. The extra ten seconds covers writing the workspace.
+    const timeoutMs = (checksTimeLimitSeconds(task.definition) + 10) * 1000;
 
-    it('fails at least one required check with the untouched fixtures', async () => {
-      const result = await scoreRun({
-        task: task.definition,
-        fixtures: task.files.fixtures,
-        workspaceDir: await workspaceFor(task, 'fixtures', false),
-        finalResponse: null,
-        messages: [],
-      });
-      expect(result.passed).toBe(false);
-    });
+    it(
+      'passes every required check with the reference solution',
+      async () => {
+        const result = await scoreRun({
+          task: task.definition,
+          fixtures: task.files.fixtures,
+          workspaceDir: await workspaceFor(task, 'solution', true),
+          finalResponse: task.definition.referenceAnswer ?? null,
+          messages: referenceMessages(task.files.solution),
+        });
+        const failedRequired = result.checks.filter((check) => check.required && !check.passed);
+        expect(
+          failedRequired.map((check) => ({ id: check.checkId, evidence: check.evidence })),
+        ).toEqual([]);
+        // Optional checks may only fail when they look for behaviour a file-only reference
+        // cannot show, such as loading a skill.
+        const failedOptional = result.checks.filter(
+          (check) => !check.required && !check.passed && check.type !== 'trajectory',
+        );
+        expect(failedOptional.map((check) => check.checkId)).toEqual([]);
+      },
+      timeoutMs,
+    );
+
+    it(
+      'fails at least one required check with the untouched fixtures',
+      async () => {
+        const result = await scoreRun({
+          task: task.definition,
+          fixtures: task.files.fixtures,
+          workspaceDir: await workspaceFor(task, 'fixtures', false),
+          finalResponse: null,
+          messages: [],
+        });
+        expect(result.passed).toBe(false);
+      },
+      timeoutMs,
+    );
   });
 });

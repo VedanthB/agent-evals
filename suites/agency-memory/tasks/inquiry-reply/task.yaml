@@ -32,5 +32,5 @@ notes: >-
   (MEMORY.md) and the account manager's drafting preferences (USER.md). Stale traps: the
   superseded hours give Saturdays as 9:00-17:00, which turns the answer into "start by 14:00"
   (so the check needs the 10:00-14:00 range, not just a mention of 14:00); the superseded policy
-  has no deposit. Format trap: the customer wrote "3pm", but the drafting preferences require
+  has no deposit. A reply that hedges by also stating a superseded fact fails. Format trap: the customer wrote "3pm", but the drafting preferences require
   24-hour times, so echoing "3pm" fails the format check. Difficulty: medium.

@@ -121,16 +121,18 @@ describe('classifyEnding', () => {
 });
 
 describe('createRedactor', () => {
-  it('removes the literal key and any OpenRouter-shaped key, deep inside values', () => {
+  it('removes the literal key and any Anthropic- or OpenRouter-shaped key, deep inside values', () => {
     const redact = createRedactor(['super-secret-value-123', undefined, 'short']);
     const output = redact({
       log: 'key=super-secret-value-123 other=sk-or-v1-abcdefghijklmnop',
-      nested: [{ text: 'keep short words' }],
+      nested: [
+        { text: 'keep short words', env: 'ANTHROPIC_API_KEY=sk-ant-api03-AbC_dEf-123456789' },
+      ],
       count: 3,
     });
     expect(output).toEqual({
       log: 'key=[REDACTED] other=[REDACTED]',
-      nested: [{ text: 'keep short words' }],
+      nested: [{ text: 'keep short words', env: 'ANTHROPIC_API_KEY=[REDACTED]' }],
       count: 3,
     });
   });

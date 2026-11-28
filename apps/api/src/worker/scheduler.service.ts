@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import type { ExperimentSnapshot } from '@agent-evals/contracts';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
-import { DATABASE, type Database } from '../database/database.module.js';
+import type pg from 'pg';
+import { DATABASE, PG_POOL, type Database } from '../database/database.module.js';
 import { runMigrations } from '../database/migrate.js';
 import { startMockModelServer, type MockModelServer } from '../mock-model/mock-model-server.js';
 import { ModelsService } from '../models/models.service.js';
@@ -40,6 +41,7 @@ export class SchedulerService implements OnApplicationBootstrap, OnApplicationSh
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
+    @Inject(PG_POOL) private readonly pool: pg.Pool,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(AGENT_RUNNER) private readonly runner: AgentRunner,
     private readonly models: ModelsService,
@@ -49,7 +51,7 @@ export class SchedulerService implements OnApplicationBootstrap, OnApplicationSh
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    await runMigrations(this.db);
+    await runMigrations(this.pool);
     this.mock = await startMockModelServer({
       host: '127.0.0.1',
       port: this.config.MOCK_MODEL_PORT,

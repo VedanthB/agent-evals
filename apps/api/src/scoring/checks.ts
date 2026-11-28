@@ -13,6 +13,18 @@ import { runCommand, type CommandResult } from './command.js';
 /** Bumped when scoring semantics change, so rescored results can be told apart. */
 export const SCORER_VERSION = '1';
 
+/** Allowance for a check that runs in-process (file reads and comparisons), in seconds. */
+const IN_PROCESS_CHECK_SECONDS = 5;
+
+/** The longest scoring `task` can take: each command check's own limit, plus a little per other check. */
+export function checksTimeLimitSeconds(task: TaskDefinition): number {
+  return task.checks.reduce(
+    (sum, check) =>
+      sum + (check.type === 'command' ? check.timeoutSeconds : IN_PROCESS_CHECK_SECONDS),
+    0,
+  );
+}
+
 export interface CheckOutcome {
   checkId: string;
   type: Check['type'];

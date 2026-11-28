@@ -52,16 +52,27 @@ export class SlotPool {
   }
 }
 
+/** `runs/`: anyone may pass through to a run they own; only root may list it. */
+export const RUNS_DIR_MODE = 0o711;
+
 export async function createRunDirectories(
   dataDir: string,
   runKey: string,
 ): Promise<RunDirectories> {
-  const root = path.join(dataDir, 'runs', runKey);
+  // Slot users must pass through `runs/` to reach their own run, but must not list the others:
+  // execute without read (0711). A recursive mkdir with mode 0700 used to create it root-only,
+  // which locked every slot user out of its own run; chmod on each call also repairs a volume
+  // created that way.
+  const runs = path.join(dataDir, 'runs');
+  await mkdir(runs, { recursive: true });
+  await chmod(runs, RUNS_DIR_MODE);
+  const root = path.join(runs, runKey);
   await rm(root, { recursive: true, force: true });
   const home = path.join(root, 'home');
   const workspace = path.join(root, 'workspace');
-  await mkdir(home, { recursive: true, mode: 0o700 });
-  await mkdir(workspace, { recursive: true, mode: 0o700 });
+  await mkdir(root, { mode: 0o700 });
+  await mkdir(home, { mode: 0o700 });
+  await mkdir(workspace, { mode: 0o700 });
   return { root, home, workspace };
 }
 

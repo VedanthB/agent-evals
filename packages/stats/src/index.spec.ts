@@ -86,10 +86,33 @@ describe('comparePaired', () => {
     expect(result.ci).toEqual({ low: 0, high: 0 });
   });
 
-  it('treats the same non-zero change on every task as a sure effect', () => {
+  it('treats the same non-zero change on every task as an effect, with an exact sign-test p', () => {
     const result = comparePaired(pairsFrom([0.25, 0.25, 0.25, 0.25, 0.25, 0.25]));
     expect(result.verdict).toBe('better');
     expect(result.reason).toContain('25.0 points');
+    expect(result.pValue).toBeCloseTo(2 * 0.5 ** 6, 12);
+  });
+
+  it('calls two configs the same only when the whole interval lies inside the margin', () => {
+    // 12 tasks with small, tight differences: the 95% interval is about ±3 points.
+    const small = [0.03, -0.02, 0.0, 0.01, -0.03, 0.02, 0.0, -0.01, 0.02, -0.02, 0.01, 0.0];
+    const same = comparePaired(pairsFrom(small), 0.05, 0.1);
+    expect(same.ci!.low).toBeGreaterThan(-0.1);
+    expect(same.ci!.high).toBeLessThan(0.1);
+    expect(same.verdict).toBe('equivalent');
+    expect(same.reason).toContain('±10 points');
+    // Without a margin the same data is only "no detectable difference".
+    expect(comparePaired(pairsFrom(small)).verdict).toBe('no_difference');
+    // A wide interval that includes zero stays inconclusive even with a margin.
+    const noisy = [
+      0.0, 0.333333, -0.333333, 0.0, 0.0, 0.666667, -0.333333, 0.0, 0.333333, -0.333333,
+    ];
+    expect(comparePaired(pairsFrom(noisy), 0.05, 0.1).verdict).toBe('no_difference');
+  });
+
+  it('keeps a real but small improvement as better, not the same', () => {
+    const consistent = [0.05, 0.04, 0.06, 0.05, 0.05, 0.04, 0.06, 0.05];
+    expect(comparePaired(pairsFrom(consistent), 0.05, 0.1).verdict).toBe('better');
   });
 });
 

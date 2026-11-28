@@ -49,7 +49,7 @@ const stats = computed(() => {
       label: 'Task library',
       icon: Library,
       value: `${count(tasks)} tasks`,
-      detail: `${props.suites.length} suites · ${props.configs.length} configs`,
+      detail: `in ${props.suites.length} suites`,
       to: '/suites',
     },
   ];

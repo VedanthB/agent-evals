@@ -11,7 +11,7 @@ import tQuantile from '@stdlib/stats-base-dists-t-quantile';
 /** Fewest paired tasks for which the report gives a verdict at all. */
 export const MIN_TASKS_FOR_VERDICT = 6;
 
-export type Verdict = 'better' | 'worse' | 'no_difference' | 'insufficient_data';
+export type Verdict = 'better' | 'worse' | 'equivalent' | 'no_difference' | 'insufficient_data';
 
 export interface Interval {
   low: number;
@@ -110,8 +110,17 @@ export function tasksNeeded(
 /**
  * Paired comparison over tasks. The verdict comes from the 95% interval (equivalently the
  * two-sided paired t-test at 5%), so the interval and the verdict can never disagree.
+ *
+ * With an `equivalenceMargin`, an interval that includes zero but lies wholly within
+ * ±margin gives `equivalent`: the data rules out any difference that matters, so the configs
+ * performed the same. Using the 95% interval (rather than TOST's 90%) keeps that call
+ * conservative and consistent with the interval the report draws.
  */
-export function comparePaired(pairs: TaskPair[], alpha = 0.05): Comparison {
+export function comparePaired(
+  pairs: TaskPair[],
+  alpha = 0.05,
+  equivalenceMargin: number | null = null,
+): Comparison {
   const n = pairs.length;
   const differences = pairs.map((pair) => pair.candidate - pair.baseline);
   const improved = pairs.filter((_, i) => differences[i]! > 0).map((pair) => pair.taskId);
@@ -138,9 +147,11 @@ export function comparePaired(pairs: TaskPair[], alpha = 0.05): Comparison {
   let ci: Interval;
   let pValue: number;
   if (sd === 0) {
-    // Every task moved by exactly the same amount: there is no spread to test against.
+    // Every task moved by exactly the same amount: no spread for a t-test. The exact sign
+    // test still applies: n differences all on one side has probability 2 × 0.5^n under no
+    // effect.
     ci = { low: meanDifference, high: meanDifference };
-    pValue = meanDifference === 0 ? 1 : 0;
+    pValue = meanDifference === 0 ? 1 : Math.min(1, 2 * 0.5 ** n);
   } else {
     const se = sd / Math.sqrt(n);
     const margin = tQuantile(1 - alpha / 2, df) * se;
@@ -158,12 +169,23 @@ export function comparePaired(pairs: TaskPair[], alpha = 0.05): Comparison {
   } else if (sd === 0 && meanDifference !== 0) {
     verdict = meanDifference > 0 ? 'better' : 'worse';
     reason = `Every task moved by exactly ${(meanDifference * 100).toFixed(1)} points.`;
+  } else if (sd === 0) {
+    verdict = 'no_difference';
+    reason =
+      'Every task scored the same under both configs; with no spread there is no interval to bound the difference.';
   } else if (ci.low > 0) {
     verdict = 'better';
     reason = 'The whole 95% interval is above zero.';
   } else if (ci.high < 0) {
     verdict = 'worse';
     reason = 'The whole 95% interval is below zero.';
+  } else if (
+    equivalenceMargin !== null &&
+    ci.low >= -equivalenceMargin &&
+    ci.high <= equivalenceMargin
+  ) {
+    verdict = 'equivalent';
+    reason = `The whole 95% interval lies within ±${Math.round(equivalenceMargin * 100)} points, so any difference is too small to matter.`;
   } else {
     verdict = 'no_difference';
     reason = 'The 95% interval includes zero, so the data cannot tell the two apart.';

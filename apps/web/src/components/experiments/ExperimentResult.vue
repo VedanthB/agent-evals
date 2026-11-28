@@ -14,9 +14,11 @@ const props = defineProps<{ experiment: ExperimentSummary; from?: 'baseline' | '
 const flipped: Record<Verdict, Verdict> = {
   better: 'worse',
   worse: 'better',
+  equivalent: 'equivalent',
   no_difference: 'no_difference',
   insufficient_data: 'insufficient_data',
 };
+const interim = computed(() => ['queued', 'running'].includes(props.experiment.status));
 
 const view = computed(() => {
   const result = props.experiment.result;
@@ -33,7 +35,7 @@ const view = computed(() => {
 
 <template>
   <div v-if="view" class="flex flex-col items-start gap-1">
-    <VerdictBadge :verdict="view.verdict" short />
+    <VerdictBadge :verdict="view.verdict" short :interim="interim" />
     <span class="text-xs text-muted-foreground tabular-nums">
       {{ points(view.meanDifference) }}
       <template v-if="view.ci && view.ci.low !== view.ci.high">

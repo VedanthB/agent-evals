@@ -8,6 +8,7 @@ import {
   type AgentConfigDefinition,
   type ConfigField as ConfigFieldKey,
 } from '@agent-evals/contracts';
+import { providerLabel } from './labels';
 
 export interface ConfigField {
   key: ConfigFieldKey;
@@ -30,15 +31,15 @@ export const configFields: ConfigField[] = [
   {
     key: 'model',
     label: 'Model',
-    hint: 'The model Hermes calls, through OpenRouter or the offline mock.',
+    hint: 'The model Hermes calls, on the Claude API, through OpenRouter, or the offline mock.',
     identifier: true,
     value: (config) => config.model.id,
   },
   {
     key: 'provider',
     label: 'Provider',
-    hint: 'OpenRouter for real models; mock for the free scripted agent.',
-    value: (config) => (config.model.provider === 'mock' ? 'Mock (offline)' : 'OpenRouter'),
+    hint: 'Anthropic calls Claude directly; OpenRouter reaches other vendors through one key; mock is the free scripted agent.',
+    value: (config) => providerLabel[config.model.provider],
   },
   {
     key: 'reasoning',
@@ -52,7 +53,7 @@ export const configFields: ConfigField[] = [
   {
     key: 'routing',
     label: 'Provider routing',
-    hint: 'Optional OpenRouter upstream pinning.',
+    hint: 'OpenRouter only: which upstream providers may serve the model.',
     identifier: true,
     value: (config) => {
       const routing = config.model.routing;

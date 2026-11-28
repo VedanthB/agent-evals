@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { providerLabel } from '@/lib/labels';
 import { useConfigs } from '@/lib/queries';
 import { useRowLink } from '@/lib/row-link';
 
@@ -74,7 +75,7 @@ const configs = useConfigs();
             <TableCell>
               <span class="font-mono text-[13px]">{{ config.definition.model.id }}</span>
               <span class="block text-xs text-muted-foreground">
-                {{ config.definition.model.provider === 'mock' ? 'Offline mock' : 'OpenRouter' }}
+                {{ providerLabel[config.definition.model.provider] }}
                 <template v-if="config.definition.model.reasoning.enabled">
                   · reasoning {{ config.definition.model.reasoning.effort ?? 'on' }}</template
                 >

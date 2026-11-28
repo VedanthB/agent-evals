@@ -1,23 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { ModelInfo, ModelProvider } from '@agent-evals/contracts';
 import { MOCK_MODEL_ID } from '../mock-model/mock-model-server.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { ANTHROPIC_MODELS } from './anthropic-models.js';
+import { usageCostUsd } from './pricing.js';
 
-export interface ModelInfo {
-  id: string;
-  name: string;
-  provider: 'openrouter' | 'mock';
-  contextLength: number;
-  supportsTools: boolean;
-  pricing: { inputPerMillion: number; outputPerMillion: number; cacheReadPerMillion: number };
-}
+export type { ModelInfo } from '@agent-evals/contracts';
 
 interface OpenRouterModel {
   id: string;
   name?: string;
   context_length?: number;
   supported_parameters?: string[];
-  pricing?: { prompt?: string; completion?: string; input_cache_read?: string };
+  pricing?: {
+    prompt?: string;
+    completion?: string;
+    input_cache_read?: string;
+    input_cache_write?: string;
+  };
 }
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -28,7 +29,7 @@ const FETCH_TIMEOUT_MS = 10_000;
  * (DESIGN.md §17): six model calls carrying Hermes's system prompt, about 120k input and
  * 3k output tokens in total, with no prompt-cache savings.
  */
-export const DEFAULT_RUN_TOKENS = { input: 120_000, output: 3_000 };
+export const DEFAULT_RUN_TOKENS = { calls: 6, input: 120_000, output: 3_000 };
 
 const MOCK_MODEL: ModelInfo = {
   id: MOCK_MODEL_ID,
@@ -36,7 +37,12 @@ const MOCK_MODEL: ModelInfo = {
   provider: 'mock',
   contextLength: 200_000,
   supportsTools: true,
-  pricing: { inputPerMillion: 0, outputPerMillion: 0, cacheReadPerMillion: 0 },
+  pricing: {
+    inputPerMillion: 0,
+    outputPerMillion: 0,
+    cacheReadPerMillion: 0,
+    cacheWritePerMillion: 0,
+  },
 };
 
 function perMillion(value: string | undefined): number {
@@ -45,8 +51,9 @@ function perMillion(value: string | undefined): number {
 }
 
 /**
- * OpenRouter's public model list (no key needed), cached for six hours, with a bundled
- * snapshot when the network is unavailable. Fetching the list costs nothing.
+ * Every model a config can use: the offline mock, the Claude models (Anthropic's list prices,
+ * bundled), and OpenRouter's public model list (no key needed), cached for six hours, with a
+ * bundled snapshot when the network is unavailable. Listing models costs nothing.
  */
 @Injectable()
 export class ModelsService {
@@ -57,24 +64,34 @@ export class ModelsService {
 
   async list(): Promise<ModelInfo[]> {
     if (this.cache && Date.now() - this.cache.fetchedAt < CACHE_TTL_MS) return this.cache.models;
-    const models = (await this.fetchOpenRouter()) ?? this.snapshot();
-    this.cache = { models: [MOCK_MODEL, ...models], fetchedAt: Date.now() };
+    const openRouter = (await this.fetchOpenRouter()) ?? this.snapshot();
+    this.cache = {
+      models: [MOCK_MODEL, ...ANTHROPIC_MODELS, ...openRouter],
+      fetchedAt: Date.now(),
+    };
     return this.cache.models;
   }
 
-  async get(id: string): Promise<ModelInfo | undefined> {
-    return (await this.list()).find((model) => model.id === id);
+  /** The model `id` names at `provider`; ids are unique across providers, so it is optional. */
+  async get(id: string, provider?: ModelProvider): Promise<ModelInfo | undefined> {
+    return (await this.list()).find(
+      (model) => model.id === id && (provider === undefined || model.provider === provider),
+    );
   }
 
   /** Planning cost of one run with the default token profile; 0 for the mock. */
-  async estimatedRunCostUsd(id: string): Promise<number | null> {
-    const model = await this.get(id);
+  async estimatedRunCostUsd(id: string, provider?: ModelProvider): Promise<number | null> {
+    const model = await this.get(id, provider);
     if (!model) return null;
-    const { inputPerMillion, outputPerMillion } = model.pricing;
-    return (
-      (DEFAULT_RUN_TOKENS.input * inputPerMillion + DEFAULT_RUN_TOKENS.output * outputPerMillion) /
-      1e6
-    );
+    return usageCostUsd(model.pricing, [
+      {
+        apiCalls: DEFAULT_RUN_TOKENS.calls,
+        inputTokens: DEFAULT_RUN_TOKENS.input,
+        outputTokens: DEFAULT_RUN_TOKENS.output,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      },
+    ]);
   }
 
   private async fetchOpenRouter(): Promise<ModelInfo[] | null> {
@@ -96,6 +113,7 @@ export class ModelsService {
             inputPerMillion: perMillion(model.pricing?.prompt),
             outputPerMillion: perMillion(model.pricing?.completion),
             cacheReadPerMillion: perMillion(model.pricing?.input_cache_read),
+            cacheWritePerMillion: perMillion(model.pricing?.input_cache_write),
           },
         }));
     } catch (error) {
@@ -109,8 +127,16 @@ export class ModelsService {
   private snapshot(): ModelInfo[] {
     const file = new URL('./openrouter-models.snapshot.json', import.meta.url);
     const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
-      models: Omit<ModelInfo, 'provider'>[];
+      models: (Omit<ModelInfo, 'provider' | 'pricing'> & {
+        pricing: Omit<ModelInfo['pricing'], 'cacheWritePerMillion'> & {
+          cacheWritePerMillion?: number;
+        };
+      })[];
     };
-    return parsed.models.map((model) => ({ ...model, provider: 'openrouter' as const }));
+    return parsed.models.map((model) => ({
+      ...model,
+      provider: 'openrouter' as const,
+      pricing: { ...model.pricing, cacheWritePerMillion: model.pricing.cacheWritePerMillion ?? 0 },
+    }));
   }
 }

@@ -51,7 +51,7 @@ const minutes = computed(() => {
           Cost
           <InfoTip
             label="About the cost estimate"
-            text="List prices from the OpenRouter catalogue times a typical run's tokens. Real runs vary; the budget is the hard limit."
+            text="The model's list price times a typical run's tokens (about 120K in, 3K out), with no cache savings. Real runs vary; the budget is the hard limit."
           />
         </dt>
         <dd class="text-right font-medium tabular-nums">
@@ -87,7 +87,7 @@ const minutes = computed(() => {
           Detectable difference
           <InfoTip
             label="About the detectable difference"
-            text="With this many tasks, a true pass-rate difference smaller than this is usually missed (80% power, typical spread). Add tasks to detect smaller effects; trials help less."
+            text="A planning figure: with this many tasks, a true pass-rate difference smaller than this is usually missed (80% power, assuming a typical task-to-task spread). The report recomputes it from the spread the runs actually show. Add tasks to detect smaller effects; trials help less."
           />
         </dt>
         <dd class="text-right tabular-nums">

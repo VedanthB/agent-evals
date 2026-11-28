@@ -53,6 +53,12 @@ function armRange(ci: { low: number; high: number } | null) {
 
 const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : b - a);
 
+/** The candidate's cost as a multiple of the baseline's, such as "×18.0". */
+function costRatio(baseline: number | null, candidate: number | null) {
+  if (baseline === null || candidate === null || baseline === 0) return '—';
+  return `×${(candidate / baseline).toFixed(1)}`;
+}
+
 const rows = computed<Row[]>(() => {
   const { baseline, candidate } = props.report.arms;
   const c = props.report.comparison;
@@ -112,7 +118,7 @@ const rows = computed<Row[]>(() => {
         }
       : {
           label: 'Cost per run',
-          hint: 'Mean model cost of a judged run, as reported by OpenRouter through Hermes.',
+          hint: "Mean model cost of a judged run: its tokens at the model's list price, call by call (or OpenRouter's own figure for OpenRouter models).",
           baseline: usd(baseline.costUsd.mean),
           candidate: usd(candidate.costUsd.mean),
           baselineDetail:
@@ -123,6 +129,18 @@ const rows = computed<Row[]>(() => {
           differenceDetail: interval(c.secondary.costUsd, usdDelta),
           tone: toneOf(c.secondary.costUsd, false),
         },
+    ...(free
+      ? []
+      : [
+          {
+            label: 'Cost per passed run',
+            hint: 'The spend of every finished run, failed and errored ones included, divided by the runs that passed: what one success costs. A cheaper but weaker model has to beat this, not the cost per run.',
+            baseline: usd(baseline.costPerPassUsd),
+            candidate: usd(candidate.costPerPassUsd),
+            difference: costRatio(baseline.costPerPassUsd, candidate.costPerPassUsd),
+            tone: 'neutral' as const,
+          },
+        ]),
     {
       label: 'Duration per run',
       hint: 'Mean wall-clock time of a judged run, from agent start to finish.',
@@ -215,7 +233,7 @@ function signed(value: number | null, digits = 0): string {
 function signedSeconds(value: number | null): string {
   if (value === null || Number.isNaN(value)) return '—';
   const text = seconds(Math.abs(value));
-  if (/^0(\.0)? s$/.test(text)) return '0 s';
+  if (/^0(\.0+)? s$/.test(text)) return '0 s';
   return `${value > 0 ? '+' : '−'}${text}`;
 }
 
@@ -238,7 +256,7 @@ const toneWord = { good: ' (better)', bad: ' (worse)', neutral: '' };
     <SectionHeading
       id="comparison-heading"
       title="Metrics"
-      description="Ranges are 95% intervals. Differences are candidate minus baseline, coloured only when the interval excludes zero."
+      description="Ranges are 95% intervals and differences are candidate minus baseline. Pass rate, score, cost and duration are coloured when their interval excludes zero; turns, tool calls and tokens never are, since more of them is neither better nor worse on its own."
     />
     <div class="overflow-hidden rounded-lg border bg-card">
       <Table>

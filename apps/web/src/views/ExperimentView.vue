@@ -98,9 +98,9 @@ function onRetry() {
     <template v-if="experiment && report.data.value" #meta>
       <StatusBadge :status="experiment.status" />
       <span class="inline-flex min-w-0 items-center gap-2 text-foreground">
-        <ArmLabel arm="baseline" :name="report.data.value.arms.baseline.configName" name-only />
+        <ArmLabel arm="baseline" :name="report.data.value.arms.baseline.configName" />
         <ArrowRight class="size-3.5 text-muted-foreground" aria-label="compared with" />
-        <ArmLabel arm="candidate" :name="report.data.value.arms.candidate.configName" name-only />
+        <ArmLabel arm="candidate" :name="report.data.value.arms.candidate.configName" />
       </span>
       <span
         >{{ report.data.value.tasks.length }} tasks × {{ experiment.trialsPerTask }} trials</span

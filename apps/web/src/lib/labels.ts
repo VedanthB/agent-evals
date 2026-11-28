@@ -11,13 +11,28 @@ import {
   Clock,
   LoaderCircle,
   MinusCircle,
+  MoveHorizontal,
   TriangleAlert,
   TrendingDown,
   TrendingUp,
   Equal,
   CircleHelp,
 } from '@lucide/vue';
-import type { ExperimentStatus, RunOutcome, RunStatus, Verdict } from '@agent-evals/contracts';
+import {
+  EQUIVALENCE_MARGIN,
+  type ExperimentStatus,
+  type ModelProvider,
+  type RunOutcome,
+  type RunStatus,
+  type Verdict,
+} from '@agent-evals/contracts';
+
+/** Where a config's model calls go, as people say it. */
+export const providerLabel: Record<ModelProvider, string> = {
+  anthropic: 'Anthropic',
+  openrouter: 'OpenRouter',
+  mock: 'Mock (offline)',
+};
 
 export interface StateStyle {
   label: string;
@@ -34,7 +49,8 @@ export const experimentStatus: Record<ExperimentStatus, StateStyle> = {
     label: 'Queued',
     icon: Clock,
     text: 'text-muted-foreground',
-    soft: 'bg-muted',
+    // Neutral states are outlined: a grey fill disappears on the grey canvas.
+    soft: 'border-border bg-background',
     description: 'Waiting for a free worker slot.',
   },
   running: {
@@ -50,14 +66,14 @@ export const experimentStatus: Record<ExperimentStatus, StateStyle> = {
     label: 'Completed',
     icon: CircleCheck,
     text: 'text-muted-foreground',
-    soft: 'bg-muted',
+    soft: 'border-border bg-background',
     description: 'Every run has finished.',
   },
   cancelled: {
     label: 'Cancelled',
     icon: Ban,
     text: 'text-muted-foreground',
-    soft: 'bg-muted',
+    soft: 'border-border bg-background',
     description: 'Stopped on request; finished runs are kept.',
   },
   stopped_budget: {
@@ -149,12 +165,21 @@ export const verdict: Record<Verdict, StateStyle & { headline: (candidate: strin
     description: 'The whole 95% interval is below zero.',
     headline: (candidate) => `${candidate} is worse`,
   },
-  no_difference: {
-    label: 'No detectable difference',
+  equivalent: {
+    label: 'Same',
     icon: Equal,
     text: 'text-foreground',
     soft: 'bg-muted',
-    description: 'The 95% interval includes zero, so the data cannot tell the two apart.',
+    description: `The whole 95% interval lies within ±${Math.round(EQUIVALENCE_MARGIN * 100)} points: any difference is too small to matter.`,
+    headline: () => `Same within ±${Math.round(EQUIVALENCE_MARGIN * 100)} points`,
+  },
+  no_difference: {
+    label: 'No detectable difference',
+    icon: MoveHorizontal,
+    text: 'text-foreground',
+    soft: 'bg-muted',
+    description:
+      'The 95% interval includes zero but is too wide to rule out a real difference: the data cannot tell the two apart.',
     headline: () => 'No detectable difference',
   },
   insufficient_data: {

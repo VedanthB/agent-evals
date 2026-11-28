@@ -13,8 +13,9 @@ defineProps<{ step: number; icon: LucideIcon; title: string; hint: string }>();
       >
         <component :is="icon" class="size-4" aria-hidden="true" />
       </span>
-      <span class="text-sm font-semibold">{{ step }}. {{ title }}</span>
+      <span class="font-mono text-xs text-muted-foreground">{{ step }}</span>
     </span>
+    <span class="text-sm font-semibold">{{ title }}</span>
     <span class="text-xs text-muted-foreground">{{ hint }}</span>
     <slot />
   </li>

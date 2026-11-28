@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { ExperimentReport } from '@agent-evals/contracts';
+import { EQUIVALENCE_MARGIN, type ExperimentReport } from '@agent-evals/contracts';
 import InfoTip from '@/components/common/InfoTip.vue';
 import VerdictBadge from '@/components/common/VerdictBadge.vue';
 import { count, points, usd } from '@/lib/format';
@@ -29,13 +29,18 @@ const hasEstimate = computed(
 );
 
 const headline = computed(() => {
+  // While runs are still finishing, the sentence says "so far": the result can change.
+  const lead = live.value ? `So far, ${names.value.candidateInline}` : names.value.candidate;
+  const margin = Math.round(EQUIVALENCE_MARGIN * 100);
   switch (verdict.value) {
     case 'better':
-      return `${names.value.candidate} passes more tasks than ${names.value.baseline}`;
+      return `${lead} passes more tasks than ${names.value.baseline}`;
     case 'worse':
-      return `${names.value.candidate} passes fewer tasks than ${names.value.baseline}`;
+      return `${lead} passes fewer tasks than ${names.value.baseline}`;
+    case 'equivalent':
+      return `${lead} and ${names.value.baseline} perform the same, within ±${margin} points`;
     case 'no_difference':
-      return `No detectable difference between ${names.value.candidateInline} and ${names.value.baseline}`;
+      return `${live.value ? 'So far, no' : 'No'} detectable difference between ${names.value.candidateInline} and ${names.value.baseline}`;
     default:
       return live.value ? 'Not enough data for a verdict yet' : 'Not enough data for a verdict';
   }
@@ -53,6 +58,14 @@ const ci = computed(() => (zeroSpread.value ? null : comparison.value.ci));
 const trials = computed(() => props.report.experiment.trialsPerTask);
 const planning = computed(() => props.report.comparison.planning);
 const mde = computed(() => comparison.value.minimumDetectableEffect);
+/** The planning estimate in points, shown beside the observed one so the two never seem to disagree. */
+const planned = computed(() =>
+  planning.value.typicalDetectable ? Math.round(planning.value.typicalDetectable * 100) : null,
+);
+/** The hatched band: the observed detectable effect, or with no spread the planning bound. */
+const band = computed(
+  () => mde.value || (zeroSpread.value ? (planning.value.typicalDetectable ?? null) : null),
+);
 
 const explanation = computed(() => {
   const c = comparison.value;
@@ -79,6 +92,10 @@ const explanation = computed(() => {
   }
   if (!ci.value) return '';
   const range = `${points(ci.value.low, 0, false)} to ${points(ci.value.high, 0, false)} points`;
+  if (verdict.value === 'equivalent') {
+    const margin = Math.round(EQUIVALENCE_MARGIN * 100);
+    return `${runs} Averaged over ${tasks}, the pass rates differ by ${Math.abs(Math.round(c.meanDifference * 100))} points, and the whole 95% interval (${range}) lies within ±${margin} points. Any real difference is too small to matter: for practical purposes the two configs perform the same.`;
+  }
   if (verdict.value === 'better' || verdict.value === 'worse') {
     const direction = verdict.value === 'better' ? 'higher' : 'lower';
     const side = verdict.value === 'better' ? 'above' : 'below';
@@ -117,7 +134,7 @@ const score = computed(() => props.report.comparison.score);
 <template>
   <section aria-labelledby="verdict-heading" class="rounded-lg border p-6 bg-card">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <VerdictBadge :verdict="verdict" />
+      <VerdictBadge :verdict="verdict" :interim="live" />
       <span class="text-sm text-muted-foreground">
         Pass rate, paired by task
         <InfoTip label="How the verdict is computed">
@@ -148,7 +165,12 @@ const score = computed(() => props.report.comparison.score);
         {{ count(comparison.n) }} {{ comparison.n === 1 ? 'task' : 'tasks' }} × {{ trials }}
         {{ trials === 1 ? 'trial' : 'trials' }}
       </span>
-      <span v-if="pValue" class="text-sm text-muted-foreground tabular-nums">{{ pValue }}</span>
+      <span
+        v-if="pValue"
+        class="text-sm text-muted-foreground tabular-nums"
+        title="How often a difference at least this large would appear if the two configs were truly the same (paired t-test)"
+        >{{ pValue }}</span
+      >
     </p>
 
     <div class="mt-4 max-w-3xl">
@@ -156,16 +178,26 @@ const score = computed(() => props.report.comparison.score);
         :estimate="hasEstimate ? comparison.meanDifference : null"
         :low="ci?.low ?? null"
         :high="ci?.high ?? null"
-        :detectable="mde"
+        :detectable="band"
         :verdict="verdict"
       />
-      <p v-if="mde" class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+      <p v-if="band" class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
         <span
           class="inline-block h-3 w-5 rounded-[2px] border border-mark bg-[repeating-linear-gradient(45deg,var(--mark)_0_1.5px,transparent_1.5px_5px)]"
           aria-hidden="true"
         />
-        Hatched: effects smaller than about ±{{ Math.round(mde * 100) }} pts, which this many tasks
-        usually misses. A result can still land inside it.
+        <template v-if="mde">
+          Hatched: differences smaller than about ±{{ Math.round(mde * 100) }} pts, which this
+          experiment usually misses at the spread it observed{{
+            planned && planned !== Math.round(mde * 100)
+              ? ` (planned ±${planned} before any runs)`
+              : ''
+          }}. A result can still land inside it.
+        </template>
+        <template v-else>
+          Hatched: about ±{{ planned }} pts, a rough bound from the planning spread; with no
+          variation across tasks there is nothing to compute it from.
+        </template>
       </p>
     </div>
 
@@ -176,7 +208,7 @@ const score = computed(() => props.report.comparison.score);
       {{ explanation }}
     </p>
 
-    <dl class="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t pt-4 text-sm">
+    <dl class="mt-5 grid gap-x-8 gap-y-3 border-t pt-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
       <div class="space-y-0.5">
         <dt class="flex items-center gap-1 text-muted-foreground">
           Score difference
@@ -250,15 +282,18 @@ const score = computed(() => props.report.comparison.score);
         class="space-y-0.5"
       >
         <dt class="flex items-center gap-1 text-muted-foreground">
-          Tasks to detect a 10 / 20 pt difference
+          Tasks for a follow-up
           <InfoTip
             label="About tasks needed"
             text="How many tasks a follow-up experiment would need to detect a 10- or 20-point difference 80% of the time, at the spread observed here."
           />
         </dt>
         <dd class="font-medium tabular-nums">
-          {{ planning.tasksFor10Points ?? 'over 1,000' }} /
-          {{ planning.tasksFor20Points ?? 'over 1,000' }}
+          {{ planning.tasksFor10Points ?? 'over 1,000' }} for 10 pts ·
+          {{ planning.tasksFor20Points ?? 'over 1,000' }} for 20 pts
+          <span class="block font-normal text-muted-foreground"
+            >this one had {{ comparison.n }}</span
+          >
         </dd>
       </div>
     </dl>

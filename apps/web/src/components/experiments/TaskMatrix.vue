@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Equal, TrendingDown, TrendingUp } from '@lucide/vue';
 import type { Arm, ExperimentReport, MatrixTask } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
+import InfoTip from '@/components/common/InfoTip.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
 import TaskSheet from '@/components/tasks/TaskSheet.vue';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
@@ -23,7 +24,6 @@ import {
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { points, taskSlug } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import OutcomeCell from './OutcomeCell.vue';
 import OutcomeLegend from './OutcomeLegend.vue';
 
@@ -91,11 +91,16 @@ const visible = computed(() => {
 const arms: Arm[] = ['baseline', 'candidate'];
 
 /** Per-task changes are descriptive, one trial can flip them, so only the icon carries colour. */
-function changeTone(difference: number | null) {
-  if (difference === null) return 'text-muted-foreground';
-  if (difference > 0) return '[&>svg]:text-success-foreground';
-  if (difference < 0) return '[&>svg]:text-danger-foreground';
-  return 'text-muted-foreground';
+/**
+ * One task's change in passed trials, such as "+1 of 3". Deliberately uncoloured: with a few
+ * trials a single run moves it a lot, so it is a pointer to runs worth opening, not a result.
+ */
+function trialChange(task: MatrixTask) {
+  const { baseline, candidate } = task.arms;
+  if (task.difference === null) return 'Incomplete';
+  if (baseline.completed !== candidate.completed) return points(task.difference);
+  const delta = candidate.passes - baseline.passes;
+  return `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)} of ${candidate.completed}`;
 }
 </script>
 
@@ -113,7 +118,7 @@ function changeTone(difference: number | null) {
           v-for="option in filters"
           :key="option.value"
           :value="option.value"
-          class="gap-1.5 px-3"
+          class="gap-1.5 px-3 data-[state=on]:bg-primary-soft data-[state=on]:text-primary-strong"
         >
           {{ option.label }}
           <span class="text-muted-foreground tabular-nums in-data-[state=on]:text-foreground">{{
@@ -136,6 +141,13 @@ function changeTone(difference: number | null) {
       </div>
     </div>
 
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <OutcomeLegend />
+      <p class="text-xs text-muted-foreground">
+        Each square is one run; select it to see why it passed or failed. Select a task to read its
+        prompt and checks.
+      </p>
+    </div>
     <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
         <TableHeader>
@@ -144,7 +156,16 @@ function changeTone(difference: number | null) {
             <TableHead v-for="arm in arms" :key="arm" class="w-[22%]">
               <ArmLabel :arm="arm" />
             </TableHead>
-            <TableHead class="w-28 text-right">Difference</TableHead>
+            <TableHead class="w-32 text-right">
+              <span class="inline-flex items-center gap-1">
+                Trials passed
+                <InfoTip label="About the change per task">
+                  The candidate's passed trials minus the baseline's, for this task alone. One run
+                  moves it a lot, so a single task says little; the verdict, across all tasks,
+                  carries the interval.
+                </InfoTip>
+              </span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody v-auto-animate>
@@ -180,12 +201,7 @@ function changeTone(difference: number | null) {
             </TableCell>
             <TableCell class="text-right">
               <span
-                :class="
-                  cn(
-                    'inline-flex items-center justify-end gap-1 font-medium tabular-nums',
-                    changeTone(task.difference),
-                  )
-                "
+                class="inline-flex items-center justify-end gap-1 tabular-nums [&>svg]:text-muted-foreground"
               >
                 <TrendingUp
                   v-if="task.difference !== null && task.difference > 0"
@@ -198,7 +214,7 @@ function changeTone(difference: number | null) {
                   aria-hidden="true"
                 />
                 <Equal v-else-if="task.difference === 0" class="size-3.5" aria-hidden="true" />
-                {{ task.difference === null ? 'Incomplete' : points(task.difference) }}
+                {{ trialChange(task) }}
               </span>
             </TableCell>
           </TableRow>
@@ -218,13 +234,6 @@ function changeTone(difference: number | null) {
       </Empty>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <OutcomeLegend />
-      <p class="text-xs text-muted-foreground">
-        Each square is one run; select it to see why it passed or failed. Select a task to read its
-        prompt and checks.
-      </p>
-    </div>
     <TaskSheet :experiment-id="report.experiment.id" :task-id="openTask" @close="openTask = null" />
   </section>
 </template>

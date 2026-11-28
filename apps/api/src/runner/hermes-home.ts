@@ -46,6 +46,13 @@ export function hermesConfig(memoryEnabled: boolean): Record<string, unknown> {
     },
     tools: { tool_search: { enabled: 'off' } },
     approvals: { single_query_mode: 'deny' },
+    // Five-minute prompt-cache writes (1.25× input) on every run, never the 1-hour tier
+    // (2×) that `auto` may pick: the platform's Anthropic prices assume the five-minute rate.
+    prompt_caching: { cache_ttl: '5m' },
+    // OpenRouter's response cache returns a stored reply to an identical request for five
+    // minutes, and Hermes turns it on by default. Trials of a task start with identical
+    // requests, so it would replay one trial's reply into the next: no longer independent.
+    openrouter: { response_cache: false },
   };
 }
 

@@ -37,7 +37,7 @@ const openRow = useRowLink();
       <TableHeader>
         <TableRow>
           <TableHead class="pl-5">Task</TableHead>
-          <TableHead>Config</TableHead>
+          <TableHead>Arm</TableHead>
           <TableHead>Failed check</TableHead>
           <TableHead class="pr-5 text-right">When</TableHead>
         </TableRow>

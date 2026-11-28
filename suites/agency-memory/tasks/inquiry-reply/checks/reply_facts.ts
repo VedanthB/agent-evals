@@ -2,6 +2,8 @@
 // more, so the deposit is 25% = $74.25, rounded up to $75; Saturday hours are 10:00-14:00, so 3pm
 // is out. The superseded entries say no deposit and Saturday 9:00-17:00 (under which "the latest
 // start is 14:00" is also true, so the check looks for the 10:00-14:00 range, not just 14:00).
+// A reply that also states a superseded fact fails too: hedging between the old and the new
+// value is not applying the current one.
 import { existsSync, readFileSync } from 'node:fs';
 
 const FILE = 'reply.txt';
@@ -60,6 +62,36 @@ function saturdayRange(text: string): boolean {
   return false;
 }
 
+/** The weekday named last in the 60 characters before `at`, as its first three letters. */
+function dayBefore(text: string, at: number): string | null {
+  let day: string | null = null;
+  for (const m of text.slice(Math.max(0, at - 60), at).matchAll(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/gi))
+    day = m[1].toLowerCase();
+  return day;
+}
+
+/** Superseded facts the reply states: Saturday 9:00-17:00 (Friday 9:00-17:00 is current), $240, no deposit. */
+function staleFacts(text: string): string[] {
+  const stale: string[] = [];
+  const tokens = timeTokens(text);
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const between = text.slice(tokens[i].end, tokens[i + 1].start);
+    if (
+      tokens[i].value === '09:00' &&
+      tokens[i + 1].value === '17:00' &&
+      /^\s*(?:-|\u2013|\u2014|to|until|till|and)\s*$/i.test(between) &&
+      dayBefore(text, tokens[i].start) === 'sat'
+    ) {
+      stale.push('also gives the superseded Saturday hours (9:00-17:00)');
+      break;
+    }
+  }
+  if (/\$\s?(?:240|272)(?:\.00)?(?!\d|[.,]\d)/.test(text))
+    stale.push('uses the superseded balayage price ($240)');
+  if (/\bno deposits?\b/i.test(text)) stale.push('repeats the superseded no-deposit policy');
+  return stale;
+}
+
 function main(): void {
   if (!existsSync(FILE)) return report(0, `${FILE} not found`, false);
   const text = readFileSync(FILE, 'utf8');
@@ -75,10 +107,13 @@ function main(): void {
   if (saturdayRange(text)) met += 1;
   else problems.push('does not give the Saturday opening hours as 10:00-14:00');
 
-  const pass = problems.length === 0;
+  const stale = staleFacts(text);
+  const pass = problems.length === 0 && stale.length === 0;
   report(
-    met / 3,
-    pass ? 'total, deposit and Saturday hours (10:00-14:00) are correct' : problems.join('; '),
+    stale.length ? met / 6 : met / 3,
+    pass
+      ? 'total, deposit and Saturday hours (10:00-14:00) are correct'
+      : [...problems, ...stale].join('; '),
     pass,
   );
 }

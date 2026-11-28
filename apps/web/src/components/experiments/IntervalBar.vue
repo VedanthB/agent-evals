@@ -52,6 +52,7 @@ const tone = computed(
     ({
       better: 'var(--success)',
       worse: 'var(--danger)',
+      equivalent: 'var(--muted-foreground)',
       no_difference: 'var(--muted-foreground)',
       insufficient_data: 'var(--warning)',
     })[props.verdict],

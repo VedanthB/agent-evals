@@ -28,7 +28,7 @@ const blank = (): AgentConfigDefinition => ({
   id: '',
   name: '',
   description: '',
-  model: { provider: 'openrouter', id: '', reasoning: { enabled: false } },
+  model: { provider: 'anthropic', id: '', reasoning: { enabled: false } },
   toolsets: ['file', 'skills', 'terminal', 'todo'],
   skills: [],
   memory: 'off',

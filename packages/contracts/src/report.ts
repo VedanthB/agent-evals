@@ -3,7 +3,12 @@
  * rows, run detail and trace events. Types only; the API builds them from validated data.
  */
 import type { ConfigChange } from './config-changes.js';
-import type { AgentConfigDefinition, SuiteDefinition, TaskDefinition } from './definitions.js';
+import type {
+  AgentConfigDefinition,
+  ModelProvider,
+  SuiteDefinition,
+  TaskDefinition,
+} from './definitions.js';
 import type {
   Arm,
   ExperimentSummary,
@@ -56,6 +61,11 @@ export interface ArmReport {
   flakyTasks: string[];
   runs: { judged: number; errored: number; cancelled: number; erroredRate: number };
   costUsd: Distribution;
+  /**
+   * What one passed run costs: the spend of every finished run (errored and failed included)
+   * divided by the runs that passed. Null with no passes, or while any run's cost is unknown.
+   */
+  costPerPassUsd: number | null;
   durationSeconds: Distribution;
   turns: Distribution;
   toolCalls: Distribution;
@@ -204,13 +214,30 @@ export interface ConfigRow {
   createdAt: string;
 }
 
+/** US dollars per million tokens. */
+export interface RateCard {
+  inputPerMillion: number;
+  outputPerMillion: number;
+  cacheReadPerMillion: number;
+  /** Five-minute prompt-cache writes; 0 when the provider doesn't charge for them. */
+  cacheWritePerMillion: number;
+}
+
+export interface ModelPricing extends RateCard {
+  /**
+   * A second rate card for model calls whose prompt (uncached input plus cache reads and
+   * writes) is longer than `aboveInputTokens`, as Claude Haiku 5.5 bills above 100K tokens.
+   */
+  longContext?: RateCard & { aboveInputTokens: number };
+}
+
 export interface ModelInfo {
   id: string;
   name: string;
-  provider: 'openrouter' | 'mock';
+  provider: ModelProvider;
   contextLength: number;
   supportsTools: boolean;
-  pricing: { inputPerMillion: number; outputPerMillion: number; cacheReadPerMillion: number };
+  pricing: ModelPricing;
 }
 
 export interface RuntimeInfo {
@@ -227,7 +254,8 @@ export interface HealthInfo {
   runsWaiting: number;
   hermes: { version: string; commit: string };
   hermesAvailable: boolean;
-  openRouterConfigured: boolean;
+  /** Which paid providers have a key, so their configs can run. */
+  providers: { anthropic: boolean; openrouter: boolean };
 }
 
 export interface CheckResultRow {

@@ -3,8 +3,8 @@
  * boundary to every event payload, artifact and error message (DESIGN.md §15).
  */
 const REDACTED = '[REDACTED]';
-/** OpenRouter keys, whatever the run printed them as. */
-const OPENROUTER_KEY = /sk-or-[A-Za-z0-9_-]{8,}/g;
+/** Anthropic and OpenRouter keys, whatever the run printed them as. */
+const PROVIDER_KEY = /sk-(?:ant|or)-[A-Za-z0-9_-]{8,}/g;
 /** Shorter values would redact ordinary words; real secrets are much longer. */
 const MIN_SECRET_LENGTH = 8;
 
@@ -15,7 +15,7 @@ export function createRedactor(secrets: (string | undefined)[]): Redactor {
     (secret): secret is string => !!secret && secret.length >= MIN_SECRET_LENGTH,
   );
   const redactString = (text: string): string => {
-    let result = text.replace(OPENROUTER_KEY, REDACTED);
+    let result = text.replace(PROVIDER_KEY, REDACTED);
     for (const secret of literals) result = result.split(secret).join(REDACTED);
     return result;
   };

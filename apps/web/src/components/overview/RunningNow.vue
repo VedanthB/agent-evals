@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import type { ExperimentSummary } from '@agent-evals/contracts';
 import ExperimentProgress from '@/components/experiments/ExperimentProgress.vue';
-import { Button } from '@/components/ui/button';
 
 /** Experiments in flight, with their progress; the list polls while any is live. */
 const props = defineProps<{ experiments: ExperimentSummary[] }>();
@@ -38,10 +37,7 @@ const live = computed(() =>
       </li>
     </ul>
     <div v-else class="px-5 py-6 text-sm text-muted-foreground">
-      <p>Nothing is running.</p>
-      <Button variant="outline" size="sm" class="mt-3" as-child>
-        <RouterLink to="/experiments/new">Start an experiment</RouterLink>
-      </Button>
+      <p>Nothing is running. Experiments you start appear here with their progress.</p>
     </div>
   </section>
 </template>

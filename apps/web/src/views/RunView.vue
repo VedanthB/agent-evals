@@ -133,6 +133,23 @@ const showTreatment = computed(
     treatment.value !== null &&
     (Object.keys(treatment.value.skills).length > 0 || treatment.value.memory.expected > 0),
 );
+/** Why a failed run failed, in one line: its first failed required check and what it found. */
+const failure = computed(() => {
+  const failed = data.value?.checks.find((check) => !check.passed && check.required);
+  if (!failed) return null;
+  const details = failed.evidence.details;
+  const expected = task.data.value?.definition.checks.find(
+    (check) => check.id === failed.checkId,
+  )?.description;
+  const text =
+    typeof details === 'string' && details.trim()
+      ? details
+      : expected
+        ? `Expected: ${expected}`
+        : 'A required check failed; its evidence is below.';
+  return { checkId: failed.checkId, text };
+});
+
 const changedSinceRun = computed(() => {
   const current = taskIndex.data.value?.find((t) => t.id === data.value?.taskId);
   return Boolean(current && task.data.value && current.contentHash !== task.data.value.contentHash);
@@ -235,6 +252,15 @@ const changedSinceRun = computed(() => {
           <p>{{ data.errorMessage ?? 'The run could not be judged.' }}</p>
           <p class="mt-1">Errored runs are excluded from the experiment’s statistics.</p>
         </AlertDescription>
+      </Alert>
+      <Alert
+        v-else-if="data.outcome === 'failed' && failure"
+        class="border-danger/40 bg-danger-soft"
+      >
+        <AlertTitle
+          >Failed on <span class="font-mono">{{ failure.checkId }}</span></AlertTitle
+        >
+        <AlertDescription>{{ failure.text }}</AlertDescription>
       </Alert>
       <Alert v-else-if="live">
         <AlertTitle>{{ data.status === 'queued' ? 'Waiting for a worker' : 'Running' }}</AlertTitle>

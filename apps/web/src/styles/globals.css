@@ -206,6 +206,8 @@
   }
   html {
     color-scheme: light;
+    /* Reserve the scrollbar's width, so the header doesn't shift when a page grows a scrollbar. */
+    scrollbar-gutter: stable;
   }
   html.dark {
     color-scheme: dark;

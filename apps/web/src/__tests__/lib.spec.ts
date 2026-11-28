@@ -18,6 +18,7 @@ describe('format', () => {
   });
 
   it('rounds durations before splitting minutes and seconds', () => {
+    expect(seconds(0.25)).toBe('0.25 s');
     expect(seconds(4.24)).toBe('4.2 s');
     expect(seconds(9.97)).toBe('10 s');
     expect(seconds(59.6)).toBe('1 min 0 s');
@@ -89,8 +90,8 @@ const baseline: AgentConfigDefinition = {
   name: 'Haiku baseline',
   description: '',
   model: {
-    provider: 'openrouter',
-    id: 'anthropic/claude-haiku-5.5',
+    provider: 'anthropic',
+    id: 'claude-haiku-5-5',
     reasoning: { enabled: false },
   },
   toolsets: ['terminal', 'file'],

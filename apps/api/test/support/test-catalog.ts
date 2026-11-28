@@ -50,7 +50,7 @@ export async function createTestCatalog(): Promise<string> {
   }
   const configsDir = path.join(root, 'configs');
   await mkdir(configsDir, { recursive: true });
-  const config = (id: string, provider: 'mock' | 'openrouter', model: string) => ({
+  const config = (id: string, provider: 'mock' | 'anthropic' | 'openrouter', model: string) => ({
     id,
     name: id,
     model: { provider, id: model, reasoning: { enabled: false } },
@@ -66,7 +66,11 @@ export async function createTestCatalog(): Promise<string> {
   );
   await writeFile(
     path.join(configsDir, 'paid.yaml'),
-    stringify(config('paid', 'openrouter', 'anthropic/claude-haiku-5.5')),
+    stringify(config('paid', 'anthropic', 'claude-haiku-5-5')),
+  );
+  await writeFile(
+    path.join(configsDir, 'paid-openrouter.yaml'),
+    stringify(config('paid-openrouter', 'openrouter', 'anthropic/claude-haiku-5.5')),
   );
   return root;
 }

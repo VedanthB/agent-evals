@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import type { HealthInfo } from '@agent-evals/contracts';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useHealth } from '@/lib/queries';
 import { cn } from '@/lib/utils';
@@ -7,6 +8,18 @@ import { cn } from '@/lib/utils';
 type Tone = 'ok' | 'warn' | 'off' | 'down';
 
 const health = useHealth();
+
+/** The paid providers whose key is set, by display name. */
+const keyedProviders = (data: HealthInfo): string[] => [
+  ...(data.providers.anthropic ? ['Anthropic'] : []),
+  ...(data.providers.openrouter ? ['OpenRouter'] : []),
+];
+
+function keysHint(names: string[]): string {
+  return names.length > 1
+    ? `The ${names.join(' and ')} keys are set, so configs that use them can run.`
+    : `The ${names[0]} key is set, so configs that use it can run.`;
+}
 
 const rows = computed<{ label: string; value: string; tone: Tone; hint: string }[]>(() => {
   const data = health.data.value;
@@ -35,18 +48,18 @@ const rows = computed<{ label: string; value: string; tone: Tone; hint: string }
           tone: 'off',
           hint: 'The API host has no Hermes runtime, as in local development. Real-model runs need the Docker setup, which bundles Hermes; mock configs still run.',
         },
-    data.openRouterConfigured
+    keyedProviders(data).length > 0
       ? {
           label: 'Models',
-          value: 'OpenRouter',
+          value: keyedProviders(data).join(' + '),
           tone: 'ok',
-          hint: 'An OpenRouter key is set, so real-model configs can run.',
+          hint: keysHint(keyedProviders(data)),
         }
       : {
           label: 'Models',
           value: 'Mock only',
           tone: 'off',
-          hint: 'No OpenRouter key is set. Only the free mock configs can run.',
+          hint: 'No model key is set (ANTHROPIC_API_KEY or OPENROUTER_API_KEY in .env). Only the free mock configs can run.',
         },
     data.runsInProgress > 0
       ? {

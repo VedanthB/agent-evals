@@ -46,7 +46,7 @@ const memoryEntries = computed(
       </div>
       <Button variant="outline" size="sm" as-child>
         <RouterLink :to="`/experiments/new?suite=${suite.id}`"
-          ><FlaskConical /> Run this suite</RouterLink
+          ><FlaskConical /> New experiment on this suite</RouterLink
         >
       </Button>
     </div>

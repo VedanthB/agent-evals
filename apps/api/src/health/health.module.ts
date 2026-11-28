@@ -47,7 +47,10 @@ class HealthController {
       runsWaiting: workers.rows[0]?.busy ? 0 : (workers.rows[0]?.waiting ?? 0),
       hermes: runtime.hermes,
       hermesAvailable: runtime.available,
-      openRouterConfigured: Boolean(this.config.OPENROUTER_API_KEY),
+      providers: {
+        anthropic: Boolean(this.config.ANTHROPIC_API_KEY),
+        openrouter: Boolean(this.config.OPENROUTER_API_KEY),
+      },
     };
   }
 }
