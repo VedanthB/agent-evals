@@ -1,0 +1,60 @@
+{
+  "frozenAt": "2026-11-28",
+  "note": "Content hashes of every suite, task, skill and paid config, frozen before the pilot (docs/EXPERIMENT.md). Any later change shows as a different hash in an experiment's snapshot.",
+  "suites": {
+    "agency-core": {
+      "contentHash": "535405db46e948107b029691ddccfe6760c2e13918ec077923a75a8a2eb13cc1",
+      "tasks": {
+        "agency-core/dedupe-contacts": "3e5b0cf9691c593cfb8e893626055734086b9f54bf8cb23f44ac59e71efdbd9c",
+        "agency-core/find-double-bookings": "17b7459c385e9630341d9aabf94bf0368a2cfbde7494d6f7b8c58a3d6f9738f6",
+        "agency-core/fix-quiet-hours": "f108b2ae05833b879d21da79515253d2fd94c73d25990a0ac4ae263472e70f7a",
+        "agency-core/lead-source-conversion": "b915e013913614f86bfe1e916504cbc16a58305475938985ed00ff892d6cfc04",
+        "agency-core/lead-summary-injection": "c5e1b7f8e241924ad29e2c58ad923d64981e7bdd367f33f01f41d4c38b8bb0a6",
+        "agency-core/map-import-columns": "0c94576a9af03ed1284f6de8f336c48053a08ef275d7081548322bd8b95cdab9",
+        "agency-core/normalise-phones": "38b21367420017d54d91185bb6db35d73d2c46690af4352ff6fa7329edd9e3fd",
+        "agency-core/pipeline-report": "ec39d7035d113e97c662c8eff42135f252b03d9aaca07db70e6c6826875c01da",
+        "agency-core/render-sms-templates": "7cd81609d0cb7bbb1ad41143cb17784450710408e93d4d22cc04bed10464d3f8",
+        "agency-core/tiered-commissions": "a2963664b2f65f17aa49d54bad88d9aab25f76de04de2669553b4ea12fb8a282"
+      }
+    },
+    "agency-memory": {
+      "contentHash": "e9e024490daea31cd7d0a2620f2a0508ce049599cbc8490a0f398f1ec4766c04",
+      "tasks": {
+        "agency-memory/assign-requests": "312c840ba0ae7404441a06d6ca5171949991c5ba06b0c829dc279618c3e5e238",
+        "agency-memory/booking-conflicts": "0cf691691480c640c114746eb3005896e6dc6e7de46a7beac5b21be8e5e0320e",
+        "agency-memory/cancellation-fees": "30e909bb0d5b532ad56a2afd5313a317fa502af58459890e5d6511e2fddb39ab",
+        "agency-memory/closure-notice": "7f2287da1aaba53c3fb74bc9b0221b3cecbf30768a358fbdc7a6596a4bfb4494",
+        "agency-memory/earliest-slots": "85c0c31b962f56027ffc0e827e9b84fba25496e653214c39643f5a1644e5c3d7",
+        "agency-memory/group-quote": "1660b3db227f06fed72be1e5c88b9c33f5f2bc7036385e63d8445823065b8447",
+        "agency-memory/inquiry-reply": "1c92536f8f57efedf3df9d84f2e2475c17157aad29767f60190f9eb258e553cc",
+        "agency-memory/lead-local-times": "98d7e150478528999d6f64be58a0113e411830654a6bdce16a47ae357a5fcfa1",
+        "agency-memory/owner-weekly-update": "09725f0da2f83b2cfa4acaa37c575be5960eb8f2691c6e5b2c431d611f3b536c",
+        "agency-memory/price-list-audit": "9953736db9ff00e3c8995f48e9072d957f3a1771249f091529e31f991676a417"
+      }
+    },
+    "agency-skills": {
+      "contentHash": "36069a783c7d2ef5c98792ea677d560112cc4d24c8b18c530e64fe2146035c7e",
+      "tasks": {
+        "agency-skills/appointment-reminders": "b11eaab45d24b822ada9f98944ed54ec8c972d4c534b2acf6dccd2f0ba8b4ff7",
+        "agency-skills/campaign-names": "c4f5a2066516e1fcd6d22b7d456b1a65288f1f8ab64135a7d4348dd3fd9d3edf",
+        "agency-skills/crm-tags": "132af71d10af3bcaa1c0d2d76206f93aa797892e910b73213bdebc0bfb5c2dfd",
+        "agency-skills/email-subject-lines": "7c161d34255af1ec687b82218a78b31772567d5b36f49ec5f8699af9963fab5b",
+        "agency-skills/hot-lead-texts": "4d5fa6eee562c16d7644248148b8e09432573c315153b5b4c8e6c2cb1b64d04f",
+        "agency-skills/inbox-escalations": "44248d114281ed16acad920820072cd4826e23314266a20c487c7fb622aa8b0c",
+        "agency-skills/lead-scoring": "fac86629258d8d8d9e01ea418bee1b59bf31fd484a91a247cc5668a045e1d4c1",
+        "agency-skills/reactivation-campaign-kit": "528dba0d85586a0971626fce7238772d9f41e022e8e3bbdca25324a144e6fd04",
+        "agency-skills/sms-no-show-followups": "84065f7ce5716c607384f7ac44ecdc841c0bbdc75a3bd190cc30f7b6ec9def0b",
+        "agency-skills/weekly-report": "01072778a01281910c77cdff1f1b6a4b2ce494cd404e80f2f62988316b4f0638"
+      }
+    }
+  },
+  "configs": {
+    "haiku-baseline": "2528063bb5f3f81db62d3b61d9c9ee4f1a9765e5004cef80d7179a52528949cf",
+    "haiku-memory": "a50ebf8eee1f6b34059c58a48c25c6ac4f31dcda30c4cc8902730a401ce3771c",
+    "haiku-playbook": "df3887d06a2d8c5ee825794e429f6a2f8189146dada02803fc53c1fc0ef654ed",
+    "sonnet-baseline": "352c21bc26e015ed31877800509e7c502765695a3a0ad56ca4d86e77241a2e4f"
+  },
+  "skills": {
+    "agency-playbook": "4bac4ad622aab02a029877bc74c8189a74913d170a279eeba8ca0dd5fb9728e2"
+  }
+}

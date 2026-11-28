@@ -1,9 +1,11 @@
 # Experiments: pre-registration
 
-**Status: draft, written before any paid run.** Nothing below has run on a real model yet.
-Before the pilot I confirm the proposed values marked _proposed_, freeze this file and commit
-the task content hashes. Results go under [Results](#results) afterwards, with nothing above
-that heading changed except the change log.
+**Status: frozen on 2026-11-28, before the pilot.** The content hashes of every suite, task,
+skill and paid config are committed in
+[analysis/frozen-inputs-2026-11-28.json](analysis/frozen-inputs-2026-11-28.json). One value
+is still _proposed_: V in the E3 rule, which is fixed before E3 starts, while no E3 result
+exists. Results go under [Results](#results), with nothing above that heading changed except
+the change log.
 
 ## What is being tested
 
@@ -67,13 +69,15 @@ always first.
 ## Design
 
 - **Trials:** 3 per task.
-- **Suites are frozen before the pilot.** The pilot (one trial per task on the Haiku configs)
-  may only fix broken checks and infrastructure failures. A task is reworked as too easy or
-  too hard only if it is at ceiling or floor across two pilot trials, and E3's suite is not
-  reworked for difficulty at all, so the pilot can't shape the headline. Every change is
-  logged below. Pilot runs are excluded from the analysis.
-- **The Sonnet smoke run** (five tasks) happens after this file is frozen, and only its errors
-  and cost are looked at.
+- **Suites are frozen before the pilot.** The pilot runs one trial per task of the three Haiku
+  comparisons: agency-core as A/A (two Haiku trials per task), agency-skills and agency-memory
+  with their candidates, 60 runs in all. It may only fix broken checks and infrastructure
+  failures. A task is reworked as too easy or too hard only if it is at ceiling or floor across
+  two pilot trials, and E3's suite is not reworked for difficulty at all, so the pilot can't
+  shape the headline. Every change is logged below. Pilot runs are excluded from the analysis.
+- **No separate Sonnet cost check.** It was planned as five Sonnet tasks before E3; the smoke
+  test measured a Sonnet run instead, and every experiment has a hard budget (see the change
+  log).
 - **E3 stays on agency-core.** The skills and memory suites would dilute it: both arms lack the
   skill and the memory by design. More E3 power comes only from new core tasks written and
   hashed before the pilot.
@@ -85,14 +89,15 @@ Sonnet run (120k input and 3k output tokens, no cache savings).
 
 | Step                                           | Runs                 | Estimate   |
 | ---------------------------------------------- | -------------------- | ---------- |
-| Pilot (Haiku, 1 trial)                         | about 50             | $0.68      |
-| Sonnet smoke run                               | 5                    | $1.35      |
+| Smoke test (done: $0.049 measured)             | 1 Haiku + 1 Sonnet   | $0.28      |
+| Pilot (Haiku, 1 trial)                         | 60                   | $0.81      |
 | E0, E1, E2 (10 tasks × 3 trials × 2 arms each) | 180                  | $2.43      |
 | E3, option A: agency-core, 10 tasks × 3 trials | 30 Haiku + 30 Sonnet | $8.51      |
-| **Total with option A**                        |                      | **$12.97** |
+| **Total with option A**                        |                      | **$12.03** |
 
-The cap for everything is $20. Each experiment also gets its own budget in the app, and the
-worker starts no run once the next one would pass it.
+These are planning figures, which assume no caching; the smoke test's runs cost about 18% of
+them. The cap for everything is $20. Each experiment also gets its own budget in the app, and
+the worker starts no run once the next one would pass it.
 
 ## Power
 
@@ -109,16 +114,15 @@ So with 10 tasks, E3 detects only a large difference. If Sonnet's real advantage
 points, a 10-task E3 will most likely say "no detectable difference", which means "no
 difference of 35 points or more", not "no difference", and the report says so.
 
-## Decisions to confirm before the pilot
+## Decisions
 
 1. **E3 size: option A, confirmed 2026-11-28.** Agency-core as it is, 10 tasks × 3 trials,
-   about $8.51, detects about 35 points. Option B: write 10 more agency-core tasks and run 20 tasks × 2
-   trials, about $11.34, detects about 23 points. B buys real power but needs the new tasks,
-   with fixtures, checks, solutions and self-tests, written and hashed first.
-2. **V, the value of a passed task,** in the E3 rule: $2 proposed.
-3. **The E3 candidate model:** Sonnet 5.5. It fits the budget at the planning prices; if the
-   pilot's measured cost says otherwise, a cheaper strong model is chosen by price before any
-   E3 run and recorded here.
+   about $8.51, detects about 35 points. Option B was to write 10 more agency-core tasks and run
+   20 tasks × 2 trials, about $11.34, detecting about 23 points; it buys real power but needs
+   the new tasks, with fixtures, checks, solutions and self-tests, written and hashed first.
+2. **V, the value of a passed task,** in the E3 rule: $2 _proposed_, fixed before E3 starts.
+3. **The E3 candidate model: Sonnet 5.5, confirmed.** The smoke test measured a Sonnet run at
+   $0.047, far inside the budget.
 
 ## Change log
 
@@ -133,6 +137,10 @@ difference of 35 points or more", not "no difference", and the report says so.
   stopped before any model call on a sandbox bug (the runs folder was root-only), fixed and
   covered in CI; then both runs completed, for $0.049 in all
   ([COSTS.md](COSTS.md#measured)).
+- **2026-11-28, frozen before the pilot.** The 5-task Sonnet cost check is dropped: the smoke
+  test measured a Sonnet run ($0.047), and the experiments' budgets bound the spend. The pilot
+  is 60 runs, not about 50: an experiment always has two arms, so agency-core runs as A/A. Each
+  pilot experiment has a $0.40 budget. V stays proposed until just before E3.
 
 ## Results
 
