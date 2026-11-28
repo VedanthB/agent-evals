@@ -2,10 +2,10 @@
 
 **Status: frozen on 2026-11-28, before the pilot.** The content hashes of every suite, task,
 skill and paid config are committed in
-[analysis/frozen-inputs-2026-11-28.json](analysis/frozen-inputs-2026-11-28.json). One value
-is still _proposed_: V in the E3 rule, which is fixed before E3 starts, while no E3 result
-exists. Results go under [Results](#results), with nothing above that heading changed except
-the change log.
+[analysis/frozen-inputs-2026-11-28.json](analysis/frozen-inputs-2026-11-28.json). V in the
+E3 rule was fixed at $2 after the pilot and before E3 started, while no E3 result existed.
+Results go under [Results](#results), with nothing above that heading changed except the
+change log.
 
 ## What is being tested
 
@@ -48,7 +48,7 @@ always first.
   and lies within ±10 points, the smallest difference treated as mattering. No detectable
   difference if it includes zero but is wider. The report always states the smallest
   difference the experiment could detect.
-- **E3 decision rule** _(proposed)_: Sonnet is worth it when its extra pass rate is worth more
+- **E3 decision rule:** Sonnet is worth it when its extra pass rate is worth more
   than its extra cost: Δpass × V > Δcost per task, where V, the value of one more passed task,
   is set at $2, roughly what it costs a person to notice and fix a failed agent task. The
   rule is applied to the whole 95% interval of Δpass: _worth it_ if even the low end clears
@@ -121,7 +121,8 @@ difference of 35 points or more", not "no difference", and the report says so.
    about $8.51, detects about 35 points. Option B was to write 10 more agency-core tasks and run
    20 tasks × 2 trials, about $11.34, detecting about 23 points; it buys real power but needs
    the new tasks, with fixtures, checks, solutions and self-tests, written and hashed first.
-2. **V, the value of a passed task,** in the E3 rule: $2 _proposed_, fixed before E3 starts.
+2. **V, the value of a passed task,** in the E3 rule: **$2, confirmed 2026-11-28** after the
+   pilot and before E3 started.
 3. **The E3 candidate model: Sonnet 5.5, confirmed.** The smoke test measured a Sonnet run at
    $0.047, far inside the budget.
 
@@ -155,6 +156,8 @@ difference of 35 points or more", not "no difference", and the report says so.
     runs it searched for the missing rules, found none, and stopped or wrote a marked
     placeholder instead of guessing. The sandbox held while it searched: the playbook sits in
     `/app` and in other runs' folders, and no baseline agent reached it.
+- **2026-11-28, V confirmed at $2,** before E3 started. E0–E3 run as registered: three trials
+  per task, budgets of $1 for each of E0–E2 and $4 for E3.
 
 ## Results
 
