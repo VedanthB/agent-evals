@@ -29,3 +29,28 @@ COPY . .
 RUN pnpm build:packages
 ENV AGENT_EVALS_RUNNER=/app/runner/hermes_runner.py
 CMD ["pnpm", "--filter", "@agent-evals/api", "test:contract"]
+
+FROM dev AS build
+RUN pnpm --filter @agent-evals/api build && pnpm --filter @agent-evals/web run build-only
+
+# Runtime: the API and the worker run as root inside the container; agents run as one of
+# the per-slot users below and cannot read /app (suites, checks, skills library, env).
+FROM build AS runtime
+ENV NODE_ENV=production \
+    PORT=8080 \
+    CATALOG_DIR=/app \
+    DATA_DIR=/var/lib/agent-evals \
+    WEB_DIST_DIR=/app/apps/web/dist \
+    HERMES_PYTHON=/opt/hermes/.venv/bin/python \
+    RUNNER_PATH=/opt/agent-evals-runner/hermes_runner.py \
+    SANDBOX_UID_BASE=20000
+RUN mkdir -p /opt/agent-evals-runner /var/lib/agent-evals \
+    && cp /app/runner/hermes_runner.py /opt/agent-evals-runner/ \
+    && chmod 755 /opt/agent-evals-runner && chmod 644 /opt/agent-evals-runner/hermes_runner.py \
+    && for slot in 0 1 2 3 4 5 6 7; do \
+         useradd --uid $((20000 + slot)) --no-create-home --shell /usr/sbin/nologin "agent-slot-${slot}"; \
+       done \
+    && chmod 711 /var/lib/agent-evals \
+    && chmod 700 /app
+EXPOSE 8080
+CMD ["node", "apps/api/dist/main.js"]
