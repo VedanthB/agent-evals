@@ -1,0 +1,62 @@
+# Single command: `docker compose up --build`, then open http://localhost:8080.
+#
+# Networks: the API and the worker each reach the database, but the worker (where agents
+# run) cannot reach the API (DESIGN.md §5.3). The worker keeps internet access because the
+# Hermes runner calls OpenRouter.
+name: agent-evals
+
+x-app: &app
+  build:
+    context: .
+    target: runtime
+  image: agent-evals:latest
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    DATABASE_URL: postgres://agent_evals:agent_evals@db:5432/agent_evals
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: agent_evals
+      POSTGRES_USER: agent_evals
+      # Not published outside the Compose networks; local use only.
+      POSTGRES_PASSWORD: agent_evals
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U agent_evals -d agent_evals']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [api-db, worker-db]
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    command: ['node', 'apps/api/dist/main.js']
+    ports:
+      - '127.0.0.1:8080:8080'
+    networks: [api-db]
+
+  worker:
+    <<: *app
+    command: ['node', 'apps/api/dist/worker.js']
+    volumes:
+      - run-data:/var/lib/agent-evals
+    networks: [worker-db]
+    stop_grace_period: 30s
+
+networks:
+  api-db: {}
+  worker-db: {}
+
+volumes:
+  db-data: {}
+  run-data: {}

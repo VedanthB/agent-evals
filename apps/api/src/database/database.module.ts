@@ -1,0 +1,45 @@
+import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
+import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import * as schema from './schema.js';
+
+export type Database = NodePgDatabase<typeof schema>;
+
+export const DATABASE = Symbol('DATABASE');
+const POOL = Symbol('PG_POOL');
+
+/**
+ * One pg pool per process, wrapped in Drizzle. The pool closes on application shutdown,
+ * after Nest has stopped the HTTP server or the worker loop.
+ */
+@Global()
+@Module({
+  providers: [
+    {
+      provide: POOL,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) =>
+        new pg.Pool({
+          connectionString: config.DATABASE_URL,
+          max: 10,
+          application_name: 'agent-evals',
+        }),
+    },
+    {
+      provide: DATABASE,
+      inject: [POOL],
+      useFactory: (pool: pg.Pool): Database => drizzle(pool, { schema }),
+    },
+  ],
+  exports: [DATABASE, POOL],
+})
+export class DatabaseModule implements OnApplicationShutdown {
+  constructor(@Inject(POOL) private readonly pool: pg.Pool) {}
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.pool.end();
+  }
+}
+
+export { POOL };
