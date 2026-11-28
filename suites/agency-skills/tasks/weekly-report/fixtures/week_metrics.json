@@ -1,0 +1,20 @@
+{
+  "client": {
+    "name": "Maple & Main Florist",
+    "clientCode": "MMF",
+    "shortName": "Maple & Main"
+  },
+  "weekStart": "2026-11-23",
+  "weekEnd": "2026-11-29",
+  "campaigns": [
+    { "name": "2026-11_MMF_sms_promo", "sent": 420, "delivered": 412, "replies": 37, "bookings": 9, "optOuts": 3 },
+    { "name": "2026-11_MMF_email_reactivation", "sent": 1250, "delivered": 1190, "replies": 21, "bookings": 4, "optOuts": 6 },
+    { "name": "2026-11_MMF_sms_reviews", "sent": 160, "delivered": 152, "replies": 19, "bookings": 0, "optOuts": 1 }
+  ],
+  "pipeline": { "new": 18, "contacted": 11, "booked": 7, "won": 5, "lost": 2 },
+  "notes": [
+    "Thanksgiving centerpiece preorders sold out by Wednesday.",
+    "Two corporate gifting inquiries are waiting on a quote.",
+    "A holiday wreath SMS promo is planned for the first week of December."
+  ]
+}

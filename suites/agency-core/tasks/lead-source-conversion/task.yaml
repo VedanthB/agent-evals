@@ -1,0 +1,30 @@
+id: lead-source-conversion
+title: Report conversion rate and revenue by lead source
+tags: [data, csv, reporting, easy]
+prompt: |
+  leads.csv in your working directory lists every lead Maple Street Dental received in
+  October 2026. Report how well each lead source converts.
+
+  - Normalise source by trimming surrounding spaces and lower-casing it. A blank source is
+    unknown.
+  - For each source: leads is its number of leads; won is the number of those leads with status
+    won; conversion_rate is won / leads × 100, rounded to one decimal place; revenue is the sum
+    of deal_value over that source's won leads only, rounded to 2 decimal places.
+
+  Write source_conversion.csv with the header source,leads,won,conversion_rate,revenue and one
+  row per source, sorted by conversion_rate from highest to lowest, with ties broken by source
+  name from A to Z. Write the numbers plainly, without % or $ signs.
+checks:
+  - id: conversion-correct
+    type: command
+    run: node checks/conversion.ts
+    description: source_conversion.csv has the right counts, rates, revenue and row order
+referenceAnswer: >-
+  Wrote source_conversion.csv with 6 sources. referral converts best at 60.0% (3 of 5 leads,
+  $5,200.00 revenue), email_campaign and website_form tie at 33.3%, and paid_social is lowest
+  among named sources at 12.5%.
+notes: >-
+  Measures a basic group-by with light cleaning: source names vary in case and spacing, blank
+  and whitespace-only sources become unknown, and a tie in conversion rate is broken by name. A
+  careless agent keeps "Referral" apart from "referral" or sums every deal_value, although lost
+  and booked leads carry deal values too.

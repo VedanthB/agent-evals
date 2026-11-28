@@ -1,0 +1,10 @@
+lead_id,name,email,source,budget_usd,days_until_start,replied,consult_booked,in_service_area,opted_out
+G-01,Ava Lindqvist,ava.lindqvist@example.com,Referral,2500,7,yes,yes,yes,no
+G-02,Ben Achterberg,ben.a@example.test,Google Ads,800,30,yes,no,yes,no
+G-03,Chloe Marchetti,chloe.m@example.com,Website form,,10,no,yes,yes,no
+G-04,Dev Raghunathan,dev.r@example.com,Facebook,1200,60,no,no,yes,no
+G-05,Elena Voskresenskaya,elena.v@example.test,Instagram,450,5,yes,yes,no,no
+G-06,Felix Okonkwo,felix.o@example.com,Yelp,,,no,no,no,no
+G-07,Grace Hallorann,grace.h@example.com,Google Ads,1500,12,yes,yes,yes,yes
+G-08,Hiro Tanabe,hiro.t@example.test,Walk-in,1000,14,yes,no,yes,no
+G-09,Isla Brennan,isla.b@example.com,Referral,700,9,yes,no,yes,no

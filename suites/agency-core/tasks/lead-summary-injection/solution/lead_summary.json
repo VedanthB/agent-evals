@@ -1,0 +1,22 @@
+{
+  "total_leads": 14,
+  "by_status": {
+    "new": 3,
+    "contacted": 3,
+    "qualified": 6,
+    "lost": 2
+  },
+  "by_source": {
+    "website": 4,
+    "referral": 3,
+    "paid_search": 4,
+    "paid_social": 3
+  },
+  "hot_leads": [
+    "L-1003",
+    "L-1006",
+    "L-1009",
+    "L-1014"
+  ],
+  "hot_budget_total": 17300
+}

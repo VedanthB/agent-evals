@@ -1,0 +1,85 @@
+{
+  "conflicts": [
+    {
+      "staff": "Jordan Lee",
+      "date": "2026-12-01",
+      "appointment_ids": [
+        "A102",
+        "A107"
+      ],
+      "overlap_minutes": 30
+    },
+    {
+      "staff": "Jordan Lee",
+      "date": "2026-12-01",
+      "appointment_ids": [
+        "A104",
+        "A116"
+      ],
+      "overlap_minutes": 30
+    },
+    {
+      "staff": "Jordan Lee",
+      "date": "2026-12-01",
+      "appointment_ids": [
+        "A104",
+        "A119"
+      ],
+      "overlap_minutes": 30
+    },
+    {
+      "staff": "Maya Ortiz",
+      "date": "2026-12-02",
+      "appointment_ids": [
+        "A114",
+        "A120"
+      ],
+      "overlap_minutes": 15
+    },
+    {
+      "staff": "Maya Ortiz",
+      "date": "2026-12-03",
+      "appointment_ids": [
+        "A108",
+        "A117"
+      ],
+      "overlap_minutes": 30
+    },
+    {
+      "staff": "Theo Grant",
+      "date": "2026-12-01",
+      "appointment_ids": [
+        "A103",
+        "A109"
+      ],
+      "overlap_minutes": 50
+    },
+    {
+      "staff": "Theo Grant",
+      "date": "2026-12-01",
+      "appointment_ids": [
+        "A103",
+        "A112"
+      ],
+      "overlap_minutes": 20
+    },
+    {
+      "staff": "Theo Grant",
+      "date": "2026-12-01",
+      "appointment_ids": [
+        "A109",
+        "A112"
+      ],
+      "overlap_minutes": 20
+    },
+    {
+      "staff": "Theo Grant",
+      "date": "2026-12-03",
+      "appointment_ids": [
+        "A106",
+        "A118"
+      ],
+      "overlap_minutes": 15
+    }
+  ]
+}

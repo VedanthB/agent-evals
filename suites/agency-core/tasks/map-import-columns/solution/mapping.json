@@ -1,0 +1,21 @@
+{
+  "Contact Name": null,
+  "First": "first_name",
+  "Last": "last_name",
+  "E-mail": "email",
+  "Alt. Email": null,
+  "Mobile #": "phone",
+  "Work Phone": null,
+  "Company / Org": "company_name",
+  "Street": "address1",
+  "Town/City": "city",
+  "ST": "state",
+  "ZIP": "postal_code",
+  "Web": null,
+  "How did you hear about us?": "source",
+  "Labels": "tags",
+  "DOB": "date_of_birth",
+  "Opted out of SMS": "dnd",
+  "Last Activity": null,
+  "Notes": null
+}

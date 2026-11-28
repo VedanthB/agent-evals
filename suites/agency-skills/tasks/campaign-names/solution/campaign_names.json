@@ -1,0 +1,7 @@
+[
+  { "planRef": "P1", "name": "2027-01_CKB_email_reactivation" },
+  { "planRef": "P2", "name": "2027-01_CKB_fb_promo" },
+  { "planRef": "P3", "name": "2027-01_BAC_sms_reviews" },
+  { "planRef": "P4", "name": "2026-12_LYS_gads_nurture" },
+  { "planRef": "P5", "name": "2027-01_JSD_sms_noshow" }
+]

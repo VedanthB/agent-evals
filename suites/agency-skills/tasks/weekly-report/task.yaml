@@ -1,0 +1,44 @@
+id: weekly-report
+title: Weekly client report for a florist
+tags: [skill-sensitive, reporting, writing]
+prompt: |
+  week_metrics.json in your working directory has Maple & Main Florist's numbers for its
+  latest week: campaign results, pipeline counts and the account manager's notes.
+
+  Write the client's weekly report from it and save it as weekly_report.md.
+
+  Follow the agency playbook.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: weekly_report.md exists and covers the week's three campaigns by name
+  - id: report-structure
+    type: command
+    run: node checks/structure.ts
+    weight: 2
+    description: >-
+      Title "# MMF weekly report – week of Mon 23 Nov", headings Summary, Campaigns, Pipeline,
+      Next steps in order, the six table columns, 2-4 summary and 1-3 next-step bullets
+  - id: report-numbers
+    type: command
+    run: node checks/numbers.ts
+    weight: 2
+    description: >-
+      Campaign rows carry the right counts and reply rate (replies / delivered, one decimal),
+      and the pipeline bullets list each stage's count in order
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote weekly_report.md for Maple & Main Florist, week of Mon 23 Nov.
+notes: >-
+  Hard, three rules: the report template (playbook section 7), the reply-rate definition
+  (replies / delivered with one decimal: 9.0%, 1.8%, 12.5%; replies / sent gives 8.8%,
+  1.7%, 11.9%) and the house date format for the title (section 1: the week starts Mon 23
+  Nov). A tidy report with its own headings and columns fails report-structure.

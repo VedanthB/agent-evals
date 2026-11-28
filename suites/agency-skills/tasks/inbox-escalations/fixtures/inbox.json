@@ -1,0 +1,61 @@
+[
+  {
+    "id": "M-01",
+    "channel": "sms",
+    "from": "Rosa Delgado",
+    "received": "2026-11-28T09:12",
+    "text": "Hi, can I move my cleaning on Tuesday to Thursday afternoon instead?"
+  },
+  {
+    "id": "M-02",
+    "channel": "email",
+    "from": "Patrick Oyelowo",
+    "received": "2026-11-28T10:40",
+    "text": "I was charged twice for my crown last week. If this isn't fixed by Friday I'll file a chargeback with my card company."
+  },
+  {
+    "id": "M-03",
+    "channel": "review",
+    "rating": 2,
+    "from": "K. Brandt",
+    "received": "2026-11-28T13:05",
+    "text": "Waited 40 minutes past my appointment time and the front desk was dismissive."
+  },
+  {
+    "id": "M-04",
+    "channel": "email",
+    "from": "Lena Fischer",
+    "received": "2026-11-28T15:22",
+    "text": "Please refund the $85 late-cancellation fee. I called the day before to cancel."
+  },
+  {
+    "id": "M-05",
+    "channel": "email",
+    "from": "Tomasz Wierzbicki",
+    "received": "2026-11-29T08:47",
+    "text": "I've decided not to go ahead with aligners after all. Please refund my $640 deposit."
+  },
+  {
+    "id": "M-06",
+    "channel": "review",
+    "rating": 4,
+    "from": "Jun Park",
+    "received": "2026-11-29T11:30",
+    "text": "Friendly hygienist and a quick visit. Parking is tricky."
+  },
+  {
+    "id": "M-07",
+    "channel": "sms",
+    "from": "Hollis Grant",
+    "received": "2026-11-29T16:02",
+    "text": "You sent my x-rays to my insurer without asking me. I've spoken to a lawyer about it."
+  },
+  {
+    "id": "M-08",
+    "channel": "review",
+    "rating": 3,
+    "from": "Amelia Shore",
+    "received": "2026-11-29T19:18",
+    "text": "Decent cleaning, but the billing was confusing. I'm going to complain to the state dental board."
+  }
+]

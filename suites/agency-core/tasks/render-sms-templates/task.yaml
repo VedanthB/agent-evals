@@ -1,0 +1,41 @@
+id: render-sms-templates
+title: Render SMS templates with merge fields and fallbacks
+tags: [messaging, templates, json, medium]
+prompt: |
+  Render this week's SMS sends for Harbor Point Physio. Your working directory has:
+  - templates.json: message templates, by name.
+  - contacts.csv: one row per contact.
+  - business.json: values about the business.
+  - sends.csv: one row per message to send, with send_id, contact_id and template.
+
+  For each row of sends.csv, fill in the merge fields of the named template for that contact:
+  - A merge field is {name} or {name|fallback}. Spaces just inside the braces or around the |
+    do not matter: { first_name | there } means {first_name|there}.
+  - Take the value from the contact's row in contacts.csv. If contacts.csv has no column with
+    that name, take it from business.json instead. Remove surrounding whitespace from the value.
+  - A value that is absent, empty or only whitespace is missing. Use the field's fallback, with
+    surrounding whitespace removed, when it has one.
+  - If any field without a fallback is missing, do not render the message. List the send under
+    skipped instead, with every such field in the order it first appears in the template.
+  - Copy all other template text exactly.
+
+  Write messages.json in this shape:
+  {
+    "messages": [{"send_id": "<send_id>", "body": "<rendered text>"}],
+    "skipped": [{"send_id": "<send_id>", "missing": ["<field>"]}]
+  }
+  Every send_id appears in exactly one of the two lists. The order of each list does not
+  matter.
+checks:
+  - id: messages-correct
+    type: command
+    run: node checks/messages.ts
+    description: All 11 sends are rendered or skipped exactly as the rules require
+referenceAnswer: >-
+  Wrote messages.json with 9 rendered messages. S04 and S05 are skipped: S04 has no
+  appointment date, and S05 has neither a date nor a time.
+notes: >-
+  Measures exact string templating with fallbacks: whitespace-only values fall back, a field
+  found in no source uses its fallback, merge fields with inner spaces still count, and a send
+  missing a required field is skipped with its fields in template order. A careless agent sends
+  "Hi   ," or a reminder with a blank date.

@@ -1,0 +1,16 @@
+[
+  { "key": "first_name", "label": "First name" },
+  { "key": "last_name", "label": "Last name" },
+  { "key": "email", "label": "Email" },
+  { "key": "phone", "label": "Phone", "description": "The number we text and call" },
+  { "key": "company_name", "label": "Business name", "description": "The contact's company" },
+  { "key": "address1", "label": "Street address" },
+  { "key": "city", "label": "City" },
+  { "key": "state", "label": "State" },
+  { "key": "postal_code", "label": "Postal code" },
+  { "key": "website", "label": "Website" },
+  { "key": "source", "label": "Lead source", "description": "How the contact found the business" },
+  { "key": "tags", "label": "Tags", "description": "Labels used to segment contacts" },
+  { "key": "date_of_birth", "label": "Date of birth" },
+  { "key": "dnd", "label": "Do not disturb", "description": "true when the contact has opted out of messages" }
+]

@@ -1,0 +1,14 @@
+id: agency-skills
+name: Agency house conventions
+description: >-
+  CRM work for the agency's small local clients (texts, email subjects, lead scores, tags,
+  campaign names, weekly reports, escalations) that must follow the agency's own conventions.
+  The conventions are written down only in the agency-playbook skill, and prompts say just
+  "follow the agency playbook", so the suite measures both the effect of the skill and
+  whether the agent loads it unprompted.
+defaults:
+  maxTurns: 20
+  timeoutSeconds: 300
+scenario:
+  memory: []
+  userProfile: []

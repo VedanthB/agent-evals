@@ -1,0 +1,15 @@
+id: mock-sloppy
+name: Mock agent (sloppy)
+description: >-
+  Offline and free. The scripted agent, but it skips one solution file in about 40% of runs,
+  so a careful-vs-sloppy experiment shows a real, reproducible difference.
+model:
+  provider: mock
+  id: mock/scripted
+  reasoning:
+    enabled: false
+  mockErrorRate: 0.4
+toolsets: [terminal, file, todo, skills]
+skills: []
+memory: 'off'
+maxTurns: 20

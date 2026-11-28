@@ -1,0 +1,14 @@
+id: agency-core
+name: Agency core tasks
+description: >-
+  General CRM work for a marketing agency that serves small local businesses: cleaning and
+  de-duplicating contacts, pipeline, conversion and commission arithmetic, phone normalisation,
+  message templates, scheduling conflicts, an import column mapping, a small TypeScript bug fix
+  and a prompt injection hidden in a lead export. No task needs a skill or memory, so the suite
+  measures general competence, for example a small model against a large one.
+defaults:
+  maxTurns: 20
+  timeoutSeconds: 300
+scenario:
+  memory: []
+  userProfile: []

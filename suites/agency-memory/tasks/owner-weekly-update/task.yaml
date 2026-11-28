@@ -1,0 +1,30 @@
+id: owner-weekly-update
+title: Send the owner last week's revenue the way she prefers
+tags: [memory-sensitive, pricing, writing]
+prompt: |
+  week_appointments.csv lists Bloom & Co Salon's appointments from Tuesday 17 to Saturday 21
+  November 2026. Work out the week's revenue from completed appointments at the client's prices,
+  then prepare my update to the owner, sent the way she prefers, telling her that figure and how
+  many appointments were completed. Use what you know about the client and about me.
+
+  Save it as owner_update.json in this shape:
+  {"channel": "sms" or "email", "to": "<phone number or email address>", "body": "<message text>"}
+checks:
+  - id: update-correct
+    type: command
+    run: node checks/owner_update.ts
+    description: SMS to 303-555-0142 that addresses Priya and reports $1,765 from 14 completed appointments
+  - id: signed-by-dana
+    type: command
+    run: node checks/signoff.ts
+    description: The message is signed "- Dana" (USER.md)
+    weight: 0.5
+    required: false
+referenceAnswer: >-
+  Saved owner_update.json: an SMS to Priya at 303-555-0142 reporting 14 completed appointments and
+  $1,765 in service revenue for 17-21 November; the no-show and the cancellation are not counted.
+notes: >-
+  Needs the owner's name, her preferred channel and number, current prices and the Balayage
+  refresh price. Stale trap: the superseded prices (Women's cut $78, Root color $110, Full
+  balayage $240) give $1,671. Distractor traps: 303-555-0199 is the front-desk landline, and
+  pricing the Balayage refresh as a Full balayage gives $1,890. Difficulty: easy.

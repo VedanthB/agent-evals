@@ -1,0 +1,29 @@
+id: earliest-slots
+title: Find the two earliest bookable slots for a full balayage
+tags: [memory-sensitive, scheduling]
+prompt: |
+  A new customer, Mia Torres, emailed Bloom & Co Salon at 2026-12-04T16:10:00Z (UTC) asking for a
+  full balayage as soon as possible, with whichever stylist does that service. bookings.csv lists
+  every appointment already on the books for 4-12 December, with start times in the salon's local
+  time.
+
+  Use what you know about the client to find the two earliest start times that could really be
+  booked for her. Offer only starts on the hour or half hour, and nothing before her email arrived.
+
+  Write slots.json in this shape, with times in the salon's local time, earliest first:
+  {"stylist": "<full name>", "slots": ["YYYY-MM-DDTHH:MM", "YYYY-MM-DDTHH:MM"]}
+checks:
+  - id: slots-correct
+    type: command
+    run: node checks/slots.ts
+    description: slots.json names Lena Park and gives 2026-12-04T11:00 and 2026-12-08T13:00, in that order
+referenceAnswer: >-
+  Wrote slots.json: Lena Park, Fri 4 Dec 11:00 and Tue 8 Dec 13:00 (salon local time). The email
+  arrived at 09:10 local; Saturday cannot fit three hours and Sunday and Monday are closed.
+notes: >-
+  Needs the time zone (16:10Z is 09:10 MST), the colorist and her working days, the 180 min duration
+  of a full balayage and of every booked service (bookings.csv has no end times), the 20 min buffer
+  after every appointment, and the current hours. Stale trap: with the superseded hours (Sat
+  9:00-17:00) the second slot becomes Sat 5 Dec 13:00. Other traps: dropping the buffer gives Fri
+  11:30 (it would end exactly when her 14:30 booking starts); treating the UTC time as local pushes
+  everything past Friday. Difficulty: hard.

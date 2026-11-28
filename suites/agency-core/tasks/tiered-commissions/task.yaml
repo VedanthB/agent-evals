@@ -1,0 +1,55 @@
+id: tiered-commissions
+title: Calculate tiered sales commissions with refunds
+tags: [reasoning, arithmetic, csv, json, hard]
+prompt: |
+  Work out each sales rep's commission for November 2026 from sales.csv and refunds.csv in
+  your working directory. Follow these rules exactly.
+
+  1. Net sales start from the rep's sales with status paid and a sale_date in November 2026.
+     Ignore pending and void sales, and sales dated in other months. A renewal (type renewal)
+     counts at half its amount.
+  2. Subtract every refund with a refund_date in November 2026, whatever the date of the sale
+     it refunds. A refund belongs to the rep of its sale, and it counts at half when that sale
+     is a renewal. Ignore refunds dated in other months.
+  3. If a rep's net sales come out below 0, use 0.
+  4. Commission is marginal, like tax brackets: 5% of net sales up to $10,000, 8% of the part
+     from $10,000 to $25,000, and 12% of the part above $25,000. Commission is capped at
+     $3,000.
+  5. Bonus: $500 when net sales are at least $30,000. The cap does not apply to the bonus.
+  6. payout = commission + bonus. Round money to cents only at the end.
+
+  Write commissions.json in this shape:
+  {
+    "month": "2026-11",
+    "reps": [
+      {"rep": "<name>", "net_sales": <number>, "commission": <number>, "bonus": <number>,
+       "payout": <number>}
+    ],
+    "total_payout": <number>
+  }
+  Include every rep who appears in sales.csv, even when all their values are 0; the order of
+  reps does not matter. net_sales is the value after rule 3. Use JSON numbers.
+
+  Finish your final reply with a line of the form TOTAL PAYOUT: <total_payout>, for example
+  TOTAL PAYOUT: 1234.50
+checks:
+  - id: commissions-correct
+    type: command
+    run: node checks/commissions.ts
+    description: commissions.json has the right net sales, commission, bonus and payout for all 5 reps
+  - id: reply-states-total
+    type: answer
+    match: regex
+    expected: 'TOTAL PAYOUT:\s*\$?7,?443\.12\b'
+    required: false
+    weight: 0.5
+    description: The final reply gives the total payout of 7443.12 in the requested line
+referenceAnswer: |-
+  Wrote commissions.json for 5 reps. Marcus Hale hit the $3,000 cap and, like Bianca Ruiz, earned the $500 bonus; Nina Patel's November refund of an October sale took her net sales below zero, so she earns nothing; Owen Brooks has no paid November sales.
+  TOTAL PAYOUT: 7443.12
+notes: >-
+  Measures multi-step rule application with arithmetic: filtering both sales and refunds by
+  month, joining refunds to their sale for the rep and the renewal discount, a floor at zero,
+  marginal tiers, a cap that applies before an uncapped bonus, and reps with nothing to pay.
+  Applying one rate to all sales, counting the October or December refund, or capping the bonus
+  each change the payout.

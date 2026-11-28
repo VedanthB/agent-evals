@@ -1,0 +1,39 @@
+id: email-subject-lines
+title: Subject lines for upcoming client emails
+tags: [skill-sensitive, email, writing]
+prompt: |
+  email_sends.json in your working directory lists four client emails scheduled for the
+  coming weeks, each with its client, send date and a short brief.
+
+  Write the subject line for each send and save them to subjects.json as a JSON array with
+  one object per send: {"sendId": "<sendId>", "subject": "<subject line>"}.
+
+  Follow the agency playbook.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: subjects.json is a JSON array with one subject per send, each about its own brief
+  - id: subject-format
+    type: command
+    run: node checks/subject.ts
+    weight: 2
+    description: >-
+      Every subject is "[<CLIENT CODE>] <Topic> – <Mon D>" with an en dash and the send date,
+      for example "[JSD] Holiday whitening offer – Dec 3"
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote subjects.json with a subject line for each of the four sends.
+notes: >-
+  Easy, one rule: playbook section 3 (email subject format with client code, en dash and
+  "Mon D" send date, no year, no trailing punctuation). A marketer's natural subject line
+  ("Brighten your smile: 20% off whitening!") carries neither the bracketed code nor the
+  date, so subject-format fails without the playbook. Partial credit separates a wrong dash
+  from a wrong structure.

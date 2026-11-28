@@ -1,0 +1,38 @@
+id: pipeline-report
+title: Summarise the sales pipeline with a weighted forecast
+tags: [data, json, arithmetic, medium]
+prompt: |
+  opportunities.json in your working directory lists the agency's deals with its clients, open
+  and closed. Write pipeline_report.json summarising it.
+
+  Stages and their default win probabilities:
+  new 10%, qualified 25%, proposal 50%, negotiation 75%, won 100%, lost 0%.
+
+  Rules:
+  - Stage values in the file vary in case and surrounding spaces; "Proposal " is proposal.
+  - amount is in US dollars. An amount of null counts toward its stage's count but adds 0 to
+    every sum.
+  - Some opportunities have probability_override, a percentage from 0 to 100. Use it instead of
+    the stage's default probability for that opportunity.
+  - The open stages are new, qualified, proposal and negotiation.
+
+  pipeline_report.json must be a JSON object with these keys:
+  - stages: an object with one entry for each of the six stages, including stages with no
+    opportunities, keyed by the lower-case stage name. Each entry is
+    {"count": <number of opportunities>, "amount": <sum of amount>}.
+  - open_amount: the sum of amount over opportunities in open stages.
+  - weighted_forecast: the sum of amount × win probability over opportunities in open stages.
+  Write the values as JSON numbers, with money rounded to 2 decimal places.
+checks:
+  - id: report-correct
+    type: command
+    run: node checks/pipeline.ts
+    description: Stage counts and amounts, open_amount and weighted_forecast are all correct
+referenceAnswer: >-
+  Wrote pipeline_report.json. 16 opportunities: open amount $41,000.00 and weighted forecast
+  $22,937.50; won $11,900.00; no opportunities are in qualified.
+notes: >-
+  Measures arithmetic over lightly messy JSON: stage names need normalising, null amounts still
+  count, overrides are percentages that replace the stage default, and an empty stage must still
+  be reported. A careless agent splits "Proposal" from "proposal ", drops the null deals, or lets
+  the won deals or the lost deal's override into the forecast.

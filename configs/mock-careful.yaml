@@ -1,0 +1,15 @@
+id: mock-careful
+name: Mock agent (careful)
+description: >-
+  Offline and free. A scripted agent that writes each task's reference solution through
+  Hermes's own tools. Use it to try the platform without an API key.
+model:
+  provider: mock
+  id: mock/scripted
+  reasoning:
+    enabled: false
+  mockErrorRate: 0.05
+toolsets: [terminal, file, todo, skills]
+skills: []
+memory: 'off'
+maxTurns: 20

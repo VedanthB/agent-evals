@@ -1,0 +1,15 @@
+{
+  "lines": [
+    { "person": "Hannah Lee (bride)", "service": "Full balayage", "price": 265 },
+    { "person": "Hannah Lee (bride)", "service": "Bridal updo", "price": 120 },
+    { "person": "Grace Lee", "service": "Balayage refresh", "price": 140 },
+    { "person": "Grace Lee", "service": "Blowout", "price": 55 },
+    { "person": "Ruth Lee", "service": "Women's cut", "price": 85 },
+    { "person": "Ruth Lee", "service": "Blowout", "price": 55 },
+    { "person": "Mae Okafor", "service": "Bridal updo", "price": 120 },
+    { "person": "Leo Hart", "service": "Men's cut", "price": 45 },
+    { "person": "Ivy Lee (age 8)", "service": "Kids cut", "price": 32 }
+  ],
+  "total": 917,
+  "deposit": 230
+}

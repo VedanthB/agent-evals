@@ -1,0 +1,7 @@
+contact_id,first_name,last_name,phone,service,appt_date,appt_time,discount
+C01,Maria,Lopez,(312) 555-0142,deep tissue massage,Dec 3, 10:30 AM ,
+C02,   ,Okafor,(773) 555-0108,sports physio assessment,Dec 4,2:00 PM,20%
+C03,Dana,Kim,(415) 555-0177,,Dec 5,9:15 AM,
+C04,Luis,Herrera,(617) 555-0119,dry needling,,11:00 AM,
+C05,,Singh,(617) 555-0126,,,,25%
+C06,Priya,Natarajan,(312) 555-0150,follow-up visit,Dec 8,4:45 PM,

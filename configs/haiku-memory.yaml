@@ -1,0 +1,14 @@
+id: haiku-memory
+name: Haiku + memory
+description: >-
+  The Haiku baseline with Hermes memory turned on, so the suite's client facts are loaded
+  into the system prompt (E2). Turning memory on also adds Hermes's memory tool.
+model:
+  provider: openrouter
+  id: anthropic/claude-haiku-5.5
+  reasoning:
+    enabled: false
+toolsets: [terminal, file, todo, skills]
+skills: []
+memory: 'on'
+maxTurns: 20

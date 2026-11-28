@@ -1,0 +1,55 @@
+{
+  "messages": [
+    {
+      "send_id": "S01",
+      "body": "Hi Maria, this is Harbor Point Physio confirming your deep tissue massage on Dec 3 at 10:30 AM. Reply C to confirm or call (312) 555-0100."
+    },
+    {
+      "send_id": "S02",
+      "body": "Hi there, this is Harbor Point Physio confirming your sports physio assessment on Dec 4 at 2:00 PM. Reply C to confirm or call (312) 555-0100."
+    },
+    {
+      "send_id": "S03",
+      "body": "Hi Dana, this is Harbor Point Physio confirming your appointment on Dec 5 at 9:15 AM. Reply C to confirm or call (312) 555-0100."
+    },
+    {
+      "send_id": "S06",
+      "body": "Maria, we miss you at Harbor Point Physio! Book by Dec 15 and get 15% off: https://book.example.com/harbor-point"
+    },
+    {
+      "send_id": "S07",
+      "body": "Hey there, we miss you at Harbor Point Physio! Book by Dec 15 and get 20% off: https://book.example.com/harbor-point"
+    },
+    {
+      "send_id": "S08",
+      "body": "Hey there, we miss you at Harbor Point Physio! Book by Dec 15 and get 25% off: https://book.example.com/harbor-point"
+    },
+    {
+      "send_id": "S09",
+      "body": "Thanks for visiting Harbor Point Physio, Priya! Mind leaving a quick review? https://example.com/r/harbor-point"
+    },
+    {
+      "send_id": "S10",
+      "body": "Thanks for visiting Harbor Point Physio, Dana! Mind leaving a quick review? https://example.com/r/harbor-point"
+    },
+    {
+      "send_id": "S11",
+      "body": "Thanks for visiting Harbor Point Physio, friend! Mind leaving a quick review? https://example.com/r/harbor-point"
+    }
+  ],
+  "skipped": [
+    {
+      "send_id": "S04",
+      "missing": [
+        "appt_date"
+      ]
+    },
+    {
+      "send_id": "S05",
+      "missing": [
+        "appt_date",
+        "appt_time"
+      ]
+    }
+  ]
+}

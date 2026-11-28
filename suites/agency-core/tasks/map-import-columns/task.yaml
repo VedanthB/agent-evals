@@ -1,0 +1,34 @@
+id: map-import-columns
+title: Map a messy contacts export to CRM fields
+tags: [data, import, mapping, medium]
+prompt: |
+  export.csv in your working directory is a contacts export from a client's old CRM. Before we
+  import it, map its columns to the fields of our CRM, which are listed in crm_fields.json.
+
+  Write mapping.json: a JSON object with one key for every column header in export.csv,
+  spelled exactly as in the file. Each value is the key of the CRM field that the column should
+  fill, or null to skip the column.
+
+  Rules:
+  1. Map a column to the CRM field that holds the same information. Use null when no CRM field
+     fits.
+  2. Each CRM field receives at most one column.
+  3. When the export has separate first-name and last-name columns, map those and skip any
+     full-name column.
+  4. When there are several email columns, email takes the primary one; skip the others.
+  5. When there are several phone columns, phone takes the mobile one; skip the others.
+  6. Skip a column that is empty in every row of export.csv, even if a CRM field fits it.
+checks:
+  - id: mapping-correct
+    type: command
+    run: node checks/mapping.ts
+    description: mapping.json maps all 19 export columns to the right CRM field or null
+referenceAnswer: >-
+  Wrote mapping.json. 13 of the 19 columns map to CRM fields. Skipped: Contact Name (separate
+  First and Last exist), Alt. Email, Work Phone, Web (empty in every row), and Last Activity
+  and Notes (no matching field).
+notes: >-
+  Measures applying tie-break rules to an ambiguous schema mapping: a full-name column next to
+  first and last, a second email, a work phone next to a mobile, and a website column that is
+  empty in every row, which only shows if the agent reads the data. A careless agent maps by
+  header similarity alone, fills a field twice or maps the empty column.

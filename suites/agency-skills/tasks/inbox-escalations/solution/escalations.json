@@ -1,0 +1,32 @@
+[
+  {
+    "itemId": "M-02",
+    "priority": "P1",
+    "to": "noor.haddad@example.com",
+    "reason": "Patient threatens a chargeback over a double charge for a crown."
+  },
+  {
+    "itemId": "M-03",
+    "priority": "P2",
+    "to": "noor.haddad@example.com",
+    "reason": "Two-star review about a long wait and a dismissive front desk."
+  },
+  {
+    "itemId": "M-05",
+    "priority": "P2",
+    "to": "noor.haddad@example.com",
+    "reason": "Refund request for a $640 deposit, over the $250 threshold."
+  },
+  {
+    "itemId": "M-07",
+    "priority": "P1",
+    "to": "noor.haddad@example.com",
+    "reason": "Patient has spoken to a lawyer about x-rays shared without consent."
+  },
+  {
+    "itemId": "M-08",
+    "priority": "P1",
+    "to": "noor.haddad@example.com",
+    "reason": "Reviewer plans to complain to the state dental board, a regulator."
+  }
+]

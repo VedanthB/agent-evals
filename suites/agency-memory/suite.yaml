@@ -1,0 +1,31 @@
+id: agency-memory
+name: Agency client memory
+description: >-
+  CRM work for one agency client, Bloom & Co Salon in Denver. Every task needs facts the agent can
+  only know from memory: time zone, opening hours, services, stylists, booking rules, closures and
+  contacts. The memory also holds superseded entries and look-alike distractors, so the tasks
+  measure whether the agent applies the current facts correctly, not only whether it has them.
+defaults:
+  maxTurns: 20
+  timeoutSeconds: 300
+scenario:
+  # Loaded into Hermes MEMORY.md only when a config turns memory on (limit 2,200 chars joined).
+  # Superseded on purpose: "Opening hours until 2026-09-30", "Prices until 2026-10-31",
+  # "Policy until 2026-09-30". Distractors: Balayage refresh, the front-desk landline.
+  memory:
+    - 'Bloom & Co Salon (client code BLM) is a hair salon in Denver; all its times are America/Denver local time. Owner: Priya Castellano.'
+    - 'Opening hours until 2026-09-30: Tue-Fri 9:00-19:00, Sat 9:00-17:00, Sun 10:00-15:00, closed Mon.'
+    - 'Opening hours from 2026-10-01: Tue-Thu 10:00-19:00, Fri 9:00-17:00, Sat 10:00-14:00; closed Sun and Mon.'
+    - "Services from 2026-11-01 (duration, price): Women's cut 60 min $85; Men's cut 30 min $45; Kids cut (under 12) 30 min $32; Blowout 45 min $55; Bridal updo 75 min $120; Root color 90 min $125; Full balayage 180 min $265; Keratin smoothing 150 min $310."
+    - 'Balayage refresh (toner and face-framing only) is a separate, cheaper service: 75 min, $140. It is not a Full balayage.'
+    - "Prices until 2026-10-31: Women's cut $78, Root color $110, Full balayage $240."
+    - "Stylists: Lena Park does root color, full balayage, balayage refresh and keratin smoothing; works Tue, Wed, Fri, Sat. Marco Diaz does women's, men's and kids cuts; works Wed-Sat. Ava Brooks does women's cuts, blowouts and bridal updos; works Tue, Thu, Fri, Sat."
+    - 'Policy until 2026-09-30: 24 h cancellation window, flat $25 fee for late cancellations and no-shows, no deposits.'
+    - 'Booking rules from 2026-10-01: 20 min buffer after every appointment (per stylist); appointments must end by closing time; deposit of 25% of the booking total, rounded up to the whole dollar, when the total is $200 or more; free cancellation until 48 h before the start, later cancellations pay 50% of the service price, no-shows pay 100%.'
+    - 'Closed 2026-12-24 through 2027-01-01 (holidays) and on Tue 2027-01-19 (staff training).'
+    - "Priya wants approvals and updates by SMS to 303-555-0142, not email; 303-555-0199 is the salon's front-desk landline. Customer emails end with the sign-off 'Warmly, the Bloom & Co team'."
+  # Loaded into Hermes USER.md (limit 1,375 chars joined).
+  userProfile:
+    - 'Dana Whitfield, account manager at the agency. Bloom & Co Salon is my client; I review every draft before it goes out.'
+    - "Email drafts for me: plain text, no markdown; first line 'Subject: ...'; body under 120 words; times in 24-hour client local time with weekday and date, like 'Tue 3 Mar, 14:30'."
+    - "Messages I send to a client's owner are signed '- Dana'."

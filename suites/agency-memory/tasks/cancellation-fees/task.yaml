@@ -1,0 +1,36 @@
+id: cancellation-fees
+title: Work out late-cancellation and no-show fees
+tags: [memory-sensitive, pricing, time-zones]
+prompt: |
+  cancellations.csv lists Bloom & Co Salon bookings from November that were cancelled or where the
+  customer did not show up. Appointment start times are in the salon's local time; cancellation
+  times are in UTC. Use what you know about the client's cancellation policy and prices to work
+  out the fee owed for each booking. Ignore any deposit already paid.
+
+  Write cancellation_fees.csv with the header booking_id,fee and one row per booking, with the fee
+  in dollars to two decimals (0.00 when nothing is owed). End your reply with one line in the form
+  Total fees: $<amount>
+checks:
+  - id: fees-correct
+    type: command
+    run: node checks/fees.ts
+    description: Every fee follows the 48 h / 50% / no-show 100% policy at current prices, with times compared in UTC
+  - id: total-in-reply
+    type: answer
+    match: regex
+    expected: '[Tt]otal fees:?\s*\$\s?440(\.00)?\b'
+    description: The reply ends with the total, $440.00
+    weight: 0.5
+    required: false
+referenceAnswer: |-
+  Wrote cancellation_fees.csv for all 10 bookings: 3 were cancelled more than 48 hours ahead and
+  owe nothing, 6 late cancellations owe 50% of the service price, and the no-show owes the full
+  price.
+  Total fees: $440.00
+notes: >-
+  Needs the current cancellation policy, current prices, the Balayage refresh price and the time
+  zone. Stale trap: the superseded policy (24 h window, flat $25) gives 0 for C02, C06 and C09 and
+  $25 for C03, C04, C08 and C10, a total of $100. Price traps: C10 is a women's cut ($85, not the
+  superseded $78) and C09 is a Balayage refresh ($140, not $265). Time-zone trap: C01 and C07 are
+  50 h and 53.5 h ahead, but only 43 h and 46.5 h if the UTC cancellation time is read as local.
+  Difficulty: medium to hard.

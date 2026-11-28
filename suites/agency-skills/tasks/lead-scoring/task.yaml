@@ -1,0 +1,42 @@
+id: lead-scoring
+title: Score this week's inbound leads
+tags: [skill-sensitive, scoring, crm]
+prompt: |
+  leads.csv in your working directory holds this week's inbound leads for Greenfold
+  Landscaping; field_notes.md explains the columns.
+
+  Score every lead and give it a tier, using the agency playbook. Save the result to
+  scored_leads.json as a JSON array with one object per lead:
+  {"leadId": "<lead_id>", "score": <number>, "tier": "<tier>"}.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: scored_leads.json has exactly one entry per lead, each with a numeric score and a tier
+  - id: scores-correct
+    type: command
+    run: node checks/scores.ts
+    weight: 2
+    description: Every score equals the playbook rubric total; partial credit per lead
+  - id: tiers-correct
+    type: command
+    run: node checks/tiers.ts
+    description: Every tier follows the playbook cut-offs (Hot 70+, Warm 40-69, Cold below 40)
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: >-
+  Scored all nine leads into scored_leads.json: G-01 and G-09 are Hot; G-02, G-03 and G-08
+  are Warm; the rest are Cold.
+notes: >-
+  Hard: rubric arithmetic from playbook section 4. Edge cases: blank budget and timeline
+  score nothing (G-03, G-06), the out-of-area penalty (G-05, G-06), the floor at 0 (G-06),
+  the opted-out override (G-07, which would otherwise be Hot), inclusive bounds at 14 days
+  and $1,000 (G-08) and a total of exactly 70 (G-09). Any home-made rubric gets the scores
+  wrong, and usually some tiers too.

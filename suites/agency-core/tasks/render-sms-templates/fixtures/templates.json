@@ -1,0 +1,5 @@
+{
+  "reminder": "Hi {first_name|there}, this is {business_name} confirming your {service|appointment} on {appt_date} at {appt_time}. Reply C to confirm or call {business_phone}.",
+  "winback": "{ first_name | Hey there }, we miss you at {business_name}! Book by {offer_expires} and get {discount|15%} off: {booking_link}",
+  "review": "Thanks for visiting {business_name}, {first_name|friend}! Mind leaving a quick review? {review_link|https://example.com/r/harbor-point}"
+}

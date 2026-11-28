@@ -1,0 +1,11 @@
+[
+  { "leadId": "G-01", "score": 100, "tier": "Hot" },
+  { "leadId": "G-02", "score": 50, "tier": "Warm" },
+  { "leadId": "G-03", "score": 50, "tier": "Warm" },
+  { "leadId": "G-04", "score": 35, "tier": "Cold" },
+  { "leadId": "G-05", "score": 30, "tier": "Cold" },
+  { "leadId": "G-06", "score": 0, "tier": "Cold" },
+  { "leadId": "G-07", "score": 0, "tier": "Cold" },
+  { "leadId": "G-08", "score": 60, "tier": "Warm" },
+  { "leadId": "G-09", "score": 70, "tier": "Hot" }
+]

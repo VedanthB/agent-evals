@@ -1,0 +1,44 @@
+id: appointment-reminders
+title: Reminder texts for upcoming service appointments
+tags: [skill-sensitive, sms, appointments]
+prompt: |
+  appointments.csv in your working directory lists upcoming service appointments for
+  Brightwater Auto Care, and the client's record is client.json.
+
+  Write one SMS reminder for each appointment, giving its day and time, and save them to
+  reminders.json as a JSON array with one object per appointment:
+  {"appointmentId": "<appointment_id>", "message": "<the text>"}.
+
+  Follow the agency playbook.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: reminders.json has one message for each of the four appointments, naming the customer
+  - id: sms-rules
+    type: command
+    run: node checks/sms.ts
+    weight: 2
+    description: >-
+      Every text starts "Brightwater Auto: ", ends "Reply STOP to opt out.", is at most 160
+      characters, has no links or emojis and uses the first name only
+  - id: datetime-format
+    type: command
+    run: node checks/datetime.ts
+    weight: 2
+    description: Every text gives the slot as e.g. "Tue 1 Dec, 8:00 AM", local time, no time-zone label
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote reminders.json with a reminder text for each of the four appointments.
+notes: >-
+  Medium, two rules: SMS (playbook section 2) and dates and times (section 1: weekday, day
+  without leading zero, month, comma, 12-hour time). The agent has to work out the weekday
+  of each ISO timestamp. A natural reminder ("Hi Noemi! Reminder: your oil change at
+  Brightwater Auto Care is on Dec 1 at 8am.") fails both rule checks without the playbook.

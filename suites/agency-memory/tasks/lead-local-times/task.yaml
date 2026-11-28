@@ -1,0 +1,29 @@
+id: lead-local-times
+title: Convert lead timestamps to client local time and flag after-hours leads
+tags: [memory-sensitive, time-zones, data]
+prompt: |
+  leads.csv holds web leads for Bloom & Co Salon with the time each one arrived, in UTC. The owner
+  wants to know how many come in while the salon is closed. Use what you know about the client to
+  convert every timestamp to the salon's local time and flag the leads that arrived outside its
+  opening hours (a day the salon is closed counts as outside).
+
+  Write leads_local.csv with the header lead_id,received_local,after_hours and one row per lead:
+  received_local as YYYY-MM-DD HH:MM in the salon's local time, after_hours as yes or no.
+checks:
+  - id: local-times
+    type: command
+    run: node checks/local_times.ts
+    description: Every received_local is the UTC time converted to America/Denver, including the DST change on 1 November
+  - id: after-hours-flags
+    type: command
+    run: node checks/after_hours.ts
+    description: Every after_hours flag matches the opening hours in force from 2026-10-01
+referenceAnswer: >-
+  Wrote leads_local.csv with 13 leads converted to America/Denver time. 7 arrived outside opening
+  hours: L01, L03, L04, L07, L09, L10 and L11.
+notes: >-
+  Needs the time zone and the current weekly hours. Stale trap: the superseded hours (Tue-Fri
+  9:00-19:00, Sat 9:00-17:00, Sun 10:00-15:00) flip six flags (L01, L03, L04, L07, L09, L10).
+  Computation traps: leads before 2026-11-01 08:00Z are UTC-6 and later ones UTC-7, so a fixed
+  offset breaks L01-L03 (L02 becomes after-hours); L05 and L11 change date when converted; L13
+  checks that Friday opens at 9:00, not 10:00 like Tue-Thu. Difficulty: medium.

@@ -1,0 +1,30 @@
+{
+  "stages": {
+    "new": {
+      "count": 3,
+      "amount": 3700
+    },
+    "qualified": {
+      "count": 0,
+      "amount": 0
+    },
+    "proposal": {
+      "count": 5,
+      "amount": 16800
+    },
+    "negotiation": {
+      "count": 3,
+      "amount": 20500
+    },
+    "won": {
+      "count": 3,
+      "amount": 11900
+    },
+    "lost": {
+      "count": 2,
+      "amount": 6000
+    }
+  },
+  "open_amount": 41000,
+  "weighted_forecast": 22937.5
+}

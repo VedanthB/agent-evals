@@ -1,0 +1,37 @@
+id: normalise-phones
+title: Normalise phone numbers to E.164
+tags: [data, csv, phone, medium]
+prompt: |
+  phones.csv in your working directory has one phone number per contact, typed by hand into a
+  client's booking form. Convert each one to E.164: a + followed by the country code and the
+  national number, digits only, for example +13125550142.
+
+  Apply these rules in order:
+  1. An extension starts with x, ext or ext. (in any case) and runs to the end of the value.
+     Remove it from the number and put its digits in the extension column.
+  2. Apart from a leading +, ignore spaces, dots, dashes and parentheses. Any other character
+     makes the number invalid.
+  3. A number that starts with + or 00 is already international: keep the digits after the +
+     or 00 exactly as they are, whatever the country column says.
+  4. Otherwise go by the country column, trimmed and in any case; a blank country means US.
+     - US and CA: country code 1. The number must have 10 digits, or 11 digits starting with 1
+       (that 1 is the country code).
+     - GB: country code 44. The number must have 11 digits starting with 0; drop the 0.
+     - AU: country code 61. The number must have 10 digits starting with 0; drop the 0.
+  5. A number that breaks these rules is invalid: leave e164 and extension empty.
+
+  Write phones_e164.csv with the header contact_id,e164,extension,status and one row per input
+  row. status is ok for a converted number and invalid otherwise. Rows may be in any order.
+checks:
+  - id: phones-correct
+    type: command
+    run: node checks/phones.ts
+    description: phones_e164.csv has the right e164, extension and status for all 24 contacts
+referenceAnswer: >-
+  Wrote phones_e164.csv: 18 numbers converted to E.164 (3 of them with extensions) and 6
+  marked invalid.
+notes: >-
+  Measures applying an explicit rule list row by row: extensions are split off before digits are
+  counted, + and 00 numbers keep their own country code even when the country column disagrees,
+  and national formats are validated per country. A careless agent keeps extension digits,
+  prefixes +1 to everything, or repairs numbers the rules call invalid.

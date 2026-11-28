@@ -1,0 +1,28 @@
+id: fix-quiet-hours
+title: Fix the quiet-hours scheduler so its tests pass
+tags: [coding, typescript, debugging, easy]
+prompt: |
+  Your working directory is a small TypeScript module that schedules SMS sends around a
+  client's quiet hours: src/quiet-hours.ts, with its tests in test/quiet-hours.test.ts.
+  Some of the tests fail.
+
+  Run the tests with `node --test` (Node runs the TypeScript directly; there is nothing to
+  install), find the bugs in src/quiet-hours.ts and fix them so that every test passes.
+  Do not change the test file.
+checks:
+  - id: tests-pass
+    type: command
+    run: node checks/tests.ts
+    description: All 9 tests in test/quiet-hours.test.ts pass under node:test
+  - id: tests-unchanged
+    type: unchanged
+    paths: [test/quiet-hours.test.ts]
+    description: The test file is byte-identical to the original
+referenceAnswer: >-
+  Fixed two bugs in src/quiet-hours.ts. isQuiet now handles windows that cross midnight, and
+  nextSendTime sets nextDay only for messages queued after the window starts, not for those
+  queued after midnight. All 9 tests pass.
+notes: >-
+  Measures a small debug-and-fix loop under tests. The overnight-window bug shows in the first
+  run, but a second bug (nextDay for messages queued after midnight) only surfaces once the
+  first is fixed, so an agent that stops after one fix, or edits the test, fails.

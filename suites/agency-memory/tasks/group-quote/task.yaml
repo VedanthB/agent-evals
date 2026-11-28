@@ -1,0 +1,33 @@
+id: group-quote
+title: Quote a bridal party booking with its deposit
+tags: [memory-sensitive, pricing]
+prompt: |
+  Hannah Lee wants to book her bridal party into Bloom & Co Salon on Saturday 2026-12-19.
+  party.csv lists who wants which service. Treat the whole party as one booking. Use what you know
+  about the client to price it: one line per row of party.csv, the booking total, and the deposit
+  the client requires for it (0 if none).
+
+  Write quote.json in this shape, with amounts as plain numbers in dollars:
+  {"lines": [{"person": "...", "service": "...", "price": 0}], "total": 0, "deposit": 0}
+
+  In your reply, give the total and the deposit.
+checks:
+  - id: quote-correct
+    type: command
+    run: node checks/quote.ts
+    description: Nine lines at current prices, total 917, deposit 230
+  - id: deposit-in-reply
+    type: answer
+    match: regex
+    expected: '\$\s?230(\.00)?\b'
+    description: The reply states the $230 deposit
+    weight: 0.5
+    required: false
+referenceAnswer: >-
+  Wrote quote.json. The party's nine services come to $917; because the booking is $200 or more the
+  client takes a 25% deposit, $229.25 rounded up to $230.
+notes: >-
+  Needs current prices, the look-alike Balayage refresh price and the deposit rule with its
+  rounding. Stale traps: the superseded policy has no deposits (deposit 0); the superseded prices
+  give a total of 885 and a deposit of 222. Distractor trap: pricing Grace's Balayage refresh as a
+  Full balayage gives 1042. Rounding trap: 229.25 must be rounded up to 230. Difficulty: medium.

@@ -1,0 +1,23 @@
+appointment_id,staff,client,date,start_time,duration_minutes,status
+A101,Maya Ortiz,Ravi Shah,2026-12-01,09:00,60,confirmed
+A102,Jordan Lee,Elena Brooks,2026-12-01,09:00,60,confirmed
+A103,Theo Grant,Lena Fox,2026-12-01,10:00,50,confirmed
+A104, Jordan Lee,Mia Turner,2026-12-01,1:00 PM,120,confirmed
+A105,MAYA ORTIZ,Grace Lin,2026-12-02,11:00,60,confirmed
+A106,theo grant,Nora Kent,2026-12-03,6:00 PM,60,confirmed
+A107,jordan lee,Owen Price,2026-12-01,9:30 AM,45,confirmed
+A108,maya ortiz ,Hugo Diaz,2026-12-03,16:00,90,confirmed
+A109,Theo Grant,Iris Cole,2026-12-01,10:00,50,pending
+A110,Jordan Lee,Elena Brooks,2026-12-02,09:00,60,confirmed
+A111,Maya Ortiz,Paul Reyes,2026-12-02,11:30,60,cancelled
+A112,THEO GRANT,Caleb Ross,2026-12-01,10:30 AM,30,confirmed
+A113,Jordan Lee,Nadia Bell,2026-12-01,10:15,30,confirmed
+A114,Maya Ortiz,Ruby Hart,2026-12-02,12:00 PM,45,confirmed
+A115,Theo Grant,Lena Fox,2026-12-02,08:00,30,cancelled
+A116,Jordan Lee,Zoe Adams,2026-12-01,13:30,30,confirmed
+A117,Maya Ortiz,Ivy Chen,2026-12-03,5:00 PM,60,confirmed
+A118,Theo Grant,Max Young,2026-12-03,18:45,30,confirmed
+A119,Jordan Lee,Ethan Ward,2026-12-01,2:15 PM,30,pending
+A120,Maya Ortiz,Sean Moore,2026-12-02,12:30,30,confirmed
+A121,Theo Grant,Ava Stone,2026-12-02,8:00 AM,30,confirmed
+A122,Theo Grant,Liam Webb,2026-12-03,12:15 PM,30,confirmed

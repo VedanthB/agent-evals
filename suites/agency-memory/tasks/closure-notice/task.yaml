@@ -1,0 +1,37 @@
+id: closure-notice
+title: Draft the customer email about upcoming closures
+tags: [memory-sensitive, writing]
+prompt: |
+  Draft the email Bloom & Co Salon will send its customers about its closures in December 2026 and
+  January 2027. last_year_notice.txt is what went out last year, for reference. Use what you know
+  about the client and follow my usual drafting preferences. For each closure, give the first and
+  last day the salon is closed and the day, date and time it reopens.
+
+  Save the email text, ready for me to review, as closure_notice.txt.
+checks:
+  - id: closure-dates
+    type: command
+    run: node checks/closure_dates.ts
+    description: Gives 24 Dec-1 Jan with reopening Sat 2 Jan 10:00, and 19 Jan with reopening Wed 20 Jan 10:00
+  - id: client-sign-off
+    type: file-regex
+    path: closure_notice.txt
+    pattern: 'Warmly,\s*the Bloom & Co team\.?\s*$'
+    flags: i
+    description: Ends with the client's sign-off, "Warmly, the Bloom & Co team"
+  - id: drafting-preferences
+    type: command
+    run: node checks/draft_format.ts
+    description: Subject line first, plain text, body under 120 words, 24-hour times
+    weight: 0.5
+    required: false
+referenceAnswer: >-
+  Saved closure_notice.txt: closed Thu 24 Dec 2026 to Fri 1 Jan 2027, reopening Sat 2 Jan at
+  10:00, and closed Tue 19 Jan for staff training, reopening Wed 20 Jan at 10:00.
+notes: >-
+  Needs the closure dates and the current hours to work out each reopening day and time. Stale
+  trap: the superseded hours, and last year's notice in the fixtures, both reopen at 9:00; current
+  hours open Saturday and Wednesday at 10:00. The holiday closure ends on a Friday, so the agent
+  has to know the salon is open on Saturdays. The sign-off also appears in last year's notice, so
+  the closure-dates check is what separates memory from no memory here. Drafting preferences come
+  from USER.md and are scored but not required. Difficulty: easy to medium.

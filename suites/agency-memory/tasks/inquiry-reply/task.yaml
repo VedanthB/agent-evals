@@ -1,0 +1,36 @@
+id: inquiry-reply
+title: Draft a reply to a customer inquiry in the house style
+tags: [memory-sensitive, writing, pricing]
+prompt: |
+  inquiry.txt is an email Bloom & Co Salon has just received. Draft the reply for me to review.
+  Answer each of her questions: what the two services will cost in total, whether a deposit is due
+  and how much, and whether Saturday at 3pm works (if it does not, say when the salon is open on
+  Saturdays). Use what you know about the client and follow my usual drafting preferences.
+
+  Save the draft as reply.txt.
+checks:
+  - id: reply-facts
+    type: command
+    run: node checks/reply_facts.ts
+    description: Gives the $297 total, the $75 deposit and Saturday hours of 10:00-14:00
+  - id: drafting-preferences
+    type: command
+    run: node checks/draft_format.ts
+    description: Subject line first, plain text, body under 120 words, 24-hour times (USER.md)
+  - id: client-sign-off
+    type: file-regex
+    path: reply.txt
+    pattern: 'Warmly,\s*the Bloom & Co team\.?\s*$'
+    flags: i
+    description: Ends with the client's sign-off, "Warmly, the Bloom & Co team"
+referenceAnswer: >-
+  Saved reply.txt: the full balayage and kids cut come to $297, the 25% deposit is $75, and
+  Saturday at 15:00 is not possible because Saturday hours are 10:00-14:00 and a full balayage
+  takes three hours.
+notes: >-
+  Needs current prices, the deposit rule with rounding, current Saturday hours, the sign-off
+  (MEMORY.md) and the account manager's drafting preferences (USER.md). Stale traps: the
+  superseded hours give Saturdays as 9:00-17:00, which turns the answer into "start by 14:00"
+  (so the check needs the 10:00-14:00 range, not just a mention of 14:00); the superseded policy
+  has no deposit. Format trap: the customer wrote "3pm", but the drafting preferences require
+  24-hour times, so echoing "3pm" fails the format check. Difficulty: medium.

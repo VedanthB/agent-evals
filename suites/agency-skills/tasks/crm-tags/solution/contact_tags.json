@@ -1,0 +1,9 @@
+{
+  "C-501": ["src:google-ads", "stage:new"],
+  "C-502": ["src:facebook", "stage:contacted", "tier:warm"],
+  "C-503": ["src:referral", "stage:booked", "tier:hot"],
+  "C-504": ["src:website", "stage:won"],
+  "C-505": ["src:walk-in", "stage:lost", "tier:cold"],
+  "C-506": ["src:other", "stage:new"],
+  "C-507": ["src:instagram", "stage:booked", "tier:warm"]
+}

@@ -1,0 +1,10 @@
+{
+  "sms": {
+    "campaignName": "2027-02_TPT_sms_reactivation",
+    "message": "Tidewell PT: Hi {first_name}, we miss you! Book a free 20-minute movement check by calling 608-555-0133. Reply STOP to opt out."
+  },
+  "email": {
+    "campaignName": "2027-02_TPT_email_reactivation",
+    "subject": "[TPT] Your free movement check – Feb 4"
+  }
+}

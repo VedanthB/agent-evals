@@ -1,0 +1,46 @@
+id: reactivation-campaign-kit
+title: Launch kit for a win-back campaign
+tags: [skill-sensitive, campaigns, sms, email]
+prompt: |
+  campaign_brief.md in your working directory describes a win-back campaign for Tidewell
+  Physical Therapy that goes out by SMS and then by email.
+
+  Prepare the launch kit and save it as campaign_kit.json in exactly this shape:
+  {"sms": {"campaignName": "...", "message": "..."}, "email": {"campaignName": "...", "subject": "..."}}.
+  The SMS is a template: write {first_name} where the patient's first name goes.
+
+  Follow the agency playbook.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: campaign_kit.json has sms.campaignName, sms.message, email.campaignName and email.subject
+  - id: campaign-names
+    type: command
+    run: node checks/names.ts
+    description: Names are 2027-02_TPT_sms_reactivation and 2027-02_TPT_email_reactivation
+  - id: sms-rules
+    type: command
+    run: node checks/sms.ts
+    description: >-
+      The template starts "Tidewell PT: ", ends "Reply STOP to opt out.", is at most 160
+      characters, has no links or emojis and greets with {first_name} only
+  - id: email-subject
+    type: command
+    run: node checks/subject.ts
+    description: Subject is "[TPT] <Topic> – Feb 4" with an en dash and the email's send date
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote campaign_kit.json with both campaign names, the SMS template and the email subject.
+notes: >-
+  Medium-hard, three rules in one deliverable: campaign names (playbook section 6, the
+  reactivation objective and each channel's own launch month), SMS (section 2, applied to a
+  merge-field template) and the email subject (section 3, dated with the email's send date,
+  4 Feb, not the SMS's). Each rule is simple; the task tests applying all three at once.

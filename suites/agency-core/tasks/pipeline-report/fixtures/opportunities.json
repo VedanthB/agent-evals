@@ -1,0 +1,151 @@
+[
+  {
+    "id": "OPP-101",
+    "client": "Harbor Point Physio",
+    "name": "Spring reactivation campaign",
+    "stage": "Proposal",
+    "amount": 4800,
+    "owner": "Avery Chen",
+    "close_date": "2026-12-12"
+  },
+  {
+    "id": "OPP-102",
+    "client": "Harbor Point Physio",
+    "name": "Review requests automation",
+    "stage": "won",
+    "amount": 2500,
+    "owner": "Avery Chen",
+    "close_date": "2026-11-04"
+  },
+  {
+    "id": "OPP-103",
+    "client": "Maple Street Dental",
+    "name": "Local search retainer",
+    "stage": " negotiation",
+    "amount": 9200,
+    "owner": "Bianca Ruiz",
+    "close_date": "2026-12-20",
+    "probability_override": 60
+  },
+  {
+    "id": "OPP-104",
+    "client": "Maple Street Dental",
+    "name": "Missed-call text back",
+    "stage": "NEW",
+    "amount": 1500,
+    "owner": "Bianca Ruiz",
+    "close_date": "2027-01-15"
+  },
+  {
+    "id": "OPP-105",
+    "client": "Copperleaf Landscaping",
+    "name": "Landing page build",
+    "stage": "proposal ",
+    "amount": 3150,
+    "owner": "Marcus Hale",
+    "close_date": "2026-12-05"
+  },
+  {
+    "id": "OPP-106",
+    "client": "Copperleaf Landscaping",
+    "name": "Paid social starter",
+    "stage": "Lost",
+    "amount": 6000,
+    "owner": "Marcus Hale",
+    "close_date": "2026-10-30",
+    "probability_override": 20
+  },
+  {
+    "id": "OPP-107",
+    "client": "Bluebird Yoga Studio",
+    "name": "Class booking widget",
+    "stage": "new",
+    "amount": null,
+    "owner": "Avery Chen",
+    "close_date": "2027-02-01"
+  },
+  {
+    "id": "OPP-108",
+    "client": "Bluebird Yoga Studio",
+    "name": "Membership email nurture",
+    "stage": "Negotiation",
+    "amount": 7400,
+    "owner": "Avery Chen",
+    "close_date": "2026-12-18"
+  },
+  {
+    "id": "OPP-109",
+    "client": "Redwood Auto Care",
+    "name": "Service reminder SMS",
+    "stage": "Won",
+    "amount": 5300,
+    "owner": "Bianca Ruiz",
+    "close_date": "2026-11-12"
+  },
+  {
+    "id": "OPP-110",
+    "client": "Redwood Auto Care",
+    "name": "Website refresh",
+    "stage": "proposal",
+    "amount": 2750,
+    "owner": "Bianca Ruiz",
+    "close_date": "2027-01-09",
+    "probability_override": 35
+  },
+  {
+    "id": "OPP-111",
+    "client": "Sunset Paws Grooming",
+    "name": "Holiday promo campaign",
+    "stage": "New ",
+    "amount": 2200,
+    "owner": "Marcus Hale",
+    "close_date": "2026-12-01"
+  },
+  {
+    "id": "OPP-112",
+    "client": "Sunset Paws Grooming",
+    "name": "Loyalty program setup",
+    "stage": "lost",
+    "amount": null,
+    "owner": "Marcus Hale",
+    "close_date": "2026-11-20"
+  },
+  {
+    "id": "OPP-113",
+    "client": "Maple Street Dental",
+    "name": "Reputation management",
+    "stage": "Proposal",
+    "amount": 6100,
+    "owner": "Bianca Ruiz",
+    "close_date": "2026-12-28"
+  },
+  {
+    "id": "OPP-114",
+    "client": "Harbor Point Physio",
+    "name": "CRM migration",
+    "stage": "negotiation",
+    "amount": 3900,
+    "owner": "Avery Chen",
+    "close_date": "2026-12-10",
+    "probability_override": 90
+  },
+  {
+    "id": "OPP-115",
+    "client": "Copperleaf Landscaping",
+    "name": "Quarterly ad management",
+    "stage": "WON",
+    "amount": 4100,
+    "owner": "Marcus Hale",
+    "close_date": "2026-11-25"
+  },
+  {
+    "id": "OPP-116",
+    "client": "Bluebird Yoga Studio",
+    "name": "Chat widget",
+    "stage": "proposal",
+    "amount": null,
+    "owner": "Avery Chen",
+    "close_date": "2027-01-20",
+    "probability_override": 80
+  }
+]

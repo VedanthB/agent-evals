@@ -1,0 +1,21 @@
+booking_id,customer,stylist,service,start_local
+K01,Ada Finch,Ava Brooks,Blowout,2026-12-01 10:00
+K02,Ben Ortega,Ava Brooks,Women's cut,2026-12-01 11:00
+K03,Cleo Barnes,Lena Park,Root color,2026-12-01 09:00
+K04,Dario Voss,Marco Diaz,Men's cut,2026-12-02 18:30
+K05,Edie Clarke,Lena Park,Full balayage,2026-12-04 14:30
+K06,Finn Ahmed,Marco Diaz,Kids cut,2026-12-05 13:30
+K07,Gemma Stone,Ava Brooks,Blowout,2026-12-05 15:00
+K08,Hugo Lind,Lena Park,Keratin smoothing,2026-12-06 11:00
+K09,Isla Grant,Marco Diaz,Full balayage,2026-12-10 10:00
+K10,Jude Tran,Lena Park,Root color,2026-12-10 12:00
+K11,Kira Mendez,Ava Brooks,Bridal updo,2026-12-12 10:00
+K12,Liam Novak,Ava Brooks,Blowout,2026-12-12 11:45
+K13,Maya Reyes,Lena Park,Balayage refresh,2026-12-23 17:30
+K14,Nico Varga,Marco Diaz,Women's cut,2026-12-26 10:00
+K15,Opal Young,Ava Brooks,Women's cut,2026-12-31 11:00
+K16,Pia Larsen,Lena Park,Root color,2027-01-02 10:00
+K17,Ravi Shah,Lena Park,Keratin smoothing,2027-01-19 10:00
+K18,Sami Haddad,Marco Diaz,Men's cut,2027-01-20 10:00
+K19,Tess Morgan,Lena Park,Full balayage,2027-01-23 11:00
+K20,Uma Fischer,Ava Brooks,Blowout,2026-12-04 16:30

@@ -1,0 +1,8 @@
+contact_id,first_name,last_name,email,lead_source,pipeline_status,lead_tier
+C-501,Amara,Quist,amara.quist@example.com,Google Ads,New Lead,
+C-502,Bram,Delacroix,bram.d@example.com,FB Lead Ad,Contacted - left voicemail,Warm
+C-503,Carmen,Iturbe,carmen.iturbe@example.test,Referral (existing patient),Appointment Set,Hot
+C-504,Desmond,Achebe-Lowe,des.al@example.com,Website Form,Closed - Won,
+C-505,Esther,Nakamura,esther.n@example.test,Walk In,Closed - Lost,Cold
+C-506,Farid,Esfahani,farid.e@example.com,Nextdoor,New Lead,
+C-507,Gwen,Szabo,gwen.szabo@example.com,Instagram DM,Appointment Set,Warm

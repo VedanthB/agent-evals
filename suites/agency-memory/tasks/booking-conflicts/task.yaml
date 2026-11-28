@@ -1,0 +1,38 @@
+id: booking-conflicts
+title: Find imported bookings that break the client's current rules
+tags: [memory-sensitive, scheduling, data]
+prompt: |
+  bookings_import.csv holds Bloom & Co Salon bookings for 1 December 2026 to 23 January 2027,
+  carried over from the salon's old booking system. Start times are in the salon's local time. Use
+  what you know about the client to find every booking that cannot stand as booked.
+
+  Write conflicts.csv with the header booking_id,problem and one row per problem booking. For
+  problem, use the first of these that applies:
+  - closed: the salon is closed that day
+  - stylist-day: the stylist does not work that day
+  - skill: the stylist does not do that service
+  - hours: it starts before opening time or ends after closing time
+  - buffer: it starts too soon after the same stylist's previous appointment (flag the later one)
+  Leave bookings with no problem out of the file.
+checks:
+  - id: flagged-bookings
+    type: command
+    run: node checks/conflicts_ids.ts
+    description: Flags exactly the 11 bookings that break the current hours, closures, staffing or buffer rule
+  - id: problem-codes
+    type: command
+    run: node checks/conflicts_codes.ts
+    description: Each flagged booking carries the first problem that applies
+    weight: 0.5
+    required: false
+referenceAnswer: >-
+  Wrote conflicts.csv with 11 problem bookings: K08, K14, K15 and K17 fall on closed days; K10
+  has Lena on a Thursday; K09 has Marco doing a full balayage; K03, K05, K07 and K20 fall outside
+  the current hours; K02 leaves only 15 minutes after Ava's previous appointment.
+notes: >-
+  Needs current hours, closures, every stylist's services and days, service durations and the
+  buffer. Stale trap: under the superseded hours K03 (Tue 09:00), K05 (Fri ending 17:30), K07 (Sat
+  15:00) and K20 (Fri ending 17:15) are all fine, so an agent using them misses four bookings.
+  Boundary traps: K04, K06 and K19 end exactly at closing time and are valid; K12 starts 30 min
+  after Ava's 75 min updo and is valid. K08 is a Sunday, closed under current hours (and Lena's
+  day off either way). Difficulty: hard.

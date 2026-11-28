@@ -1,0 +1,14 @@
+id: haiku-baseline
+name: Haiku baseline
+description: >-
+  Claude Haiku 5.5 with Hermes's terminal, file, todo and skills tools, no extra skills and
+  memory off. The baseline for E0 (run against itself), E1, E2 and E3.
+model:
+  provider: openrouter
+  id: anthropic/claude-haiku-5.5
+  reasoning:
+    enabled: false
+toolsets: [terminal, file, todo, skills]
+skills: []
+memory: 'off'
+maxTurns: 20

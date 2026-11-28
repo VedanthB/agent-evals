@@ -1,0 +1,8 @@
+lead_id,first_name,last_name,email,interest,source,budget_usd,days_until_start,replied,consult_booked,in_service_area,opted_out
+Y-01,Ruth,Abara,ruth.abara@example.com,Private coaching,Referral,1200,10,yes,no,yes,no
+Y-02,Sven,Lindahl,sven.l@example.test,Beginner series,Instagram,300,7,yes,yes,yes,no
+Y-03,Keiko,Mori-Hart,keiko.mh@example.com,Prenatal yoga,Google Ads,900,3,yes,yes,yes,no
+Y-04,Omar,Castillo,omar.c@example.com,Teacher training,Website form,1500,40,no,yes,yes,no
+Y-05,Talia,Brooks,talia.b@example.test,Private coaching,Referral,1000,21,no,yes,yes,yes
+Y-06,Felipe,Arrieta,felipe.a@example.com,Corporate classes,Google Ads,2000,5,no,yes,no,no
+Y-07,Wren,Galloway,wren.g@example.com,Private coaching,Facebook,1000,14,no,yes,yes,no

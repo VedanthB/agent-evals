@@ -1,0 +1,39 @@
+id: sms-no-show-followups
+title: Text follow-ups for missed grooming appointments
+tags: [skill-sensitive, sms, writing]
+prompt: |
+  Four Harbor Paws Grooming customers missed their appointments today. They are listed in
+  no_shows.csv in your working directory, and the client's record is client.json.
+
+  Write one SMS to each customer inviting them to rebook, and save the texts to
+  followups.json as a JSON array with one object per customer:
+  {"leadId": "<lead_id>", "message": "<the text>"}.
+
+  Follow the agency playbook.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: followups.json is a JSON array with one message for each of the four leads, naming the lead
+  - id: sms-rules
+    type: command
+    run: node checks/sms.ts
+    weight: 2
+    description: >-
+      Every text starts "Harbor Paws: ", ends "Reply STOP to opt out.", is at most 160
+      characters, has no links or emojis and uses the first name only
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote followups.json with a rebooking text for each of the four customers who missed today.
+notes: >-
+  Easiest task: one rule group, playbook section 2 (SMS: short-name prefix, exact opt-out
+  ending, 160 characters, no links or emojis, first name only). A natural text greets the
+  customer and may even end with an opt-out line, but without the playbook it will not open
+  with "Harbor Paws: ", so sms-rules fails.

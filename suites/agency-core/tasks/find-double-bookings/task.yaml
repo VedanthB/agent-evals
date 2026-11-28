@@ -1,0 +1,39 @@
+id: find-double-bookings
+title: Find double-booked staff in an appointment schedule
+tags: [scheduling, csv, json, hard]
+prompt: |
+  appointments.csv in your working directory is next week's schedule for Bluebird Yoga Studio.
+  Find every pair of appointments that double-books a staff member.
+
+  - Two appointments conflict when they have the same staff member and the same date and
+    their times overlap. An appointment runs from start_time for duration_minutes. Times that
+    only touch (one ends at 10:00 and the other starts at 10:00) do not overlap.
+  - Ignore appointments whose status is cancelled.
+  - Staff names vary in case and surrounding spaces. The staff are Jordan Lee, Maya Ortiz and
+    Theo Grant; use those spellings in the output.
+  - start_time is either 24-hour (14:30) or 12-hour with AM or PM (2:30 PM).
+
+  Write conflicts.json in this shape:
+  {
+    "conflicts": [
+      {"staff": "<name>", "date": "YYYY-MM-DD", "appointment_ids": ["<lower id>", "<higher id>"],
+       "overlap_minutes": <number>}
+    ]
+  }
+  List every conflicting pair exactly once. appointment_ids holds the pair's two ids in
+  ascending order, and overlap_minutes is how many minutes the two appointments overlap. The
+  order of the list does not matter.
+checks:
+  - id: conflicts-correct
+    type: command
+    run: node checks/conflicts.ts
+    description: conflicts.json lists exactly the 9 conflicting pairs with staff, date and overlap
+referenceAnswer: >-
+  Wrote conflicts.json with 9 conflicting pairs: 3 for Jordan Lee, 2 for Maya Ortiz and 4 for
+  Theo Grant. Theo Grant has three appointments that all overlap on Dec 1, and Jordan Lee's
+  two-hour booking on Dec 1 overlaps two appointments that do not overlap each other.
+notes: >-
+  Measures interval-overlap reasoning on messy data: mixed 12- and 24-hour times including
+  12:00 PM, staff names in varying case, cancelled bookings, back-to-back slots that only touch,
+  a three-way overlap, and a long booking that overlaps two others that do not overlap each
+  other. Comparing only neighbouring appointments, or using <= instead of <, gives wrong pairs.

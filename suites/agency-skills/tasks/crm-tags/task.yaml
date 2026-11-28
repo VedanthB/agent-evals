@@ -1,0 +1,41 @@
+id: crm-tags
+title: Tag a CRM contact export
+tags: [skill-sensitive, crm, data]
+prompt: |
+  contacts_export.csv in your working directory is an export of Fernwood Family
+  Chiropractic contacts from the CRM.
+
+  Work out the CRM tags each contact should carry, following the agency playbook, and save
+  them to contact_tags.json as a JSON object that maps each contact_id to an array of tag
+  strings, for example {"C-501": ["...", "..."], ...}.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: contact_tags.json maps exactly the seven exported contacts to arrays of tags
+  - id: tag-format
+    type: command
+    run: node checks/format.ts
+    description: Every tag is lower-case kebab "prefix:value" with no spaces
+  - id: tag-values
+    type: command
+    run: node checks/values.ts
+    weight: 2
+    description: >-
+      Each contact has exactly one correct src: and stage: tag from the playbook vocabulary,
+      and a tier: tag only when it has been scored
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote contact_tags.json with src, stage and (where scored) tier tags for all seven contacts.
+notes: >-
+  One rule, playbook section 5 (CRM tags). Raw CRM values must map onto the fixed vocabulary
+  ("FB Lead Ad" to src:facebook, "Nextdoor" to src:other, "Appointment Set" to stage:booked),
+  and only the contacts with a lead_tier get a tier: tag. Without the playbook an agent
+  invents its own scheme ("source:google-ads", "new-lead"), which fails tag-values.

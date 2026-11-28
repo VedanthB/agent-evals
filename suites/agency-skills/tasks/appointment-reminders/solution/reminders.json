@@ -1,0 +1,18 @@
+[
+  {
+    "appointmentId": "A-7101",
+    "message": "Brightwater Auto: Hi Noemi, your oil change is booked for Tue 1 Dec, 8:00 AM. To change it, call 414-555-0190. Reply STOP to opt out."
+  },
+  {
+    "appointmentId": "A-7102",
+    "message": "Brightwater Auto: Hi Gideon, your brake inspection is booked for Tue 1 Dec, 9:30 AM. To change it, call 414-555-0190. Reply STOP to opt out."
+  },
+  {
+    "appointmentId": "A-7103",
+    "message": "Brightwater Auto: Hi Priya, your winter tire swap is booked for Tue 1 Dec, 1:15 PM. To change it, call 414-555-0190. Reply STOP to opt out."
+  },
+  {
+    "appointmentId": "A-7104",
+    "message": "Brightwater Auto: Hi Wendell, your check-engine diagnosis is booked for Wed 2 Dec, 4:45 PM. To change it, call 414-555-0190. Reply STOP to opt out."
+  }
+]

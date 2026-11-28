@@ -1,0 +1,41 @@
+{
+  "month": "2026-11",
+  "reps": [
+    {
+      "rep": "Nina Patel",
+      "net_sales": 0,
+      "commission": 0,
+      "bonus": 0,
+      "payout": 0
+    },
+    {
+      "rep": "Avery Chen",
+      "net_sales": 16612.9,
+      "commission": 1029.03,
+      "bonus": 0,
+      "payout": 1029.03
+    },
+    {
+      "rep": "Bianca Ruiz",
+      "net_sales": 30950.75,
+      "commission": 2414.09,
+      "bonus": 500,
+      "payout": 2914.09
+    },
+    {
+      "rep": "Marcus Hale",
+      "net_sales": 45000,
+      "commission": 3000,
+      "bonus": 500,
+      "payout": 3500
+    },
+    {
+      "rep": "Owen Brooks",
+      "net_sales": 0,
+      "commission": 0,
+      "bonus": 0,
+      "payout": 0
+    }
+  ],
+  "total_payout": 7443.12
+}

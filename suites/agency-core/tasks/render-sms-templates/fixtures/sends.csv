@@ -1,0 +1,12 @@
+send_id,contact_id,template
+S01,C01,reminder
+S02,C02,reminder
+S03,C03,reminder
+S04,C04,reminder
+S05,C05,reminder
+S06,C01,winback
+S07,C02,winback
+S08,C05,winback
+S09,C06,review
+S10,C03,review
+S11,C05,review

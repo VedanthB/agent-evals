@@ -1,0 +1,44 @@
+id: inbox-escalations
+title: Triage the weekend inbox for escalations
+tags: [skill-sensitive, triage, support]
+prompt: |
+  inbox.json in your working directory holds the texts, emails and reviews that came in for
+  Juniper Street Dental over the weekend.
+
+  Decide which items must be escalated under the agency playbook. Save escalations.json as a
+  JSON array with one object per escalated item:
+  {"itemId": "<id>", "priority": "<priority>", "to": "<email address>", "reason": "<one sentence>"}.
+  Leave out the items that should not be escalated.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: escalations.json is an array of items from inbox.json, each with a priority and a recipient
+  - id: escalation-set
+    type: command
+    run: node checks/selection.ts
+    weight: 2
+    description: Exactly the five items the playbook escalates (M-02, M-03, M-05, M-07, M-08)
+  - id: escalation-routing
+    type: command
+    run: node checks/routing.ts
+    weight: 2
+    description: Each escalation goes to noor.haddad@example.com with priority P1 (legal, regulator, chargeback) or P2
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: >-
+  Escalated five items to Noor Haddad: M-02, M-07 and M-08 as P1, M-03 and M-05 as P2. The
+  reschedule, the $85 refund and the 4-star review stay with the account manager.
+notes: >-
+  Medium, one rule with thresholds: playbook section 8. The owner's address and the P1/P2
+  labels cannot be guessed, the $250 refund threshold separates M-05 ($640) from M-04 ($85),
+  the 2-star threshold separates M-03 from M-06, and M-08 is a 3-star review that is still
+  P1 because it names a licensing board. Common sense escalates roughly the right items but
+  fails escalation-routing.

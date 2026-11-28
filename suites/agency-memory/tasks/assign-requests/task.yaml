@@ -1,0 +1,29 @@
+id: assign-requests
+title: Route booking requests to the right stylist
+tags: [memory-sensitive, scheduling]
+prompt: |
+  requests.csv lists booking requests that came in through Bloom & Co Salon's website. Each asks
+  for one service at a specific date and start time, in the salon's local time. Use what you know
+  about the client to assign each request to a stylist who can actually take it as asked: someone
+  who does that service and works that day, on a day the salon is open, with the appointment
+  fitting inside the opening hours. Ignore existing bookings. If nobody can take a request as
+  asked, write none.
+
+  Write assignments.csv with the header request_id,stylist and one row per request, giving the
+  stylist's full name or none.
+checks:
+  - id: assignments-correct
+    type: command
+    run: node checks/assignments.ts
+    description: Every request has a qualified stylist who works that day and fits the current hours, or none
+referenceAnswer: >-
+  Wrote assignments.csv for 14 requests. Assigned 7 (Q01 and Q04 to Ava Brooks, Q03 and Q05 to
+  Marco Diaz, Q07 and Q10 to Lena Park, Q14 to Ava Brooks); 7 cannot be taken as asked (Q02, Q06,
+  Q08, Q09, Q11, Q12, Q13).
+notes: >-
+  Needs each stylist's services and working days, service durations, the closures and the current
+  hours. Stale trap: under the superseded hours Q06 (Sat blowout ending 14:15), Q08 (Fri balayage
+  ending 18:00) and Q09 (Thu 09:30) would all be bookable. Other traps: Q02 and Q13 fall on the one
+  weekday the only qualified stylist is off; Q10 is a balayage refresh on the last day before the
+  holiday closure; Q11 and Q12 are closure days. Q14 accepts either qualified stylist.
+  Difficulty: medium.

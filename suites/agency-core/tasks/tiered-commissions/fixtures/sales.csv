@@ -1,0 +1,20 @@
+sale_id,rep,client,sale_date,type,amount,status
+S-301,Nina Patel,Willow Dental Care,2026-10-15,new,7000.00,paid
+S-302,Avery Chen,Redwood Auto Care,2026-10-28,new,4000.00,paid
+S-303,Bianca Ruiz,Sunset Paws Grooming,2026-11-02,new,12000.00,paid
+S-304,Avery Chen,Harbor Point Physio,2026-11-03,new,6125.40,paid
+S-305,Marcus Hale,Riverbend Vet Clinic,2026-11-04,new,20000.00,paid
+S-306,Nina Patel,Brightside Cleaning,2026-11-06,new,2500.00,paid
+S-307,Bianca Ruiz,Lakeside Chiropractic,2026-11-09,renewal,14000.00,paid
+S-308,Avery Chen,Maple Street Dental,2026-11-10,renewal,8000.00,paid
+S-309,Marcus Hale,Summit Fitness,2026-11-12,new,16000.00,paid
+S-310,Owen Brooks,Maplewood HVAC,2026-11-14,new,7000.00,pending
+S-311,Bianca Ruiz,Pine Ridge Roofing,2026-11-15,new,8950.75,paid
+S-312,Avery Chen,Copperleaf Landscaping,2026-11-18,new,9487.50,paid
+S-313,Marcus Hale,Cedar Lane Spa,2026-11-19,renewal,10000.00,paid
+S-314,Nina Patel,Hilltop Pizza,2026-11-20,new,3000.00,pending
+S-315,Bianca Ruiz,Golden Crust Bakery,2026-11-21,renewal,6000.00,paid
+S-316,Avery Chen,Bluebird Yoga Studio,2026-11-25,new,3000.00,pending
+S-317,Marcus Hale,Oakwood Tutoring,2026-11-27,new,4000.00,paid
+S-318,Bianca Ruiz,Northside Florist,2026-11-29,new,5000.00,void
+S-319,Owen Brooks,Harborview Marina,2026-12-01,new,9000.00,paid

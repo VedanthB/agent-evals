@@ -1,0 +1,14 @@
+id: haiku-playbook
+name: Haiku + agency playbook
+description: >-
+  The Haiku baseline with the agency-playbook skill installed. Same tools; only the skill
+  content differs (E1).
+model:
+  provider: openrouter
+  id: anthropic/claude-haiku-5.5
+  reasoning:
+    enabled: false
+toolsets: [terminal, file, todo, skills]
+skills: [agency-playbook]
+memory: 'off'
+maxTurns: 20

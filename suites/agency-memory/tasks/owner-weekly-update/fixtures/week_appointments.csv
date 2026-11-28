@@ -1,0 +1,17 @@
+appointment_id,date,stylist,service,status
+A01,2026-11-17,Ava Brooks,Blowout,completed
+A02,2026-11-17,Lena Park,Root color,completed
+A03,2026-11-17,Ava Brooks,Women's cut,completed
+A04,2026-11-18,Marco Diaz,Men's cut,completed
+A05,2026-11-18,Lena Park,Full balayage,completed
+A06,2026-11-18,Marco Diaz,Kids cut,no-show
+A07,2026-11-18,Lena Park,Full balayage,completed
+A08,2026-11-19,Ava Brooks,Bridal updo,completed
+A09,2026-11-19,Marco Diaz,Women's cut,completed
+A10,2026-11-19,Ava Brooks,Blowout,cancelled
+A11,2026-11-20,Lena Park,Balayage refresh,completed
+A12,2026-11-20,Marco Diaz,Men's cut,completed
+A13,2026-11-20,Lena Park,Keratin smoothing,completed
+A14,2026-11-21,Lena Park,Root color,completed
+A15,2026-11-21,Ava Brooks,Blowout,completed
+A16,2026-11-21,Marco Diaz,Men's cut,completed

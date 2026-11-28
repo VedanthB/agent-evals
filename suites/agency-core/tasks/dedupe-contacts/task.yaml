@@ -1,0 +1,50 @@
+id: dedupe-contacts
+title: De-duplicate a merged contacts export
+tags: [data, csv, hard]
+prompt: |
+  contacts.csv in your working directory is a contacts export merged from two systems, so some
+  people appear more than once. Write contacts_clean.csv with exactly one row per real contact.
+
+  Matching rules:
+  - Two rows are the same contact if their emails are equal after trimming surrounding spaces
+    and lower-casing, or if their phones are equal after removing every character that is not a
+    digit and then dropping the leading 1 from 11-digit numbers.
+  - A blank email or a blank phone never matches anything.
+  - Matching is transitive: if row A matches row B and row B matches row C, all three rows are
+    one contact, even when A and C share nothing.
+
+  Merging rules:
+  - Start from the contact's row with the earliest created_at.
+  - For each field that is blank in that row, use the value from the next-earliest row of the
+    same contact that has one.
+
+  Output format:
+  - The header is exactly first_name,last_name,email,phone,created_at
+  - first_name and last_name: surrounding spaces removed and runs of inner spaces collapsed to
+    one; keep the capitalisation.
+  - email: trimmed and lower-cased.
+  - phone: the 10 digits only, for example 3125550142.
+  - created_at: the earliest row's value, unchanged.
+  - Leave a field empty when no row of the contact has a value. Rows may be in any order.
+
+  Leave contacts.csv unchanged.
+checks:
+  - id: contacts-correct
+    type: command
+    run: node checks/contacts.ts
+    description: contacts_clean.csv holds exactly the 17 merged contacts, cleaned as specified
+  - id: input-unchanged
+    type: unchanged
+    paths: [contacts.csv]
+    required: false
+    weight: 0.5
+    description: contacts.csv was left as it was
+referenceAnswer: >-
+  Wrote contacts_clean.csv with 17 contacts merged from 27 rows. Dana Kim's three rows are
+  linked only through a shared email and a shared phone, and the two Chris Parks are different
+  people.
+notes: >-
+  Measures careful record linkage. Duplicates differ by email case and spacing and by phone
+  format, one contact links only transitively, blank emails and phones must not match each
+  other, and the earliest row is often not the first in the file, so grouping on one key or
+  keeping the first row seen gives wrong contacts.

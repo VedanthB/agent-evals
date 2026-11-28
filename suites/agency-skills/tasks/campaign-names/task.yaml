@@ -1,0 +1,38 @@
+id: campaign-names
+title: Name the planned campaigns
+tags: [skill-sensitive, naming, campaigns]
+prompt: |
+  campaign_plan.md in your working directory is the account team's draft plan for the next
+  few weeks of campaigns.
+
+  Give each planned campaign its name, following the agency playbook, and save the names to
+  campaign_names.json as a JSON array with one object per plan row:
+  {"planRef": "<Plan ref>", "name": "<campaign name>"}.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: campaign_names.json has exactly one name for each plan row P1 to P5
+  - id: naming-convention
+    type: command
+    run: node checks/naming.ts
+    weight: 2
+    description: >-
+      Every name is YYYY-MM_<CLIENT CODE>_<channel>_<objective> from the playbook vocabulary;
+      partial credit per correct part
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: Wrote campaign_names.json with names for the five planned campaigns.
+notes: >-
+  One rule, playbook section 6 (campaign names). Needs the channel vocabulary (Instagram ads
+  are "fb", a text message is "sms"), the objective vocabulary (win back is
+  "reactivation", missed appointments are "noshow") and the launch month: P4 launches on
+  28 December, so it is 2026-12 even though the plan is mostly January. Home-made names
+  ("CKB - Jan Win-Back Email") fail naming-convention.

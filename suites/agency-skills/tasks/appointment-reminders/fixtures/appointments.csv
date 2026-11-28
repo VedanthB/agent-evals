@@ -1,0 +1,5 @@
+appointment_id,first_name,last_name,vehicle,service,start_local,advisor
+A-7101,Noemi,Castellanos,2019 hatchback,Oil change,2026-12-01T08:00,Ray
+A-7102,Gideon,Mwangi,2016 pickup,Brake inspection,2026-12-01T09:30,Ray
+A-7103,Priya,Thakkar-Osei,2021 SUV,Winter tire swap,2026-12-01T13:15,Lucia
+A-7104,Wendell,Abernathy,2014 sedan,Check-engine diagnosis,2026-12-02T16:45,Lucia

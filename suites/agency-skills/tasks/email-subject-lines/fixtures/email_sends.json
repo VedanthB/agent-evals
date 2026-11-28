@@ -1,0 +1,30 @@
+[
+  {
+    "sendId": "E-101",
+    "client": "Juniper Street Dental",
+    "clientCode": "JSD",
+    "sendDate": "2026-12-03",
+    "brief": "Tell patients about 20% off in-office whitening for appointments booked before the end of December."
+  },
+  {
+    "sendId": "E-102",
+    "client": "Copper Kettle Bakery",
+    "clientCode": "CKB",
+    "sendDate": "2026-12-07",
+    "brief": "Holiday pie preorders are open: apple, pecan and pumpkin. Orders close on the 20th."
+  },
+  {
+    "sendId": "E-103",
+    "client": "Lumen Yoga Studio",
+    "clientCode": "LYS",
+    "sendDate": "2026-12-29",
+    "brief": "Share the new class schedule that starts in January, including two new early-morning classes."
+  },
+  {
+    "sendId": "E-104",
+    "client": "Brightwater Auto Care",
+    "clientCode": "BAC",
+    "sendDate": "2027-01-05",
+    "brief": "Remind customers to book a winter tire check before the next cold snap."
+  }
+]

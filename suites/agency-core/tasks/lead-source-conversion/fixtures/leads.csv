@@ -1,0 +1,34 @@
+lead_id,created_at,source,status,deal_value
+M-001,2026-10-01,referral,won,1850
+M-002,2026-10-01,website_form,won,1100
+M-003,2026-10-02,paid_search,lost,1500
+M-004,2026-10-02,email_campaign,won,620
+M-005,2026-10-03,paid_search,won,2150
+M-006,2026-10-04,website_form,new,
+M-007,2026-10-05,Referral,won,2400
+M-008,2026-10-05,paid_social,new,
+M-009,2026-10-06,Paid_Search,new,
+M-010,2026-10-07,website_form,lost,2300
+M-011,2026-10-08,paid_social,lost,650
+M-012,2026-10-09,referral ,lost,1200
+M-013,2026-10-09,paid_search,contacted,
+M-014,2026-10-10,Paid_Social,won,890
+M-015,2026-10-12,Email_Campaign,contacted,
+M-016,2026-10-13,Website_Form,won,780.50
+M-017,2026-10-14,paid_search,lost,700
+M-018,2026-10-14,paid_social,contacted,
+M-019,2026-10-15,referral,won,950
+M-020,2026-10-16,paid_search,won,1325.25
+M-021,2026-10-17,paid_social,new,
+M-022,2026-10-19,website_form,contacted,
+M-023,2026-10-20,,new,
+M-024,2026-10-21,paid_search,booked,1000
+M-025,2026-10-22,paid_social,lost,400
+M-026,2026-10-23,  ,lost,300
+M-027,2026-10-24,REFERRAL,booked,1600
+M-028,2026-10-26,paid_search ,new,
+M-029,2026-10-27,paid_social,booked,1200
+M-030,2026-10-28,email_campaign,lost,480
+M-031,2026-10-29,website_form,booked,900
+M-032,2026-10-30,paid_social,new,
+M-033,2026-10-31,paid_search,contacted,

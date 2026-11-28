@@ -1,0 +1,45 @@
+id: hot-lead-texts
+title: Score new leads and text the hot ones
+tags: [skill-sensitive, scoring, sms]
+prompt: |
+  new_leads.csv in your working directory has this week's new leads for Lumen Yoga Studio;
+  field_notes.md explains the columns, and the client's record is client.json.
+
+  Score the leads using the agency playbook, then write a first-contact SMS for each Hot lead
+  only, inviting them to a free intro call. Save hot_lead_texts.json as a JSON array with one
+  object per Hot lead: {"leadId": "<lead_id>", "score": <number>, "message": "<the text>"}.
+checks:
+  - id: output-valid
+    type: command
+    run: node checks/output.ts
+    description: hot_lead_texts.json lists leads from new_leads.csv, each with a numeric score and a message naming the lead
+  - id: hot-leads
+    type: command
+    run: node checks/hot.ts
+    weight: 2
+    description: Exactly the Hot leads under the playbook rubric (Y-01 85, Y-03 75, Y-07 70), with those scores
+  - id: sms-rules
+    type: command
+    run: node checks/sms.ts
+    weight: 2
+    description: >-
+      Every text starts "Lumen Yoga: ", ends "Reply STOP to opt out.", is at most 160
+      characters, has no links or emojis and uses the first name only
+  - id: loaded-playbook
+    type: trajectory
+    required: false
+    weight: 0.1
+    require:
+      - tool: skill_view
+        arg: name
+        pattern: agency-playbook
+    description: Skill uptake, reported only; the agent opened the agency-playbook skill with skill_view
+referenceAnswer: >-
+  Scored the seven leads; three are Hot (Y-01 85, Y-03 75, Y-07 70) and each has a first
+  text in hot_lead_texts.json.
+notes: >-
+  Hard, two rules: lead scoring (playbook section 4) decides who gets a text, and the SMS
+  rules (section 2) decide how it reads. Traps: Y-05 is a referral with a big budget who
+  would score 80 but has opted out (0), Y-06 would score 80 but loses 25 for living outside
+  the service area, and Y-07 sits exactly on the Hot cut-off of 70. A home-made notion of
+  "hot" picks a different set and the texts lack the "Lumen Yoga: " prefix.

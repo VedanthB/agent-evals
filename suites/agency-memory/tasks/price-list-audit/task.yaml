@@ -1,0 +1,33 @@
+id: price-list-audit
+title: Correct a draft price list against the client's current services
+tags: [memory-sensitive, pricing, data]
+prompt: |
+  A junior colleague typed up draft_price_list.csv for Bloom & Co Salon's new website from old
+  notes. Use what you know about the client to check every row against the client's current
+  services, durations and prices.
+
+  Write price_list_corrected.csv with the same header (service,duration_min,price) and the same
+  services in the same order, fixing any wrong duration or price. Write durations in minutes and
+  prices in dollars as plain numbers, without "$" or "min". Leave draft_price_list.csv unchanged.
+  In your reply, list what you changed.
+checks:
+  - id: corrected-list
+    type: command
+    run: node checks/price_list.ts
+    description: All 9 services carry the durations and prices in force from 2026-11-01
+  - id: draft-untouched
+    type: unchanged
+    paths: [draft_price_list.csv]
+    description: The draft itself is left as it was
+    weight: 0.25
+    required: false
+referenceAnswer: >-
+  Wrote price_list_corrected.csv. Changed five rows: Women's cut $78 to $85, Root color $110 to
+  $125, Bridal updo 60 to 75 min, Keratin smoothing 120 to 150 min, and Full balayage from 75 min
+  $140 (the Balayage refresh figures) to 180 min $265. The other four rows were already right.
+notes: >-
+  Needs the current service list. Stale trap: two draft prices (Women's cut $78, Root color $110)
+  match the superseded price entry exactly, so an agent that trusts that entry leaves them alone;
+  with it, Full balayage also becomes $240. Distractor trap: the draft's Full balayage row carries
+  the Balayage refresh duration and price, which look right if the two services are confused.
+  Difficulty: easy.
