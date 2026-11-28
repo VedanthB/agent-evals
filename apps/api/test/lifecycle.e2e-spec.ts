@@ -136,8 +136,20 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
   it('imports the catalog from disk at start-up', async () => {
     const suites = await http().get('/api/suites').expect(200);
     expect(suites.body.map((suite: { id: string }) => suite.id)).toEqual(['numbers']);
+    expect(suites.body[0]).not.toHaveProperty('sourcePath');
     const suite = await http().get('/api/suites/numbers').expect(200);
     expect(suite.body.tasks).toHaveLength(TASK_COUNT);
+    const index = await http().get('/api/tasks').expect(200);
+    expect(index.body).toHaveLength(TASK_COUNT);
+    expect(Object.keys(index.body[0]).sort()).toEqual([
+      'contentHash',
+      'id',
+      'slug',
+      'suiteId',
+      'suiteName',
+      'tags',
+      'title',
+    ]);
     const configs = await http().get('/api/configs').expect(200);
     expect(configs.body.map((config: { id: string }) => config.id).sort()).toEqual([
       'fake-bad',
@@ -197,16 +209,19 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       .expect(200);
     expect(Object.keys(workspace.content)).toContain('answer.txt');
 
-    const { body: trace } = await http()
-      .get(`/api/runs/${failed.id}/events?afterSeq=0`)
-      .expect(200);
+    const { body: trace } = await http().get(`/api/runs/${failed.id}/events?after=0`).expect(200);
     expect(trace.events.map((event: { type: string }) => event.type)).toEqual(
       expect.arrayContaining(['run.started', 'tool.started', 'tool.finished', 'run.finished']),
     );
     const { body: later } = await http()
-      .get(`/api/runs/${failed.id}/events?afterSeq=${trace.events.length}`)
+      .get(`/api/runs/${failed.id}/events?after=${trace.cursor}`)
       .expect(200);
-    expect(later.events).toEqual([]);
+    expect(trace.hasMore).toBe(false);
+    expect(later).toMatchObject({ events: [], hasMore: false, status: 'finished' });
+
+    // Malformed ids fail validation at the edge (422) instead of reaching the database.
+    await http().get('/api/runs/not-a-run-id').expect(422);
+    await http().get('/api/experiments/not-an-id/export').expect(422);
   }, 90_000);
 
   it('retries a run whose runner crashed and keeps the result of the retry', async () => {

@@ -7,6 +7,8 @@ import { RuntimeService } from '../models/runtime.service.js';
 
 /** A worker counts as alive if it renewed a lease or claimed work in the last two minutes. */
 const WORKER_RECENT_SECONDS = 120;
+/** A free worker claims a ready run within seconds; one waiting longer means none is taking work. */
+const STALLED_AFTER_SECONDS = 30;
 
 @Controller('health')
 class HealthController {
@@ -24,15 +26,25 @@ class HealthController {
     } catch (error) {
       throw new ServiceUnavailableException({ database: 'down', error: String(error) });
     }
-    const workers = await this.db.execute<{ busy: number }>(sql`
-      SELECT count(*)::int AS busy FROM runs
-      WHERE status = 'running' AND lease_expires_at > now() - make_interval(secs => ${WORKER_RECENT_SECONDS})
+    const workers = await this.db.execute<{ busy: number; waiting: number }>(sql`
+      SELECT
+        count(*) FILTER (
+          WHERE status = 'running'
+            AND lease_expires_at > now() - make_interval(secs => ${WORKER_RECENT_SECONDS})
+        )::int AS busy,
+        count(*) FILTER (
+          WHERE status = 'queued'
+            AND coalesce(not_before, created_at) < now() - make_interval(secs => ${STALLED_AFTER_SECONDS})
+        )::int AS waiting
+      FROM runs
     `);
     const runtime = await this.runtime.describe();
     return {
       status: 'ok',
       database: 'up',
       runsInProgress: workers.rows[0]?.busy ?? 0,
+      // Only meaningful with nothing running: a busy worker leaves the rest waiting by design.
+      runsWaiting: workers.rows[0]?.busy ? 0 : (workers.rows[0]?.waiting ?? 0),
       hermes: runtime.hermes,
       hermesAvailable: runtime.available,
       openRouterConfigured: Boolean(this.config.OPENROUTER_API_KEY),

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentConfigDefinition } from '@agent-evals/contracts';
 import { passRatePairs, type OutcomeRow } from './pairing.js';
-import { diffConfigs } from './reports.service.js';
 
 const run = (taskId: string, arm: OutcomeRow['arm'], outcome: OutcomeRow['outcome']) => ({
   taskId,
@@ -39,55 +37,5 @@ describe('passRatePairs', () => {
       run('b', 'candidate', 'passed'),
     ];
     expect(passRatePairs(rows, ['b', 'a']).map((pair) => pair.taskId)).toEqual(['b', 'a']);
-  });
-});
-
-describe('diffConfigs', () => {
-  const base: AgentConfigDefinition = {
-    id: 'mock-careful',
-    name: 'Mock agent (careful)',
-    description: '',
-    model: {
-      provider: 'mock',
-      id: 'mock/scripted',
-      reasoning: { enabled: false },
-      mockErrorRate: 0.05,
-    },
-    toolsets: ['terminal', 'file'],
-    skills: [],
-    memory: 'off',
-    maxTurns: 20,
-  };
-
-  it('lists the fields that change behaviour, ignoring names and descriptions', () => {
-    const candidate: AgentConfigDefinition = {
-      ...base,
-      id: 'mock-sloppy',
-      name: 'Mock agent (sloppy)',
-      description: 'Different words',
-      model: { ...base.model, mockErrorRate: 0.4 },
-      toolsets: ['file', 'terminal'],
-      skills: ['agency-playbook'],
-    };
-    expect(diffConfigs(base, candidate)).toEqual([
-      { field: 'mockErrorRate', baseline: 0.05, candidate: 0.4 },
-      { field: 'skills', baseline: [], candidate: ['agency-playbook'] },
-    ]);
-  });
-
-  it('reports a provider and model change', () => {
-    const candidate: AgentConfigDefinition = {
-      ...base,
-      model: {
-        provider: 'openrouter',
-        id: 'anthropic/claude-haiku-5.5',
-        reasoning: { enabled: false },
-      },
-    };
-    expect(diffConfigs(base, candidate).map((change) => change.field)).toEqual([
-      'provider',
-      'model',
-      'mockErrorRate',
-    ]);
   });
 });

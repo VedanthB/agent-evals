@@ -64,6 +64,56 @@ interface ModelTarget {
   mockKey?: string;
 }
 
+/** What an attempt has spent so far, so every way it can end charges it. */
+interface SpendTracker {
+  usage: Usage | null;
+}
+
+/**
+ * Renews a run's lease for the whole attempt (setup, agent and checks: a slow check can take as
+ * long as the lease) and tells listeners when the experiment is cancelled or the lease is lost.
+ */
+class LeaseKeeper {
+  cancelRequested = false;
+  lost = false;
+  private readonly listeners = new Set<() => void>();
+  private readonly timer: NodeJS.Timeout;
+
+  constructor(store: RunStore, run: ClaimedRun) {
+    this.timer = setInterval(() => {
+      store
+        .heartbeat(run)
+        .then(({ cancelRequested }) => {
+          if (cancelRequested && !this.cancelRequested) {
+            this.cancelRequested = true;
+            this.notify();
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof LeaseLostError && !this.lost) {
+            this.lost = true;
+            this.notify();
+          }
+        });
+    }, HEARTBEAT_MS);
+  }
+
+  /** Calls `listener` on a cancel request or a lost lease; returns a function that stops it. */
+  onInterrupt(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  stop(): void {
+    clearInterval(this.timer);
+    this.listeners.clear();
+  }
+
+  private notify() {
+    for (const listener of this.listeners) listener();
+  }
+}
+
 export class RunExecutor {
   private readonly logger = new Logger(RunExecutor.name);
   private readonly redact;
@@ -93,6 +143,8 @@ export class RunExecutor {
       `${run.id}-a${run.attempt}`,
     );
     let target: ModelTarget | null = null;
+    const lease = new LeaseKeeper(this.deps.store, run);
+    const spent: SpendTracker = { usage: null };
     try {
       await writeFileMap(directories.workspace, task.files.fixtures);
       await writeHermesHome(directories.home, {
@@ -168,8 +220,13 @@ export class RunExecutor {
         directories,
         timeoutSeconds * 1000,
         shutdown,
+        lease,
+        spent,
       );
-      if (outcome === 'released') return;
+      if (outcome === 'released') {
+        await this.deps.store.release(run, await this.spentUsd(configDef, spent.usage));
+        return;
+      }
       await killSlotProcesses(slot);
 
       const workspace = await readFileMap(directories.workspace, SNAPSHOT_LIMITS, {
@@ -270,24 +327,31 @@ export class RunExecutor {
         artifacts,
       });
     } catch (error) {
+      // Whatever went wrong, the money the agent already spent is charged exactly once: each
+      // store write below charges in the same transaction that would have charged on success,
+      // and that transaction rolled back if it is what threw.
+      const abandonedCost = await this.spentUsd(configDef, spent.usage);
       if (error instanceof LeaseLostError) {
         this.logger.warn(`Run ${run.id}: ${error.message}; another worker owns it now`);
+        await this.deps.store.chargeAbandoned(run, abandonedCost);
         return;
       }
       this.logger.error(`Run ${run.id} failed in the worker: ${String(error)}`);
       const message = this.redact(error instanceof Error ? error.message : String(error));
       try {
         if (run.attempt < MAX_ATTEMPTS)
-          await this.deps.store.requeue(run, 'worker_error', message, null);
+          await this.deps.store.requeue(run, 'worker_error', message, abandonedCost);
         else
-          await this.deps.store.complete(
-            run,
-            this.erroredCompletion(startedAt, 'worker_error', message),
-          );
+          await this.deps.store.complete(run, {
+            ...this.erroredCompletion(startedAt, 'worker_error', message),
+            costUsd: abandonedCost,
+          });
       } catch (inner) {
         if (!(inner instanceof LeaseLostError)) throw inner;
+        await this.deps.store.chargeAbandoned(run, abandonedCost);
       }
     } finally {
+      lease.stop();
       if (target?.mockKey) this.deps.mock.unregister(target.mockKey);
       await killSlotProcesses(slot);
       await removeRunDirectories(directories).catch(() => undefined);
@@ -330,6 +394,8 @@ export class RunExecutor {
     directories: { home: string; workspace: string },
     timeoutMs: number,
     shutdown: AbortSignal,
+    lease: LeaseKeeper,
+    spent: SpendTracker,
   ) {
     const handle = this.deps.runner.start(spec, {
       pythonPath: this.deps.config.HERMES_PYTHON,
@@ -341,31 +407,15 @@ export class RunExecutor {
       env: { HOME: path.join(directories.home, 'home') },
     });
 
-    let cancelled = false;
     let released = false;
-    let leaseLost = false;
     const onShutdown = () => {
       released = true;
       handle.cancel();
     };
     shutdown.addEventListener('abort', onShutdown, { once: true });
-
-    const heartbeat = setInterval(() => {
-      this.deps.store
-        .heartbeat(run)
-        .then(({ cancelRequested }) => {
-          if (cancelRequested && !cancelled) {
-            cancelled = true;
-            handle.cancel();
-          }
-        })
-        .catch((error: unknown) => {
-          if (error instanceof LeaseLostError) {
-            leaseLost = true;
-            handle.cancel();
-          }
-        });
-    }, HEARTBEAT_MS);
+    const stopListening = lease.onInterrupt(() => handle.cancel());
+    // A cancel request or a lost lease may have arrived during setup.
+    if (lease.cancelRequested || lease.lost) handle.cancel();
 
     let buffer: StoredEvent[] = [];
     let lastFlush = Date.now();
@@ -398,8 +448,11 @@ export class RunExecutor {
           if (item.type === 'run.finished') {
             result = item.result;
             usage = item.result.usage;
-          } else if (item.type === 'model.call') usage = item.usage;
-          else if (item.type === 'treatment.checked') treatment = item.check;
+            spent.usage = usage;
+          } else if (item.type === 'model.call') {
+            usage = item.usage;
+            spent.usage = usage;
+          } else if (item.type === 'treatment.checked') treatment = item.check;
           else if (item.type === 'runner.error') runnerError = item.message;
           else if (item.type === 'tool.started') toolCalls += 1;
           const { seq, ts, type, ...payload } = item;
@@ -418,16 +471,13 @@ export class RunExecutor {
       handle.cancel();
       throw error;
     } finally {
-      clearInterval(heartbeat);
+      stopListening();
       shutdown.removeEventListener('abort', onShutdown);
     }
 
     const exit = await handle.exit;
-    if (leaseLost) throw new LeaseLostError(run.id);
-    if (released) {
-      await this.deps.store.release(run);
-      return 'released' as const;
-    }
+    if (lease.lost) throw new LeaseLostError(run.id);
+    if (released) return 'released' as const;
     return {
       ending: {
         result,
@@ -436,7 +486,7 @@ export class RunExecutor {
         protocolErrors,
         exitCode: exit.exitCode,
         timedOut: exit.timedOut,
-        cancelled: cancelled || exit.cancelled,
+        cancelled: lease.cancelRequested || exit.cancelled,
       },
       usage,
       toolCalls,
@@ -488,6 +538,15 @@ export class RunExecutor {
         usage.outputTokens * model.pricing.outputPerMillion) /
       1e6;
     return { usd, status: 'estimated' };
+  }
+
+  /** The cost of what an attempt spent, or null when unknown; never throws. */
+  private async spentUsd(configDef: AgentConfigDefinition, usage: Usage | null) {
+    try {
+      return (await this.costOf(configDef, usage)).usd;
+    } catch {
+      return null;
+    }
   }
 
   private erroredCompletion(startedAt: number, errorKind: string, message: string) {

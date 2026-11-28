@@ -19,8 +19,7 @@ id: agency-memory
 name: Agency client memory
 description: Work for one client business that needs facts the agent should remember.
 defaults:
-  maxTurns: 20 # per task unless the task overrides it
-  timeoutSeconds: 300 # wall-clock safety net; the turn limit is the real constraint
+  timeoutSeconds: 300 # wall-clock safety net per task; the config's turn limit is the real constraint
 scenario:
   memory: # MEMORY.md entries; loaded only when a config turns memory on
     - 'Bloom & Co Salon (client code BLM) is in Denver; all times are America/Denver.'

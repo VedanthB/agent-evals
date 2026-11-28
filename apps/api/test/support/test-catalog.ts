@@ -19,7 +19,7 @@ export async function createTestCatalog(): Promise<string> {
       id: 'numbers',
       name: 'Numbers',
       description: 'Write a number to a file.',
-      defaults: { maxTurns: 5, timeoutSeconds: 30 },
+      defaults: { timeoutSeconds: 30 },
     }),
   );
   for (let i = 1; i <= TASK_COUNT; i += 1) {

@@ -7,7 +7,6 @@ description: >-
   "follow the agency playbook", so the suite measures both the effect of the skill and
   whether the agent loads it unprompted.
 defaults:
-  maxTurns: 20
   timeoutSeconds: 300
 scenario:
   memory: []

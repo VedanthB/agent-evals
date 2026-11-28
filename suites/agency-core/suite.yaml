@@ -7,7 +7,6 @@ description: >-
   and a prompt injection hidden in a lead export. No task needs a skill or memory, so the suite
   measures general competence, for example a small model against a large one.
 defaults:
-  maxTurns: 20
   timeoutSeconds: 300
 scenario:
   memory: []

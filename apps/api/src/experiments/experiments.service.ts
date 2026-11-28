@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -15,6 +14,7 @@ import type {
   ExperimentSnapshot,
   ExperimentSummary,
   RunSummary,
+  TaskRow,
 } from '@agent-evals/contracts';
 import { comparePaired } from '@agent-evals/stats';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
@@ -30,41 +30,15 @@ import {
 } from '../database/schema.js';
 import { ModelsService } from '../models/models.service.js';
 import { RuntimeService } from '../models/runtime.service.js';
-import { passRatePairs, type OutcomeRow } from '../reports/pairing.js';
-import { minimumDetectableEffect } from './planning.js';
+import { passRatePairs, type OutcomeRow } from './pairing.js';
+import { typicalDetectableEffect } from './planning.js';
+import { toRunSummary } from '../runs/run-summary.js';
 
 /** Planning assumptions for how long one run takes, until history exists. */
 const PLANNING_RUN_SECONDS = 60;
 const MOCK_RUN_SECONDS = 2;
 
 type ExperimentRow = typeof experiments.$inferSelect;
-type RunRow = typeof runs.$inferSelect;
-
-/** `failedChecks` lists the latest attempt's failed check ids, required ones first. */
-export function toRunSummary(row: RunRow, failedChecks: string[] = []): RunSummary {
-  return {
-    id: row.id,
-    experimentId: row.experimentId,
-    arm: row.arm,
-    taskId: row.taskId,
-    trial: row.trial,
-    status: row.status,
-    attempt: row.attempt,
-    outcome: row.outcome,
-    score: row.score,
-    exitReason: row.exitReason,
-    errorKind: row.errorKind,
-    errorMessage: row.errorMessage,
-    costUsd: row.costUsd,
-    costStatus: row.costStatus,
-    durationMs: row.durationMs,
-    turns: row.turns,
-    toolCalls: row.toolCalls,
-    startedAt: row.startedAt?.toISOString() ?? null,
-    finishedAt: row.finishedAt?.toISOString() ?? null,
-    failedChecks,
-  };
-}
 
 @Injectable()
 export class ExperimentsService {
@@ -152,8 +126,13 @@ export class ExperimentsService {
    * baseline and candidate: that A/A design checks the platform reports no difference.
    */
   async estimate(input: CreateExperiment): Promise<ExperimentEstimate> {
-    const { suiteTasks, baseline, candidate } = await this.plan(input);
-    const blocker = this.spendGateProblem([baseline.definition, candidate.definition]);
+    return this.estimateFor(input, await this.plan(input));
+  }
+
+  private async estimateFor(
+    input: CreateExperiment,
+    { suiteTasks, baseline, candidate }: Awaited<ReturnType<ExperimentsService['plan']>>,
+  ): Promise<ExperimentEstimate> {
     const arms = await Promise.all(
       (
         [
@@ -170,17 +149,25 @@ export class ExperimentsService {
             : await this.models.estimatedRunCostUsd(row.definition.model.id),
       })),
     );
+    // Without a price the budget cannot be enforced: the worker would reserve nothing per run.
+    const unpriced = [
+      ...new Set(arms.filter((arm) => arm.runCostUsd === null).map((arm) => arm.modelId)),
+    ];
+    const blocker =
+      this.spendGateProblem([baseline.definition, candidate.definition]) ??
+      (unpriced.length
+        ? `No price is known for ${unpriced.join(', ')}, so the budget could not stop spending. ` +
+          'Choose a model from the price list.'
+        : null);
     const runsPerArm = suiteTasks.length * input.trialsPerTask;
     const costs = arms.map((arm) => arm.runCostUsd);
     const totalCostUsd = costs.every((cost) => cost !== null)
       ? costs.reduce<number>((sum, cost) => sum + (cost ?? 0) * runsPerArm, 0)
       : null;
-    const detectable = minimumDetectableEffect(suiteTasks.length);
+    const detectable = typicalDetectableEffect(suiteTasks.length);
     const warnings: string[] = [];
     if (suiteTasks.length < 6)
       warnings.push('Fewer than 6 tasks: the report cannot reach a verdict.');
-    if (totalCostUsd === null)
-      warnings.push('A model price is unknown, so the cost cannot be estimated.');
     if (totalCostUsd !== null && totalCostUsd > input.budgetUsd) {
       warnings.push(
         `The estimate ($${totalCostUsd.toFixed(2)}) is above the budget ($${input.budgetUsd.toFixed(2)}); ` +
@@ -210,10 +197,10 @@ export class ExperimentsService {
   }
 
   async create(input: CreateExperiment): Promise<ExperimentSummary> {
-    const { suite, suiteTasks, baseline, candidate, skillRows, runtime } = await this.plan(input);
-    const blocker = this.spendGateProblem([baseline.definition, candidate.definition]);
-    if (blocker) throw new UnprocessableEntityException(blocker);
-    const estimate = await this.estimate(input);
+    const planned = await this.plan(input);
+    const { suite, suiteTasks, baseline, candidate, skillRows, runtime } = planned;
+    const estimate = await this.estimateFor(input, planned);
+    if (estimate.blocker) throw new UnprocessableEntityException(estimate.blocker);
     const estimatedRunCostUsd =
       estimate.arms.reduce((sum, arm) => sum + (arm.runCostUsd ?? 0), 0) /
       Math.max(estimate.arms.length, 1);
@@ -377,7 +364,6 @@ export class ExperimentsService {
   }
 
   async getRow(id: string): Promise<ExperimentRow> {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new BadRequestException('Invalid experiment id');
     const row = await this.db.query.experiments.findFirst({ where: eq(experiments.id, id) });
     if (!row) throw new NotFoundException(`Experiment "${id}" not found`);
     return row;
@@ -403,6 +389,23 @@ export class ExperimentsService {
         tags: task.definition.tags,
         contentHash: task.contentHash,
       })),
+    };
+  }
+
+  /** A task exactly as this experiment ran it, from the snapshot taken at launch. */
+  async snapshotTask(id: string, taskId: string): Promise<TaskRow> {
+    const { snapshot } = await this.getRow(id);
+    const task = snapshot.tasks.find((candidate) => candidate.id === taskId);
+    if (!task) throw new NotFoundException(`Task "${taskId}" is not part of this experiment`);
+    return {
+      id: task.id,
+      suiteId: snapshot.suite.definition.id,
+      slug: task.definition.id,
+      title: task.definition.title,
+      tags: task.definition.tags,
+      definition: task.definition,
+      files: task.files,
+      contentHash: task.contentHash,
     };
   }
 
@@ -454,6 +457,13 @@ export class ExperimentsService {
   async retryErrored(id: string): Promise<ExperimentSummary> {
     const row = await this.getRow(id);
     if (row.cancelRequestedAt) throw new ConflictException('The experiment was cancelled');
+    // Housekeeping would stop it again within seconds and mark the requeued runs as not run,
+    // silently changing the errored count, so refuse instead.
+    if (row.status === 'stopped_budget' || row.spentUsd + row.estimatedRunCostUsd > row.budgetUsd) {
+      throw new ConflictException(
+        'The experiment has used its budget. Duplicate it with a larger budget to run the rest.',
+      );
+    }
     await this.db.transaction(async (tx) => {
       const requeued = await tx
         .update(runs)

@@ -1,10 +1,19 @@
 import { Inject, Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
-import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
-import type { AgentConfigDefinition } from '@agent-evals/contracts';
+import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import type {
+  AgentConfigDefinition,
+  ConfigRow,
+  SkillRow,
+  SuiteRow,
+  SuiteWithTasks,
+  TaskRow,
+  TaskSummary,
+} from '@agent-evals/contracts';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, type Database } from '../database/database.module.js';
 import { agentConfigs, skills, suites, tasks } from '../database/schema.js';
 import { loadCatalog, type Catalog } from './catalog-loader.js';
+import { toConfigRow, toSkillRow, toSuiteRow, toTaskRow } from './catalog-rows.js';
 import { contentHash } from './file-map.js';
 
 /**
@@ -108,7 +117,7 @@ export class CatalogService {
     return catalog;
   }
 
-  async listSuites() {
+  async listSuites(): Promise<SuiteRow[]> {
     const [rows, counts] = await Promise.all([
       this.db.query.suites.findMany({ orderBy: (suite, { asc }) => [asc(suite.id)] }),
       this.db
@@ -117,41 +126,64 @@ export class CatalogService {
         .groupBy(tasks.suiteId),
     ]);
     const taskCounts = new Map(counts.map((row) => [row.suiteId, row.count]));
-    return rows.map((suite) => ({ ...suite, taskCount: taskCounts.get(suite.id) ?? 0 }));
+    return rows.map((suite) => toSuiteRow(suite, taskCounts.get(suite.id) ?? 0));
   }
 
-  async getSuite(id: string) {
+  async getSuite(id: string): Promise<SuiteWithTasks> {
     const suite = await this.db.query.suites.findFirst({ where: eq(suites.id, id) });
     if (!suite) throw new NotFoundException(`Suite "${id}" not found`);
     const suiteTasks = await this.db.query.tasks.findMany({
       where: eq(tasks.suiteId, id),
       orderBy: (task, { asc }) => [asc(task.slug)],
     });
-    return { ...suite, taskCount: suiteTasks.length, tasks: suiteTasks };
+    return { ...toSuiteRow(suite, suiteTasks.length), tasks: suiteTasks.map(toTaskRow) };
   }
 
-  async getTask(id: string) {
+  /** Every task's name and labels, without definitions or files: what search and lists need. */
+  listTasks(): Promise<TaskSummary[]> {
+    return this.db
+      .select({
+        id: tasks.id,
+        suiteId: tasks.suiteId,
+        suiteName: suites.name,
+        slug: tasks.slug,
+        title: tasks.title,
+        tags: tasks.tags,
+        contentHash: tasks.contentHash,
+      })
+      .from(tasks)
+      .innerJoin(suites, eq(tasks.suiteId, suites.id))
+      .orderBy(asc(tasks.suiteId), asc(tasks.slug));
+  }
+
+  async getTask(id: string): Promise<TaskRow> {
     const task = await this.db.query.tasks.findFirst({ where: eq(tasks.id, id) });
     if (!task) throw new NotFoundException(`Task "${id}" not found`);
-    return task;
+    return toTaskRow(task);
   }
 
-  listSkills() {
-    return this.db.query.skills.findMany({ orderBy: (skill, { asc }) => [asc(skill.id)] });
+  async listSkills(): Promise<SkillRow[]> {
+    const rows = await this.db.query.skills.findMany({
+      orderBy: (skill, { asc }) => [asc(skill.id)],
+    });
+    return rows.map(toSkillRow);
   }
 
-  listConfigs() {
-    return this.db.query.agentConfigs.findMany({ orderBy: (config, { asc }) => [asc(config.id)] });
+  async listConfigs(): Promise<ConfigRow[]> {
+    const rows = await this.db.query.agentConfigs.findMany({
+      orderBy: (config, { asc }) => [asc(config.id)],
+    });
+    return rows.map(toConfigRow);
   }
 
-  async getConfig(id: string) {
+  async getConfig(id: string): Promise<ConfigRow> {
     const config = await this.db.query.agentConfigs.findFirst({ where: eq(agentConfigs.id, id) });
     if (!config) throw new NotFoundException(`Config "${id}" not found`);
-    return config;
+    return toConfigRow(config);
   }
 
   /** Saves a config created in the UI. Ids are never reused, so experiments stay unambiguous. */
-  async createConfig(definition: AgentConfigDefinition) {
+  async createConfig(definition: AgentConfigDefinition): Promise<ConfigRow> {
     const existing = await this.db.query.agentConfigs.findFirst({
       where: eq(agentConfigs.id, definition.id),
     });
@@ -175,6 +207,6 @@ export class CatalogService {
         contentHash: contentHash(definition),
       })
       .returning();
-    return row;
+    return toConfigRow(row!);
   }
 }

@@ -269,15 +269,36 @@ export class RunStore {
     });
   }
 
-  /** Returns a run this worker gave up for its own reasons (shutdown) without an outcome. */
-  async release(run: ClaimedRun): Promise<void> {
+  /**
+   * Returns a run this worker gave up for its own reasons (shutdown) without an outcome,
+   * charging what the abandoned attempt already spent.
+   */
+  async release(run: ClaimedRun, costUsd: number | null): Promise<void> {
     await this.db.transaction(async (tx) => {
       await this.lockOwned(tx, run);
       await tx
         .update(runs)
         .set({ status: 'queued', leaseToken: null, leaseExpiresAt: null, workerId: null })
         .where(eq(runs.id, run.id));
+      if (costUsd) {
+        await tx
+          .update(experiments)
+          .set({ spentUsd: sql`${experiments.spentUsd} + ${costUsd}` })
+          .where(eq(experiments.id, run.experimentId));
+      }
     });
+  }
+
+  /**
+   * Charges an attempt whose lease was lost. Not fenced: the money was spent whoever owns the
+   * run now, and leaving it out would let the experiment pass its budget.
+   */
+  async chargeAbandoned(run: ClaimedRun, costUsd: number | null): Promise<void> {
+    if (!costUsd) return;
+    await this.db
+      .update(experiments)
+      .set({ spentUsd: sql`${experiments.spentUsd} + ${costUsd}` })
+      .where(eq(experiments.id, run.experimentId));
   }
 
   /**

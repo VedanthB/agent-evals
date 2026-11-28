@@ -4,7 +4,7 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import type { AgentConfigDefinition, Arm, ExperimentSnapshot } from '@agent-evals/contracts';
+import { configChanges, type Arm, type ExperimentSnapshot } from '@agent-evals/contracts';
 import {
   comparePaired,
   passAllK,
@@ -17,8 +17,8 @@ import {
 import { DATABASE, type Database } from '../database/database.module.js';
 import { checkResults, runEvents, runs } from '../database/schema.js';
 import { ExperimentsService } from '../experiments/experiments.service.js';
-import { minimumDetectableEffect } from '../experiments/planning.js';
-import { passRatePairs } from './pairing.js';
+import { typicalDetectableEffect } from '../experiments/planning.js';
+import { passRatePairs } from '../experiments/pairing.js';
 
 type RunRow = typeof runs.$inferSelect;
 
@@ -40,28 +40,6 @@ function distribution(values: number[]): Distribution {
 }
 
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-
-/** Field-by-field differences between two configs, for "what changed" in the report. */
-export function diffConfigs(baseline: AgentConfigDefinition, candidate: AgentConfigDefinition) {
-  const fields: { field: string; baseline: unknown; candidate: unknown }[] = [];
-  const compare = (field: string, a: unknown, b: unknown) => {
-    if (JSON.stringify(a) !== JSON.stringify(b)) fields.push({ field, baseline: a, candidate: b });
-  };
-  compare('provider', baseline.model.provider, candidate.model.provider);
-  compare('model', baseline.model.id, candidate.model.id);
-  compare('reasoning', baseline.model.reasoning, candidate.model.reasoning);
-  compare('routing', baseline.model.routing ?? null, candidate.model.routing ?? null);
-  compare(
-    'mockErrorRate',
-    baseline.model.mockErrorRate ?? null,
-    candidate.model.mockErrorRate ?? null,
-  );
-  compare('toolsets', [...baseline.toolsets].sort(), [...candidate.toolsets].sort());
-  compare('skills', [...baseline.skills].sort(), [...candidate.skills].sort());
-  compare('memory', baseline.memory, candidate.memory);
-  compare('maxTurns', baseline.maxTurns, candidate.maxTurns);
-  return fields;
-}
 
 @Injectable()
 export class ReportsService {
@@ -254,7 +232,7 @@ export class ReportsService {
       experiment: summary,
       hypothesis: experiment.hypothesis,
       hermes: snapshot.hermes,
-      configChanges: diffConfigs(
+      configChanges: configChanges(
         snapshot.configs.baseline.definition,
         snapshot.configs.candidate.definition,
       ),
@@ -281,7 +259,7 @@ export class ReportsService {
     const sd = comparison.sdDifference;
     return {
       sdDifference: sd,
-      typicalDetectable: minimumDetectableEffect(comparison.n),
+      typicalDetectable: typicalDetectableEffect(comparison.n),
       tasksFor10Points: sd === null ? null : tasksNeeded(sd, 0.1),
       tasksFor20Points: sd === null ? null : tasksNeeded(sd, 0.2),
     };

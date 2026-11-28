@@ -17,6 +17,11 @@ export class CatalogController {
     return this.catalog.getSuite(id);
   }
 
+  @Get('tasks')
+  listTasks() {
+    return this.catalog.listTasks();
+  }
+
   /** Task ids contain a slash (`<suite>/<task>`), so the id is split across two segments. */
   @Get('tasks/:suiteId/:taskId')
   getTask(@Param('suiteId') suiteId: string, @Param('taskId') taskId: string) {

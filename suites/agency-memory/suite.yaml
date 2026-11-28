@@ -6,7 +6,6 @@ description: >-
   contacts. The memory also holds superseded entries and look-alike distractors, so the tasks
   measure whether the agent applies the current facts correctly, not only whether it has them.
 defaults:
-  maxTurns: 20
   timeoutSeconds: 300
 scenario:
   # Loaded into Hermes MEMORY.md only when a config turns memory on (limit 2,200 chars joined).

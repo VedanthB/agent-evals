@@ -1,9 +1,9 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm';
-import type { RunDetail, RunOutcome, RunSummary } from '@agent-evals/contracts';
+import type { RunDetail, RunEventsPage, RunOutcome, RunSummary } from '@agent-evals/contracts';
 import { DATABASE, type Database } from '../database/database.module.js';
 import { checkResults, runArtifacts, runEvents, runs } from '../database/schema.js';
-import { toRunSummary } from '../experiments/experiments.service.js';
+import { toRunSummary } from './run-summary.js';
 
 const MAX_EVENTS_PER_PAGE = 500;
 
@@ -12,7 +12,6 @@ export class RunsService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   private async row(id: string) {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new BadRequestException('Invalid run id');
     const row = await this.db.query.runs.findFirst({ where: eq(runs.id, id) });
     if (!row) throw new NotFoundException(`Run "${id}" not found`);
     return row;
@@ -79,24 +78,41 @@ export class RunsService {
     return { ...detail, checks, artifacts };
   }
 
-  /** Trace events after `afterSeq` for an attempt (the latest one by default). */
-  async events(id: string, afterSeq: number, attempt?: number) {
+  /**
+   * Trace events of an attempt (the latest one by default) in the order they were stored, a
+   * page at a time, after the position `after` from a previous page (0 for the start). The
+   * position is the row id, not `seq`: protocol errors carry synthetic seqs far above the
+   * real ones, which would make a seq cursor skip every real event stored after them.
+   */
+  async events(id: string, after: number, attempt?: number): Promise<RunEventsPage> {
+    // The status is read first: if it says finished, every event of the attempt is already stored.
     const row = await this.row(id);
     const selected = attempt ?? row.attempt;
-    const events = await this.db
+    const rows = await this.db
       .select({
+        id: runEvents.id,
         seq: runEvents.seq,
         ts: runEvents.ts,
         type: runEvents.type,
         payload: runEvents.payload,
       })
       .from(runEvents)
-      .where(
-        and(eq(runEvents.runId, id), eq(runEvents.attempt, selected), gt(runEvents.seq, afterSeq)),
-      )
-      .orderBy(asc(runEvents.seq))
-      .limit(MAX_EVENTS_PER_PAGE);
-    return { attempt: selected, status: row.status, events };
+      .where(and(eq(runEvents.runId, id), eq(runEvents.attempt, selected), gt(runEvents.id, after)))
+      .orderBy(asc(runEvents.id))
+      .limit(MAX_EVENTS_PER_PAGE + 1);
+    const page = rows.slice(0, MAX_EVENTS_PER_PAGE);
+    return {
+      attempt: selected,
+      status: row.status,
+      events: page.map((event) => ({
+        seq: event.seq,
+        ts: event.ts.toISOString(),
+        type: event.type,
+        payload: event.payload,
+      })),
+      cursor: page.at(-1)?.id ?? after,
+      hasMore: rows.length > MAX_EVENTS_PER_PAGE,
+    };
   }
 
   async artifact(id: string, kind: 'workspace' | 'messages' | 'log', attempt?: number) {

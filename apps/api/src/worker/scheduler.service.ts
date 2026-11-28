@@ -20,6 +20,7 @@ import { SlotPool } from './sandbox.js';
 const POLL_MS = 1_000;
 const HOUSEKEEPING_MS = 3_000;
 const SHUTDOWN_GRACE_MS = 20_000;
+const SNAPSHOT_CACHE_SIZE = 8;
 
 /**
  * The worker loop: fills free slots with queued runs, runs housekeeping, and on shutdown
@@ -81,13 +82,22 @@ export class SchedulerService implements OnApplicationBootstrap, OnApplicationSh
     await this.mock?.close();
   }
 
-  /** Experiment snapshots never change, so each is read once per process. */
+  /**
+   * Experiment snapshots never change, so each is read once per process. The cache keeps the
+   * most recently used few, since a worker only ever runs a handful of experiments at a time.
+   */
   private snapshotFor(experimentId: string): Promise<ExperimentSnapshot> {
     let snapshot = this.snapshots.get(experimentId);
-    if (!snapshot) {
+    if (snapshot) {
+      this.snapshots.delete(experimentId); // re-insert: Map order doubles as recency
+    } else {
       snapshot = this.store.experimentSnapshot(experimentId);
       snapshot.catch(() => this.snapshots.delete(experimentId));
-      this.snapshots.set(experimentId, snapshot);
+    }
+    this.snapshots.set(experimentId, snapshot);
+    if (this.snapshots.size > SNAPSHOT_CACHE_SIZE) {
+      const oldest = this.snapshots.keys().next().value;
+      if (oldest !== undefined) this.snapshots.delete(oldest);
     }
     return snapshot;
   }
