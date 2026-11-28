@@ -29,7 +29,7 @@ import { createRedactor } from './redaction.js';
 import {
   LeaseLostError,
   MAX_ATTEMPTS,
-  LEASE_SECONDS,
+  HEARTBEAT_MS,
   type ClaimedRun,
   type RunStore,
   type StoredEvent,
@@ -290,8 +290,9 @@ export class RunExecutor {
           solution,
           referenceAnswer,
           errorRate: configDef.model.mockErrorRate ?? 0,
-          // Seeded by cell and attempt, so a rerun of the experiment repeats exactly.
-          seed: `${configDef.id}:${run.taskId}:${run.trial}:${run.attempt}`,
+          // Seeded by cell and attempt, so a rerun of the experiment repeats exactly. The
+          // arm is part of the seed so an A/A experiment draws two independent samples.
+          seed: `${run.arm}:${configDef.id}:${run.taskId}:${run.trial}:${run.attempt}`,
         }),
       );
       return { baseUrl: this.deps.mock.baseUrlFor(mockKey), apiKey: 'mock', mockKey };
@@ -331,25 +332,22 @@ export class RunExecutor {
     };
     shutdown.addEventListener('abort', onShutdown, { once: true });
 
-    const heartbeat = setInterval(
-      () => {
-        this.deps.store
-          .heartbeat(run)
-          .then(({ cancelRequested }) => {
-            if (cancelRequested && !cancelled) {
-              cancelled = true;
-              handle.cancel();
-            }
-          })
-          .catch((error: unknown) => {
-            if (error instanceof LeaseLostError) {
-              leaseLost = true;
-              handle.cancel();
-            }
-          });
-      },
-      (LEASE_SECONDS * 1000) / 3,
-    );
+    const heartbeat = setInterval(() => {
+      this.deps.store
+        .heartbeat(run)
+        .then(({ cancelRequested }) => {
+          if (cancelRequested && !cancelled) {
+            cancelled = true;
+            handle.cancel();
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof LeaseLostError) {
+            leaseLost = true;
+            handle.cancel();
+          }
+        });
+    }, HEARTBEAT_MS);
 
     let buffer: StoredEvent[] = [];
     let lastFlush = Date.now();

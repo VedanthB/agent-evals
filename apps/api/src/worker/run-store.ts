@@ -12,6 +12,11 @@ import type { CheckOutcome } from '../scoring/checks.js';
 
 export const MAX_ATTEMPTS = 3;
 export const LEASE_SECONDS = 60;
+/**
+ * Heartbeats extend the lease and bring a cancel request back to the run, so they are far more
+ * frequent than the lease needs: a cancel takes effect within seconds.
+ */
+export const HEARTBEAT_MS = 5_000;
 
 export class LeaseLostError extends Error {
   constructor(runId: string) {
