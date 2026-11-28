@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { keepPreviousData, useQuery } from '@tanstack/vue-query';
 import { refDebounced } from '@vueuse/core';
 import { toast } from 'vue-sonner';
 import { ArrowUpDown, ChevronRight } from '@lucide/vue';
-import type { CreateExperiment, ExperimentEstimate } from '@agent-evals/contracts';
+import type { CreateExperiment } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import ConfirmAction from '@/components/common/ConfirmAction.vue';
 import FormField from '@/components/common/FormField.vue';
@@ -27,9 +26,17 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import { api, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 import { usd } from '@/lib/format';
-import { useConfigs, useCreateExperiment, useExperiment, useSuite, useSuites } from '@/lib/queries';
+import {
+  useConfigs,
+  useCreateExperiment,
+  useEstimate,
+  useExperiment,
+  useExperimentDefinition,
+  useSuite,
+  useSuites,
+} from '@/lib/queries';
 import { cn } from '@/lib/utils';
 
 const route = useRoute();
@@ -54,12 +61,17 @@ const form = reactive({
 const taskIds = ref<string[] | null>(null);
 const errors = ref<Record<string, string>>({});
 
-// Duplicating an experiment copies its plan; the name says it is a rerun.
+// Duplicating an experiment copies its plan once (the source keeps polling while it runs, and
+// later updates must not overwrite edits); the name says it is a rerun.
 const source = useExperiment(() => query('from'));
+const sourceDefinition = useExperimentDefinition(() => query('from'));
+let planCopied = false;
+let tasksCopied = false;
 watch(
   () => source.data.value,
   (experiment) => {
-    if (!experiment) return;
+    if (!experiment || planCopied) return;
+    planCopied = true;
     Object.assign(form, {
       name: `${experiment.name} (rerun)`,
       hypothesis: experiment.hypothesis,
@@ -77,6 +89,21 @@ const suite = useSuite(() => form.suiteId);
 watch(
   () => form.suiteId,
   () => (taskIds.value = null),
+);
+// A duplicated subset experiment keeps its subset. This runs once the suite has loaded, after
+// the suite change above has reset the selection.
+watch(
+  () => [sourceDefinition.data.value, suite.data.value] as const,
+  ([definition, loaded]) => {
+    if (tasksCopied || !definition || !loaded || loaded.id !== definition.suite.definition.id)
+      return;
+    tasksCopied = true;
+    const chosen = new Set(definition.tasks.map((task) => task.id));
+    const all = loaded.tasks.map((task) => task.id);
+    const kept = all.filter((id) => chosen.has(id));
+    taskIds.value = kept.length === all.length || kept.length === 0 ? null : kept;
+  },
+  { immediate: true },
 );
 
 const baseline = computed(() => configs.data.value?.find((c) => c.id === form.baselineConfigId));
@@ -128,23 +155,14 @@ const planReady = computed(
 
 // The estimate only needs the plan; placeholder words stand in for an unfinished name.
 const estimateInput = refDebounced(
-  computed(() =>
-    JSON.stringify({
-      ...payload.value,
-      name: payload.value.name || 'draft',
-      hypothesis: payload.value.hypothesis || 'draft',
-    }),
-  ),
+  computed<CreateExperiment>(() => ({
+    ...payload.value,
+    name: payload.value.name || 'draft',
+    hypothesis: payload.value.hypothesis || 'draft',
+  })),
   300,
 );
-const estimate = useQuery({
-  queryKey: computed(() => ['estimate', estimateInput.value]),
-  queryFn: () =>
-    api.post<ExperimentEstimate>('/experiments/estimate', JSON.parse(estimateInput.value)),
-  enabled: planReady,
-  placeholderData: keepPreviousData,
-  retry: false,
-});
+const estimate = useEstimate(estimateInput, planReady);
 
 function validate() {
   const problems: Record<string, string> = {};
@@ -210,7 +228,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           <div>
             <h2 id="question-heading" class="flex items-center gap-2.5 text-base">
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
                 >1</span
               >
               Question
@@ -248,7 +266,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           <div>
             <h2 id="configs-heading" class="flex items-center gap-2.5 text-base">
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
                 >2</span
               >
               Configs
@@ -327,7 +345,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
           <div>
             <h2 id="tasks-heading" class="flex items-center gap-2.5 text-base">
               <span
-                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+                class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
                 >3</span
               >
               Tasks
@@ -405,7 +423,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
         <section class="space-y-5" aria-labelledby="effort-heading">
           <h2 id="effort-heading" class="flex items-center gap-2.5 text-base">
             <span
-              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-candidate-foreground"
+              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-strong"
               >4</span
             >
             Trials and budget
@@ -430,7 +448,7 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
               label="Budget"
               for="experiment-budget"
               :error="errors.budgetUsd"
-              hint="A hard cap: no run starts that could take spending past it."
+              hint="No run starts once the next one would go over it; runs already going finish."
             >
               <div class="relative w-40">
                 <span
@@ -513,12 +531,13 @@ const blocked = computed(() => Boolean(estimate.data.value?.blocker));
       </p>
       <p v-if="free">It’s free: both configs use the offline mock model.</p>
       <p v-else-if="estimate.data.value?.totalCostUsd != null">
-        Estimated cost {{ usd(estimate.data.value.totalCostUsd) }}. Spending stops before it would
-        pass your {{ usd(form.budgetUsd) }} budget.
+        Estimated cost {{ usd(estimate.data.value.totalCostUsd) }}. No run starts once the next one
+        would go over your {{ usd(form.budgetUsd) }} budget; runs already going finish, so spending
+        can end slightly above it if runs cost more than estimated.
       </p>
       <p v-else>
-        The cost can’t be estimated for this model. Spending stops before it would pass your
-        {{ usd(form.budgetUsd) }} budget.
+        No run starts once the next one would go over your {{ usd(form.budgetUsd) }} budget; runs
+        already going finish.
       </p>
     </ConfirmAction>
   </PageBody>

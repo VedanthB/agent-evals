@@ -78,7 +78,10 @@ State is never carried by colour alone: every badge and cell has an icon or patt
 - **Spacing:** a 4px base. Page padding 24px (32px on wide screens), 24px between sections, 16–20px inside panels. Table rows are 40px; matrix cells are 20px squares with a 4px gap, so every run has a 24px target zone (WCAG 2.5.8).
 - **Shape:** radius 8px for panels and inputs, 6px for buttons and badges.
 - **Depth:** borders first. Panels get no shadow; popovers and dialogs get an offset, blurred shadow.
-- **Motion:** 150–200ms ease-out, for state changes only. Running cells pulse unless `prefers-reduced-motion` is set.
+- **Motion:** 150–350ms, for state changes and orientation only, never decoration. Two libraries, each with one job:
+  - `motion-v` for shared-element motion: the sidebar's active background and each tab bar's underline slide to the new item (`layoutId`, a soft spring), pages fade up 6px on entry, and the Overview's steps and numbers stagger in by 40ms.
+  - `@formkit/auto-animate` (`v-auto-animate`) for lists that change under the reader: table bodies and lists animate rows in, out and into their new order when filters, sorting or live runs change them.
+  - `MotionConfig reduced-motion="user"` wraps the app, so `prefers-reduced-motion` turns the transforms off; auto-animate honours it too. Running cells pulse unless it is set.
 - **Browser surfaces are themed:**
   - Focus ring: 2px solid primary, offset 2px (at 50% it fell below the 3:1 that WCAG 1.4.11 asks of focus indicators).
   - Selection: primary at 15%.
@@ -91,24 +94,29 @@ From shadcn-vue: Sidebar, Breadcrumb, Button, Badge, Table, Tabs, Tooltip, Hover
 
 Product components (`src/components`), each a single responsibility:
 
-| Component                                    | What it shows                                                                                  |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `VerdictSummary`                             | The verdict sentence, interval bar, task count and detectable effect                           |
-| `IntervalBar`                                | An SVG estimate with its 95% interval on a zero-centred scale                                  |
-| `ComparisonTable`                            | Metrics as rows; baseline, candidate and difference as columns                                 |
-| `TaskMatrix`                                 | Tasks × trials per arm, deltas, Improved/Regressed/Unchanged filters                           |
-| `OutcomeCell`, `OutcomeBadge`, `StatusBadge` | Run and experiment state, with icon and word                                                   |
-| `ConfigDiff`                                 | What changed between the two configs                                                           |
-| `TraceTimeline`                              | Prompt, reasoning, tool calls with arguments and results, final reply                          |
-| `ChecksList`                                 | Checks with evidence, failed ones first                                                        |
-| `WorkspaceFiles`                             | The files the agent left, as a tree with a viewer                                              |
-| `InfoTip`                                    | One-sentence explanations on hover, focus, click and tap, each with a specific accessible name |
-| `TaskDetails`, `TaskSheet`                   | A task's prompt and checks, on its page or in a side panel beside the report                   |
-| `SearchInput`                                | Search field with a clear button and Escape to clear                                           |
+| Component                                    | What it shows                                                                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `VerdictSummary`                             | The verdict sentence, interval bar, task count and detectable effect                            |
+| `IntervalBar`                                | An SVG estimate with its 95% interval on a zero-centred scale                                   |
+| `ComparisonTable`                            | Metrics as rows; baseline, candidate and difference as columns                                  |
+| `TaskMatrix`                                 | Tasks × trials per arm, deltas, Improved/Regressed/Unchanged filters                            |
+| `OutcomeCell`, `OutcomeBadge`, `StatusBadge` | Run and experiment state, with icon and word                                                    |
+| `ConfigDiff`                                 | What changed between the two configs                                                            |
+| `TraceTimeline`                              | Prompt, reasoning, tool calls with arguments and results, final reply                           |
+| `ChecksList`                                 | Checks with evidence, failed ones first                                                         |
+| `WorkspaceFiles`                             | The files the agent left, as a tree with a viewer                                               |
+| `InfoTip`                                    | One-sentence explanations on hover, focus, click and tap, each with a specific accessible name  |
+| `TaskDetails`, `TaskSheet`                   | A task's prompt and checks, on its page or in a side panel beside the report                    |
+| `SearchInput`                                | Search field with a clear button and Escape to clear                                            |
+| `TabNav`                                     | Line tabs whose underline slides to the selected tab; one `id` per tab bar                      |
+| `CommandMenu`                                | ⌘K / Ctrl+K palette: actions, pages, experiments, configs and tasks, matched on name or id      |
+| `TaskAnatomy`                                | A real task taken apart: instructions, starting files, checks, and how checks become a result   |
+| `SuiteSection`                               | One suite: what it tests, its shared memory, and each task with what it measures and its checks |
 
 ## Layout
 
-- **App shell:** a white sidebar (240px, collapses to icons) with a primary "New experiment" button, navigation in two groups (Evaluate: Overview, Experiments; Define: Configs, Tasks) with counts, and system status in its footer. The content sits on a grey canvas, in white cards, under a white header bar with breadcrumb and page actions.
+- **App shell:** a white sidebar (240px, collapses to icons) with a primary "New experiment" button, navigation in two groups (Evaluate: Overview, Experiments; Define: Configs, Tasks) with counts, and system status in its footer. The content sits on a grey canvas, in white cards, under a white header bar with breadcrumb, page actions and a search field that opens the ⌘K menu.
+- **Tasks page:** leads with "What a task is", one real task taken apart (instructions, starting files, checks, result), then each suite as a section listing its tasks with what each measures and its checks, then the guide to adding a task.
 - **Overview (home):** the five-step "How it works" strip (one step per requirement of the brief, dismissible), a summary row of four numbers with context, a forest plot of every experiment's result on one scale, recent failures to inspect, what is running, and next steps ticked off from what has actually happened.
 - **Experiment page:** a header with title, configs, status and actions, then tabs:
   - **Overview:** verdict, comparison table, what changed.
@@ -118,17 +126,17 @@ Product components (`src/components`), each a single responsibility:
 - **Run inspector:** header metrics, checks on the left, and on the right a trace with Files and Log tabs. A link opens the other config's run for the same task and trial.
 - **Widths:** laptop and tablet (1024px and up). Below 1280px the sidebar starts collapsed to icons and the experiments list folds spend and date into the name's subline. Below 1280px the run inspector stacks as checks, then trace, then reply and prompt.
 - **State in the URL:** tabs and filters (experiment tab, task filter, run filters, run inspector tab) live in the query string, so any view can be linked and survives a reload.
-- **Keyboard:** a skip link leads to the content; J and K step through runs in the inspector.
+- **Keyboard:** a skip link leads to the content; ⌘K or Ctrl+K opens the search menu; J and K step through runs in the inspector.
 
 ## Refusals
 
 These come from the owner's anti-goals and the craft floor:
 
 - stat-tile "hero metrics" (the Overview's summary row is the one exception: four numbers, each with context and a link, never a headline on its own);
-- grids of identical cards as page structure, and nested cards;
+- grids of identical cards as page structure, and nested cards (step strips use borderless tinted tiles inside one panel);
 - labels or eyebrows above headings;
 - gradient text and decorative charts;
 - thick coloured side borders on callouts;
 - emoji;
 - monospace used as a "technical" costume;
-- modals except for the spend confirmation and destructive actions.
+- modals except for the spend confirmation, destructive actions and the ⌘K search menu.

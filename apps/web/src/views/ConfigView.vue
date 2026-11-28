@@ -26,6 +26,8 @@ import { toYaml } from '@/lib/yaml';
 import { useConfigs, useExperiments } from '@/lib/queries';
 
 const props = defineProps<{ id: string }>();
+// The config list is small and already cached for the sidebar, so the page reads from it
+// rather than fetching one config, and finds the source of a duplicate there too.
 const configs = useConfigs();
 const experiments = useExperiments();
 

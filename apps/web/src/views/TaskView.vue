@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import ErrorState from '@/components/common/ErrorState.vue';
+import TabNav from '@/components/common/TabNav.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import FileBrowser from '@/components/runs/FileBrowser.vue';
 import TaskDetails from '@/components/tasks/TaskDetails.vue';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useSuite, useTask } from '@/lib/queries';
+import { useQueryParam } from '@/lib/route-state';
 
 const props = defineProps<{ suiteId: string; taskSlug: string }>();
 const task = useTask(() => `${props.suiteId}/${props.taskSlug}`);
 const suite = useSuite(() => props.suiteId);
 
-const files = ref<'fixtures' | 'checks' | 'solution'>('fixtures');
+/** The file tab lives in the URL like every other tab, so a check script can be linked. */
+type FileTab = 'fixtures' | 'checks' | 'solution';
+const files = useQueryParam<FileTab>('files', 'fixtures', ['fixtures', 'checks', 'solution']);
 const definition = computed(() => task.data.value?.definition);
 const defaults = computed(() => suite.data.value?.definition.defaults);
 </script>
@@ -21,7 +25,7 @@ const defaults = computed(() => suite.data.value?.definition.defaults);
 <template>
   <PageHeader
     :crumbs="[
-      { label: 'Suites', to: '/suites' },
+      { label: 'Tasks', to: '/suites' },
       { label: suite.data.value?.name ?? suiteId, to: `/suites/${suiteId}` },
       { label: task.data.value?.title ?? taskSlug },
     ]"
@@ -32,8 +36,12 @@ const defaults = computed(() => suite.data.value?.definition.defaults);
       <span class="font-mono text-[13px]">suites/{{ suiteId }}/tasks/{{ taskSlug }}/task.yaml</span>
       <span v-if="definition.tags.length">{{ definition.tags.join(' · ') }}</span>
       <span class="tabular-nums">
-        Up to {{ definition.limits.maxTurns ?? defaults?.maxTurns ?? '—' }} turns ·
-        {{ definition.limits.timeoutSeconds ?? defaults?.timeoutSeconds ?? '—' }} s
+        {{
+          definition.limits.maxTurns
+            ? `Up to ${definition.limits.maxTurns} turns`
+            : 'Turn limit from the config'
+        }}
+        · {{ definition.limits.timeoutSeconds ?? defaults?.timeoutSeconds ?? '—' }} s
       </span>
     </template>
   </PageHeader>
@@ -54,11 +62,14 @@ const defaults = computed(() => suite.data.value?.definition.defaults);
         <section aria-labelledby="files-heading" class="space-y-3">
           <h2 id="files-heading" class="text-base">Files</h2>
           <Tabs v-model="files" class="gap-3">
-            <TabsList variant="line" class="w-full justify-start border-b pb-[5px]">
-              <TabsTrigger value="fixtures" class="flex-none px-3">Starting files</TabsTrigger>
-              <TabsTrigger value="checks" class="flex-none px-3">Check scripts</TabsTrigger>
-              <TabsTrigger value="solution" class="flex-none px-3">Reference solution</TabsTrigger>
-            </TabsList>
+            <TabNav
+              id="task-files"
+              :tabs="[
+                { value: 'fixtures', label: 'Starting files' },
+                { value: 'checks', label: 'Check scripts' },
+                { value: 'solution', label: 'Reference solution' },
+              ]"
+            />
             <TabsContent value="fixtures">
               <p class="mb-3 text-sm text-muted-foreground">
                 Copied into the agent’s workspace before the run.

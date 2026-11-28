@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { ExternalLink } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import { Button } from '@/components/ui/button';
@@ -11,16 +10,21 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { taskSlug } from '@/lib/format';
-import { useTask } from '@/lib/queries';
+import { useExperimentTask } from '@/lib/queries';
+import { taskPath } from '@/lib/paths';
 import TaskDetails from './TaskDetails.vue';
 
-/** A task's prompt and checks beside the report, so reading it doesn't lose your place. */
-const props = defineProps<{ taskId: string | null }>();
+/**
+ * A task's prompt and checks beside the report, so reading it doesn't lose your place. It
+ * shows the task as the experiment ran it, from the snapshot.
+ */
+const props = defineProps<{ experimentId: string; taskId: string | null }>();
 const emit = defineEmits<{ close: [] }>();
 
-const task = useTask(computed(() => props.taskId ?? ''));
-const suiteId = computed(() => props.taskId?.split('/')[0] ?? '');
+const task = useExperimentTask(
+  () => props.experimentId,
+  () => props.taskId ?? '',
+);
 </script>
 
 <template>
@@ -46,7 +50,7 @@ const suiteId = computed(() => props.taskId?.split('/')[0] ?? '');
         <template v-else-if="task.data.value">
           <TaskDetails :definition="task.data.value.definition" compact />
           <Button variant="outline" as-child>
-            <RouterLink :to="`/suites/${suiteId}/tasks/${taskSlug(taskId ?? '')}`">
+            <RouterLink :to="taskPath(taskId ?? '')">
               <ExternalLink /> Open the task page, with its files
             </RouterLink>
           </Button>

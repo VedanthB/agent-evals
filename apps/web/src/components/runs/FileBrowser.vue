@@ -77,7 +77,7 @@ const diff = computed(() => {
 
 const statusStyle: Record<Exclude<Status, null>, { label: string; class: string }> = {
   added: { label: 'New', class: 'text-success-foreground' },
-  modified: { label: 'Changed', class: 'text-candidate-foreground' },
+  modified: { label: 'Changed', class: 'text-primary-strong' },
   deleted: { label: 'Deleted', class: 'text-danger-foreground' },
   unchanged: { label: 'Unchanged', class: 'text-muted-foreground' },
 };

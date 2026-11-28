@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import { Copy, Plus } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import TableSkeleton from '@/components/common/TableSkeleton.vue';
@@ -17,14 +16,10 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useConfigs } from '@/lib/queries';
+import { useRowLink } from '@/lib/row-link';
 
-const router = useRouter();
+const openRow = useRowLink();
 const configs = useConfigs();
-
-function open(event: MouseEvent, id: string) {
-  if ((event.target as HTMLElement).closest('a, button') || event.metaKey || event.ctrlKey) return;
-  void router.push(`/configs/${id}`);
-}
 </script>
 
 <template>
@@ -67,7 +62,7 @@ function open(event: MouseEvent, id: string) {
             v-for="config in configs.data.value"
             :key="config.id"
             class="cursor-pointer"
-            @click="open($event, config.id)"
+            @click="openRow($event, `/configs/${config.id}`)"
           >
             <TableCell class="max-w-72">
               <RouterLink

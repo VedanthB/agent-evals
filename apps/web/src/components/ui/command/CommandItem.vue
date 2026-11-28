@@ -41,8 +41,9 @@ const currentElement = useCurrentElement(itemRef);
 onMounted(() => {
   if (!(currentElement.value instanceof HTMLElement)) return;
 
-  // textValue to perform filter
-  allItems.value.set(id, currentElement.value.textContent ?? props.value?.toString() ?? '');
+  // Filter on the visible text plus `value`, so items can match on ids or slugs they don't show.
+  const searchable = [currentElement.value.textContent, props.value?.toString()];
+  allItems.value.set(id, searchable.filter(Boolean).join(' '));
 
   const groupId = groupContext?.id;
   if (groupId) {

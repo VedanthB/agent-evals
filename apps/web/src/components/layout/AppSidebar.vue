@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { motion } from 'motion-v';
 import { FlaskConical, LayoutDashboard, ListChecks, Plus, SlidersHorizontal } from '@lucide/vue';
 import {
   Sidebar,
@@ -16,6 +17,7 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar';
 import { useConfigs, useExperiments, useSuites } from '@/lib/queries';
+import { spring } from '@/lib/motion';
 import BrandMark from './BrandMark.vue';
 import SystemStatus from './SystemStatus.vue';
 
@@ -114,7 +116,19 @@ const isActive = (to: string) => {
         <SidebarGroupLabel>{{ group.label }}</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem v-for="item in group.items" :key="item.to">
-            <SidebarMenuButton as-child :is-active="isActive(item.to)" :tooltip="item.label">
+            <!-- The active background is one shared element that slides between items. -->
+            <motion.span
+              v-if="isActive(item.to)"
+              layout-id="sidebar-active"
+              class="absolute inset-0 rounded-md bg-sidebar-accent"
+              :transition="spring"
+            />
+            <SidebarMenuButton
+              as-child
+              :is-active="isActive(item.to)"
+              :tooltip="item.label"
+              class="relative data-active:bg-transparent"
+            >
               <RouterLink :to="item.to">
                 <component :is="item.icon" />
                 <span>{{ item.label }}</span>

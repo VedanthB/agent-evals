@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Activity, FlaskConical, Library, Wallet } from '@lucide/vue';
+import { motion } from 'motion-v';
 import type { ConfigRow, ExperimentSummary, SuiteRow } from '@agent-evals/contracts';
 import { count, usd } from '@/lib/format';
+import { stagger } from '@/lib/motion';
 
 /** Four numbers that say how much has been learned and what it cost. */
 const props = defineProps<{
@@ -58,24 +60,30 @@ const stats = computed(() => {
 
 <template>
   <section aria-label="Summary" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-    <RouterLink
-      v-for="stat in stats"
+    <motion.div
+      v-for="(stat, index) in stats"
       :key="stat.label"
-      :to="stat.to"
-      class="group rounded-lg border bg-card p-4 transition-colors hover:border-zinc-300"
+      :initial="{ opacity: 0, y: 8 }"
+      :animate="{ opacity: 1, y: 0 }"
+      :transition="stagger(index, 0.06)"
     >
-      <span class="flex items-center justify-between text-sm text-muted-foreground">
-        {{ stat.label }}
-        <component
-          :is="stat.icon"
-          class="size-4 text-muted-foreground/70 transition-colors group-hover:text-foreground"
-          aria-hidden="true"
-        />
-      </span>
-      <span class="mt-2 block text-2xl font-semibold tracking-tight tabular-nums">{{
-        stat.value
-      }}</span>
-      <span class="mt-1 block truncate text-xs text-muted-foreground">{{ stat.detail }}</span>
-    </RouterLink>
+      <RouterLink
+        :to="stat.to"
+        class="group block h-full rounded-lg border bg-card p-4 transition-colors hover:border-zinc-300"
+      >
+        <span class="flex items-center justify-between text-sm text-muted-foreground">
+          {{ stat.label }}
+          <component
+            :is="stat.icon"
+            class="size-4 text-muted-foreground/70 transition-colors group-hover:text-foreground"
+            aria-hidden="true"
+          />
+        </span>
+        <span class="mt-2 block text-2xl font-semibold tracking-tight tabular-nums">{{
+          stat.value
+        }}</span>
+        <span class="mt-1 block truncate text-xs text-muted-foreground">{{ stat.detail }}</span>
+      </RouterLink>
+    </motion.div>
   </section>
 </template>

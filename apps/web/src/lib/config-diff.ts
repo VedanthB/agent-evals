@@ -1,11 +1,16 @@
 /**
- * The settings that change an agent's behaviour, in a fixed order, formatted for people.
- * Mirrors `diffConfigs` in the API's report so the form and the report agree on what changed.
+ * The settings that change an agent's behaviour, formatted for people. Which fields exist and
+ * whether they differ come from `configChanges` in @agent-evals/contracts, the same function
+ * the report uses, so the form and the report always agree on what changed.
  */
-import type { AgentConfigDefinition } from '@agent-evals/contracts';
+import {
+  configChanges,
+  type AgentConfigDefinition,
+  type ConfigField as ConfigFieldKey,
+} from '@agent-evals/contracts';
 
 export interface ConfigField {
-  key: string;
+  key: ConfigFieldKey;
   label: string;
   hint: string;
   /** Values are identifiers (model ids, toolset and skill names) and read best in monospace. */
@@ -108,9 +113,11 @@ export function compareConfigs(
   baseline: AgentConfigDefinition,
   candidate: AgentConfigDefinition,
 ): ConfigDifference[] {
-  return configFields.map((field) => {
-    const a = field.value(baseline);
-    const b = field.value(candidate);
-    return { field, baseline: a, candidate: b, changed: a !== b };
-  });
+  const changed = new Set(configChanges(baseline, candidate).map((change) => change.field));
+  return configFields.map((field) => ({
+    field,
+    baseline: field.value(baseline),
+    candidate: field.value(candidate),
+    changed: changed.has(field.key),
+  }));
 }

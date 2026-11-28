@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { CircleCheck, CircleDashed } from '@lucide/vue';
 import type { ConfigRow, ExperimentSummary, HealthInfo } from '@agent-evals/contracts';
 import { hasInspectedRun } from '@/lib/journey';
+import { compareModelsPath, newConfigPath, tryMockAgentsPath } from '@/lib/samples';
 import { cn } from '@/lib/utils';
 
 /**
@@ -26,7 +27,7 @@ const steps = computed(() => [
     text: 'The two mock agents are free and finish in under a minute.',
     done: props.experiments.some((e) => e.status === 'completed'),
     cta: 'Start it',
-    to: '/experiments/new?baseline=mock-sloppy&candidate=mock-careful&suite=agency-core',
+    to: tryMockAgentsPath,
   },
   {
     title: 'See why a run failed',
@@ -40,7 +41,7 @@ const steps = computed(() => [
     text: 'Duplicate a config and change one thing, such as adding a skill.',
     done: props.configs.some((config) => config.source === 'ui'),
     cta: 'Duplicate',
-    to: '/configs/new?from=haiku-baseline',
+    to: newConfigPath,
   },
   {
     title: 'Connect real models',
@@ -58,7 +59,7 @@ const steps = computed(() => [
         providerOf.value.get(e.candidateConfigId) === 'openrouter',
     ),
     cta: 'Plan it',
-    to: '/experiments/new?baseline=haiku-baseline&candidate=sonnet-baseline&suite=agency-core',
+    to: compareModelsPath,
   },
 ]);
 

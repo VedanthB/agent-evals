@@ -55,7 +55,14 @@ const rows = computed<{ label: string; value: string; tone: Tone; hint: string }
           tone: 'ok',
           hint: 'Runs in progress across all experiments.',
         }
-      : { label: 'Worker', value: 'Idle', tone: 'off', hint: 'No runs in progress.' },
+      : data.runsWaiting > 0
+        ? {
+            label: 'Worker',
+            value: 'Not taking runs',
+            tone: 'down',
+            hint: `${data.runsWaiting} runs are ready but none has started. Check that the worker is running: docker compose logs worker.`,
+          }
+        : { label: 'Worker', value: 'Idle', tone: 'off', hint: 'No runs in progress.' },
   ];
 });
 

@@ -40,7 +40,7 @@ export const experimentStatus: Record<ExperimentStatus, StateStyle> = {
   running: {
     label: 'Running',
     icon: LoaderCircle,
-    text: 'text-candidate-foreground',
+    text: 'text-primary-strong',
     soft: 'bg-primary/10',
     description: 'Runs are in progress; the report fills in as they finish.',
   },
@@ -117,7 +117,7 @@ export const runOutcome: Record<RunOutcome | 'queued' | 'running', OutcomeStyle>
   running: {
     label: 'Running',
     icon: LoaderCircle,
-    text: 'text-candidate-foreground',
+    text: 'text-primary-strong',
     soft: 'bg-primary/10',
     description: 'In progress.',
     cell: 'border-primary bg-primary/20 animate-pulse',

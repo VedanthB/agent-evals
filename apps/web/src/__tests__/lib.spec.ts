@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentConfigDefinition } from '@agent-evals/contracts';
+import { CONFIG_FIELDS, type AgentConfigDefinition } from '@agent-evals/contracts';
 import { compareConfigs, configFields, isIdentifier } from '@/lib/config-diff';
 import { diffLines } from '@/lib/diff';
-import { percent, points, reflow, tokens, usd } from '@/lib/format';
+import { percent, points, reflow, seconds, tokens, usd } from '@/lib/format';
+import { taskPath } from '@/lib/paths';
 import { slugify } from '@/lib/slug';
 import { toYaml } from '@/lib/yaml';
 
@@ -14,6 +15,14 @@ describe('format', () => {
     expect(points(0.001)).toBe('0 pts');
     expect(points(Number.NaN)).toBe('—');
     expect(points(null)).toBe('—');
+  });
+
+  it('rounds durations before splitting minutes and seconds', () => {
+    expect(seconds(4.24)).toBe('4.2 s');
+    expect(seconds(9.97)).toBe('10 s');
+    expect(seconds(59.6)).toBe('1 min 0 s');
+    expect(seconds(119.6)).toBe('2 min 0 s');
+    expect(seconds(125)).toBe('2 min 5 s');
   });
 
   it('gives money precision that suits its size', () => {
@@ -91,6 +100,10 @@ const baseline: AgentConfigDefinition = {
 };
 
 describe('compareConfigs', () => {
+  it('labels exactly the fields the shared diff compares, in the same order', () => {
+    expect(configFields.map((field) => field.key)).toEqual([...CONFIG_FIELDS]);
+  });
+
   it('reports exactly the settings that differ', () => {
     const candidate = { ...baseline, id: 'haiku-playbook', skills: ['agency-playbook'] };
     const changed = compareConfigs(baseline, candidate).filter((row) => row.changed);
@@ -149,5 +162,13 @@ describe('slugify', () => {
   it('turns names into ids the API accepts', () => {
     expect(slugify('Haiku + agency playbook')).toBe('haiku-agency-playbook');
     expect(slugify('  Ünïcode — names!  ')).toBe('unicode-names');
+  });
+});
+
+describe('taskPath', () => {
+  it('builds a task page URL from its suite-qualified id', () => {
+    expect(taskPath('agency-core/dedupe-contacts')).toBe(
+      '/suites/agency-core/tasks/dedupe-contacts',
+    );
   });
 });

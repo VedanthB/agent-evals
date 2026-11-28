@@ -32,9 +32,10 @@ export function usdDelta(value: number | null | undefined): string {
 
 export function seconds(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return DASH;
-  if (value < 60) return `${value.toFixed(value < 10 ? 1 : 0)} s`;
-  const minutes = Math.floor(value / 60);
-  return `${minutes} min ${Math.round(value % 60)} s`;
+  // Round before splitting, so 119.6 s reads "2 min 0 s" rather than "1 min 60 s".
+  if (value < 59.5) return `${value.toFixed(value < 9.95 ? 1 : 0)} s`;
+  const total = Math.round(value);
+  return `${Math.floor(total / 60)} min ${total % 60} s`;
 }
 
 export function duration(ms: number | null | undefined): string {

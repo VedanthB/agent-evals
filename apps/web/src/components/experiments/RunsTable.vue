@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { ArrowDown, ArrowUp, ChevronsUpDown, X } from '@lucide/vue';
 import type { Arm, RunOutcome, RunSummary } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
@@ -25,6 +24,7 @@ import {
 } from '@/components/ui/table';
 import { count, duration, percent, taskSlug, usd } from '@/lib/format';
 import { useQueryParam } from '@/lib/route-state';
+import { useRowLink } from '@/lib/row-link';
 
 const props = defineProps<{
   runs: RunSummary[];
@@ -32,7 +32,7 @@ const props = defineProps<{
   titles: Map<string, string>;
 }>();
 
-const router = useRouter();
+const openRow = useRowLink();
 const PAGE = 100;
 
 // Filters live in the URL, so the Checks table can link straight to the failing runs.
@@ -110,11 +110,6 @@ function note(run: RunSummary) {
 }
 
 const shown = computed(() => filtered.value.slice(0, limit.value));
-
-function open(event: MouseEvent, id: string) {
-  if ((event.target as HTMLElement).closest('a') || event.metaKey || event.ctrlKey) return;
-  void router.push(`/runs/${id}`);
-}
 
 /** Turns and tool calls give way below 1280px so the table fits a tablet. */
 const columns: { key: SortKey; label: string; wide?: boolean }[] = [
@@ -212,12 +207,12 @@ const ariaSort = (key: SortKey) =>
             <TableHead class="hidden xl:table-cell">Why</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody v-auto-animate>
           <TableRow
             v-for="run in shown"
             :key="run.id"
             class="cursor-pointer"
-            @click="open($event, run.id)"
+            @click="openRow($event, `/runs/${run.id}`)"
           >
             <TableCell class="max-w-80">
               <RouterLink

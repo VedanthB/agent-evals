@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
 import type { ExperimentSummary } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
@@ -14,12 +13,13 @@ import {
 } from '@/components/ui/table';
 import { dateTime, timeAgo, usd } from '@/lib/format';
 import { useConfigs, useSuites } from '@/lib/queries';
+import { useRowLink } from '@/lib/row-link';
 import ExperimentProgress from './ExperimentProgress.vue';
 import ExperimentResult from './ExperimentResult.vue';
 
 defineProps<{ experiments: ExperimentSummary[] }>();
 
-const router = useRouter();
+const openRow = useRowLink();
 const configs = useConfigs();
 const suites = useSuites();
 
@@ -34,12 +34,6 @@ const suiteName = computed(() => {
 
 const live = (experiment: ExperimentSummary) =>
   experiment.status === 'running' || experiment.status === 'queued';
-
-function open(event: MouseEvent, id: string) {
-  // Let links, and modified clicks that open a new tab, behave natively.
-  if ((event.target as HTMLElement).closest('a') || event.metaKey || event.ctrlKey) return;
-  void router.push(`/experiments/${id}`);
-}
 </script>
 
 <template>
@@ -60,7 +54,7 @@ function open(event: MouseEvent, id: string) {
           v-for="experiment in experiments"
           :key="experiment.id"
           class="cursor-pointer"
-          @click="open($event, experiment.id)"
+          @click="openRow($event, `/experiments/${experiment.id}`)"
         >
           <TableCell class="min-w-64 whitespace-normal xl:max-w-0">
             <RouterLink :to="`/experiments/${experiment.id}`" class="font-medium hover:underline">

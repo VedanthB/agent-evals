@@ -24,6 +24,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -82,6 +83,8 @@
   --popover-foreground: oklch(0.141 0.005 285.823);
   --primary: oklch(0.546 0.245 262.881); /* blue-600, 5.2:1 */
   --primary-foreground: oklch(0.985 0 0);
+  /* Primary for small text and icons, including on primary/10 tints. Not an arm colour. */
+  --primary-strong: oklch(0.488 0.243 264.376); /* blue-700 */
   --secondary: oklch(0.967 0.001 286.375); /* zinc-100 */
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);

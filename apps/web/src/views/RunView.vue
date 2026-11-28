@@ -8,6 +8,7 @@ import ArmLabel from '@/components/common/ArmLabel.vue';
 import CodeBlock from '@/components/common/CodeBlock.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import OutcomeBadge from '@/components/common/OutcomeBadge.vue';
+import TabNav from '@/components/common/TabNav.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import ChecksList from '@/components/runs/ChecksList.vue';
@@ -19,7 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { reflow, taskSlug } from '@/lib/format';
 import { markInspectedRun } from '@/lib/journey';
 import { useQueryParam } from '@/lib/route-state';
@@ -31,9 +32,11 @@ import {
   useRun,
   useRunArtifact,
   useRunTrace,
-  useTask,
+  useExperimentTask,
+  useTaskIndex,
 } from '@/lib/queries';
 import { cn } from '@/lib/utils';
+import { taskPath } from '@/lib/paths';
 
 const props = defineProps<{ id: string }>();
 
@@ -44,9 +47,11 @@ const experimentId = computed(() => data.value?.experimentId ?? '');
 
 const experiment = useExperiment(experimentId);
 const definition = useExperimentDefinition(experimentId);
-const siblings = useExperimentRuns(experimentId, live);
-const task = useTask(computed(() => data.value?.taskId ?? ''));
-const trace = useRunTrace(() => props.id, live);
+const siblings = useExperimentRuns(experimentId);
+// The task as this run saw it (the experiment's snapshot), not the catalog's current version.
+const task = useExperimentTask(experimentId, () => data.value?.taskId ?? '');
+const taskIndex = useTaskIndex();
+const trace = useRunTrace(() => props.id);
 
 const router = useRouter();
 const tab = useQueryParam<'trace' | 'conversation' | 'files' | 'log'>('tab', 'trace', [
@@ -129,10 +134,8 @@ const showTreatment = computed(
     (Object.keys(treatment.value.skills).length > 0 || treatment.value.memory.expected > 0),
 );
 const changedSinceRun = computed(() => {
-  const snapshot = definition.data.value?.tasks.find((t) => t.id === data.value?.taskId);
-  return Boolean(
-    snapshot && task.data.value && snapshot.contentHash !== task.data.value.contentHash,
-  );
+  const current = taskIndex.data.value?.find((t) => t.id === data.value?.taskId);
+  return Boolean(current && task.data.value && current.contentHash !== task.data.value.contentHash);
 });
 </script>
 
@@ -251,12 +254,15 @@ const changedSinceRun = computed(() => {
         />
 
         <Tabs v-model="tab" class="min-w-0 gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <TabsList variant="line" class="w-full justify-start border-b pb-[5px]">
-            <TabsTrigger value="trace" class="flex-none px-3">Trace</TabsTrigger>
-            <TabsTrigger value="conversation" class="flex-none px-3">Conversation</TabsTrigger>
-            <TabsTrigger value="files" class="flex-none px-3">Files</TabsTrigger>
-            <TabsTrigger value="log" class="flex-none px-3">Log</TabsTrigger>
-          </TabsList>
+          <TabNav
+            id="run-tabs"
+            :tabs="[
+              { value: 'trace', label: 'Trace' },
+              { value: 'conversation', label: 'Conversation' },
+              { value: 'files', label: 'Files' },
+              { value: 'log', label: 'Log' },
+            ]"
+          />
           <TabsContent value="trace">
             <Skeleton v-if="trace.isPending.value" class="h-64 w-full" />
             <ErrorState
@@ -265,7 +271,7 @@ const changedSinceRun = computed(() => {
               :error="trace.error.value"
               @retry="trace.refetch()"
             />
-            <TraceTimeline v-else :events="trace.data.value ?? []" :live="live" />
+            <TraceTimeline v-else :events="trace.data.value?.events ?? []" :live="live" />
           </TabsContent>
           <TabsContent value="conversation">
             <p v-if="live" class="text-sm text-muted-foreground">
@@ -396,17 +402,17 @@ const changedSinceRun = computed(() => {
               </CollapsibleTrigger>
               <CollapsibleContent class="space-y-2 px-4 pb-4">
                 <p v-if="changedSinceRun" class="text-xs text-warning-foreground">
-                  This task has changed since the run; this is the current version.
+                  The task has changed since this run; this is the version the run saw.
                 </p>
                 <div
                   class="max-h-96 overflow-y-auto rounded-md border bg-subtle px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
                   v-text="reflow(task.data.value.definition.prompt)"
                 />
                 <RouterLink
-                  :to="`/suites/${task.data.value.suiteId}/tasks/${task.data.value.slug}`"
+                  :to="taskPath(task.data.value.id)"
                   class="text-sm text-primary hover:underline"
                 >
-                  Open the task
+                  {{ changedSinceRun ? 'Open the current task' : 'Open the task' }}
                 </RouterLink>
               </CollapsibleContent>
             </section>

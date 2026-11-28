@@ -18,7 +18,7 @@ const live = computed(() =>
       <h2 id="running-heading" class="text-base">Running now</h2>
       <span
         v-if="live.length"
-        class="inline-flex items-center gap-1.5 text-xs font-medium text-candidate-foreground"
+        class="inline-flex items-center gap-1.5 text-xs font-medium text-primary-strong"
       >
         <span
           class="size-1.5 rounded-full bg-primary motion-safe:animate-pulse"

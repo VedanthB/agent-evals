@@ -1,25 +1,41 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { computed } from 'vue';
+import { ListChecks } from '@lucide/vue';
 import CodeBlock from '@/components/common/CodeBlock.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import TableSkeleton from '@/components/common/TableSkeleton.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import SuiteSection from '@/components/tasks/SuiteSection.vue';
+import TaskAnatomy from '@/components/tasks/TaskAnatomy.vue';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useSuites } from '@/lib/queries';
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useSuites, useTask } from '@/lib/queries';
+import { exampleTaskId } from '@/lib/samples';
 
-const router = useRouter();
 const suites = useSuites();
+/** If the sample task was removed, the page simply opens with the suites. */
+const example = useTask(exampleTaskId);
+
+const totalTasks = computed(() =>
+  suites.data.value?.reduce((sum, suite) => sum + suite.taskCount, 0),
+);
+const description = computed(() => {
+  const counted =
+    totalTasks.value === undefined
+      ? ''
+      : `: ${totalTasks.value} tasks in ${suites.data.value?.length} suites`;
+  return `The jobs an experiment gives the agent${counted}. Each task has a grader, and an experiment runs one suite under two configs.`;
+});
 
 /** A minimal task, the shape suites/README.md documents in full. */
-const example = `id: sms-follow-up
+const sampleYaml = `id: sms-follow-up
 title: Write a follow-up text for a missed call
 tags: [messaging]
 prompt: |
@@ -45,69 +61,42 @@ const checkTypes = [
   ['unchanged', 'Files the agent must not modify are left as given.'],
   ['trajectory', 'Rules over the tool calls: required, forbidden, how many.'],
 ] as const;
-
-function open(event: MouseEvent, id: string) {
-  if ((event.target as HTMLElement).closest('a') || event.metaKey || event.ctrlKey) return;
-  void router.push(`/suites/${id}`);
-}
 </script>
 
 <template>
-  <PageHeader
-    :crumbs="[{ label: 'Suites' }]"
-    title="Suites"
-    description="A suite is a set of tasks with checks that decide pass or fail. Suites are defined as files in suites/ and loaded when the API starts."
-  />
+  <PageHeader :crumbs="[{ label: 'Tasks' }]" title="Tasks" :description="description" />
 
   <PageBody>
-    <TableSkeleton v-if="suites.isPending.value" :columns="4" :rows="3" />
+    <TaskAnatomy v-if="example.data.value" :task="example.data.value" />
+    <Skeleton v-else-if="example.isPending.value" class="h-72 rounded-lg" />
+
+    <TableSkeleton v-if="suites.isPending.value" :columns="3" :rows="6" />
     <ErrorState
       v-else-if="suites.isError.value"
       what="suites"
       :error="suites.error.value"
       @retry="suites.refetch()"
     />
-    <div v-else-if="suites.data.value" class="overflow-hidden rounded-lg border bg-card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-56">Suite</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead class="w-16 text-right">Tasks</TableHead>
-            <TableHead class="w-36 text-right">Scenario memory</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow
-            v-for="suite in suites.data.value"
-            :key="suite.id"
-            class="cursor-pointer"
-            @click="open($event, suite.id)"
-          >
-            <TableCell>
-              <RouterLink :to="`/suites/${suite.id}`" class="font-medium hover:underline">{{
-                suite.name
-              }}</RouterLink>
-              <span class="block font-mono text-xs text-muted-foreground">{{ suite.id }}</span>
-            </TableCell>
-            <TableCell class="whitespace-normal text-muted-foreground">
-              <p class="max-w-[90ch] text-pretty">{{ suite.description }}</p>
-            </TableCell>
-            <TableCell class="text-right tabular-nums">{{ suite.taskCount }}</TableCell>
-            <TableCell class="text-right tabular-nums text-muted-foreground">
-              {{
-                suite.definition.scenario.memory.length +
-                  suite.definition.scenario.userProfile.length || '—'
-              }}
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </div>
+    <Empty
+      v-else-if="suites.data.value?.length === 0"
+      class="rounded-lg border border-dashed bg-card py-16"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><ListChecks /></EmptyMedia>
+        <EmptyTitle>No suites loaded</EmptyTitle>
+        <EmptyDescription class="max-w-md">
+          Suites are folders under suites/ and load when the API starts. Add one as described below,
+          then restart.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+    <template v-else-if="suites.data.value">
+      <SuiteSection v-for="suite in suites.data.value" :key="suite.id" :suite="suite" />
+    </template>
 
     <section
       aria-labelledby="add-task-heading"
-      class="grid gap-6 rounded-lg border p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] bg-card"
+      class="grid gap-6 rounded-lg border bg-card p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
     >
       <div class="space-y-4">
         <div>
@@ -147,7 +136,7 @@ function open(event: MouseEvent, id: string) {
           </ul>
         </div>
         <p class="max-w-[65ch] text-sm text-pretty text-muted-foreground">
-          A task passes when every required check passes. Self-test new tasks with
+          Self-test new tasks with
           <span class="font-mono text-[13px] text-foreground"
             >pnpm --filter @agent-evals/api test:suites</span
           >, then restart with
@@ -158,7 +147,7 @@ function open(event: MouseEvent, id: string) {
       </div>
       <div class="min-w-0 space-y-2">
         <h3 class="text-sm">Example task.yaml</h3>
-        <CodeBlock :code="example" class="max-h-[28rem]" />
+        <CodeBlock :code="sampleYaml" class="max-h-[28rem]" />
       </div>
     </section>
   </PageBody>

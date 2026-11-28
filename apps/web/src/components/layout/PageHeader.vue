@@ -9,7 +9,9 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { Search } from '@lucide/vue';
 import { Skeleton } from '@/components/ui/skeleton';
+import { commandMenuOpen } from '@/lib/command-menu';
 
 export interface Crumb {
   label: string;
@@ -46,6 +48,20 @@ defineProps<{
     </Breadcrumb>
     <div class="ml-auto flex shrink-0 items-center gap-2">
       <slot name="toolbar" />
+      <button
+        type="button"
+        class="flex h-8 items-center gap-2 rounded-md border bg-subtle px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:w-64"
+        aria-label="Search experiments, configs and tasks"
+        aria-keyshortcuts="Meta+K Control+K"
+        @click="commandMenuOpen = true"
+      >
+        <Search class="size-4 shrink-0" aria-hidden="true" />
+        <span class="hidden flex-1 text-left md:inline">Search…</span>
+        <kbd
+          class="hidden rounded border bg-background px-1.5 font-mono text-[11px] text-muted-foreground md:inline"
+          >⌘K</kbd
+        >
+      </button>
     </div>
   </header>
 

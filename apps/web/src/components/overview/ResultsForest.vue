@@ -5,6 +5,7 @@ import type { ExperimentSummary, Verdict } from '@agent-evals/contracts';
 import VerdictBadge from '@/components/common/VerdictBadge.vue';
 import { Button } from '@/components/ui/button';
 import { points } from '@/lib/format';
+import { tryMockAgentsPath } from '@/lib/samples';
 import { cn } from '@/lib/utils';
 
 /**
@@ -62,11 +63,7 @@ const tone: Record<Verdict, string> = {
         The free mock agents give a first result in under a minute.
       </p>
       <Button class="mt-4" as-child>
-        <RouterLink
-          to="/experiments/new?baseline=mock-sloppy&candidate=mock-careful&suite=agency-core"
-        >
-          Run the mock experiment
-        </RouterLink>
+        <RouterLink :to="tryMockAgentsPath"> Run the mock experiment </RouterLink>
       </Button>
     </div>
 
@@ -85,7 +82,7 @@ const tone: Record<Verdict, string> = {
         </div>
         <span />
       </div>
-      <ul class="divide-y">
+      <ul v-auto-animate class="divide-y">
         <li v-for="experiment in rows" :key="experiment.id">
           <RouterLink
             :to="`/experiments/${experiment.id}`"

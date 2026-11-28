@@ -15,6 +15,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { useExperiments } from '@/lib/queries';
+import { tryMockAgentsPath } from '@/lib/samples';
 
 const experiments = useExperiments();
 </script>
@@ -54,14 +55,10 @@ const experiments = useExperiments();
       </EmptyHeader>
       <EmptyContent class="flex-row justify-center">
         <Button as-child>
-          <RouterLink
-            to="/experiments/new?baseline=mock-sloppy&candidate=mock-careful&suite=agency-core"
-          >
-            Try the mock agents
-          </RouterLink>
+          <RouterLink :to="tryMockAgentsPath"> Try the mock agents </RouterLink>
         </Button>
         <Button variant="outline" as-child>
-          <RouterLink to="/suites">Browse suites</RouterLink>
+          <RouterLink to="/suites">Browse tasks</RouterLink>
         </Button>
       </EmptyContent>
     </Empty>

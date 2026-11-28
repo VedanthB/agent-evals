@@ -3,7 +3,7 @@
  * experiment runs is polled, and only while it is live; finished data is fetched once.
  */
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import type {
   AgentConfigDefinition,
   ConfigRow,
@@ -17,12 +17,14 @@ import type {
   RunDetailView,
   RunEventsPage,
   RunOutcome,
+  RunStatus,
   RunSummary,
   RuntimeInfo,
   SkillRow,
   SuiteRow,
   SuiteWithTasks,
   TaskRow,
+  TaskSummary,
   TraceEventRow,
 } from '@agent-evals/contracts';
 import { api } from './api';
@@ -38,6 +40,8 @@ export const queryKeys = {
   definition: (id: string) => ['experiments', id, 'definition'] as const,
   runs: (id: string) => ['experiments', id, 'runs'] as const,
   run: (id: string) => ['runs', id] as const,
+  trace: (id: string) => ['runs', id, 'trace'] as const,
+  tasks: ['tasks'] as const,
   configs: ['configs'] as const,
   suites: ['suites'] as const,
   suite: (id: string) => ['suites', id] as const,
@@ -92,12 +96,17 @@ export function useExperimentDefinition(id: MaybeRefOrGetter<string>) {
   });
 }
 
-export function useExperimentRuns(id: MaybeRefOrGetter<string>, live: MaybeRefOrGetter<boolean>) {
+/**
+ * An experiment's runs. Polls while any of them is queued or running, judged from its own
+ * data so it neither stops early nor misses the last run finishing.
+ */
+export function useExperimentRuns(id: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => queryKeys.runs(toValue(id))),
     queryFn: () => api.get<RunSummary[]>(`/experiments/${toValue(id)}/runs`),
     enabled: computed(() => toValue(id) !== ''),
-    refetchInterval: () => (toValue(live) ? LIVE_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data?.some((run) => run.status !== 'finished') ? LIVE_POLL_MS : false,
   });
 }
 
@@ -110,22 +119,45 @@ export function useRun(id: MaybeRefOrGetter<string>) {
   });
 }
 
-/** All trace events of a run's latest attempt, following new ones while it is live. */
-export function useRunTrace(id: MaybeRefOrGetter<string>, live: MaybeRefOrGetter<boolean>) {
+/** The trace of a run's latest attempt, as far as it has been read. */
+export interface RunTrace {
+  attempt: number;
+  status: RunStatus;
+  events: TraceEventRow[];
+  /** Where the next poll continues from. */
+  cursor: number;
+}
+
+/**
+ * The trace of a run's latest attempt. Each poll asks only for events after the last one it
+ * has, and it polls until the server reports the run finished, which it reads before the
+ * events, so the last page is complete. A retry starts a new attempt and a fresh trace.
+ */
+export function useRunTrace(id: MaybeRefOrGetter<string>) {
+  const client = useQueryClient();
   return useQuery({
-    queryKey: computed(() => ['runs', toValue(id), 'trace'] as const),
-    queryFn: async () => {
-      const events: TraceEventRow[] = [];
-      let afterSeq = 0;
-      let page: RunEventsPage;
-      do {
-        page = await api.get<RunEventsPage>(`/runs/${toValue(id)}/events?afterSeq=${afterSeq}`);
-        events.push(...page.events);
-        afterSeq = page.events.at(-1)?.seq ?? afterSeq;
-      } while (page.events.length === 500);
-      return events;
+    queryKey: computed(() => queryKeys.trace(toValue(id))),
+    queryFn: async (): Promise<RunTrace> => {
+      const runId = toValue(id);
+      let trace = client.getQueryData<RunTrace>(queryKeys.trace(runId));
+      for (;;) {
+        const after = trace?.cursor ?? 0;
+        const page = await api.get<RunEventsPage>(`/runs/${runId}/events?after=${after}`);
+        if (trace && page.attempt !== trace.attempt && after > 0) {
+          trace = undefined; // a new attempt: read it from its first event
+          continue;
+        }
+        trace = {
+          attempt: page.attempt,
+          status: page.status,
+          events: [...(trace?.events ?? []), ...page.events],
+          cursor: page.cursor,
+        };
+        if (!page.hasMore || page.events.length === 0) return trace;
+      }
     },
-    refetchInterval: () => (toValue(live) ? LIVE_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data && query.state.data.status !== 'finished' ? LIVE_POLL_MS : false,
   });
 }
 
@@ -159,25 +191,19 @@ export function useRecentRuns(outcome: RunOutcome | undefined, limit: number) {
   });
 }
 
-/** Task titles by task id, from every suite in the catalog. */
+/** Every task's id, title, suite and tags: a few kilobytes, for search and run lists. */
+export function useTaskIndex() {
+  return useQuery({
+    queryKey: queryKeys.tasks,
+    queryFn: () => api.get<TaskSummary[]>('/tasks'),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Task titles by task id, from the task index. */
 export function useTaskTitles() {
-  const suites = useSuites();
-  const details = useQueries({
-    queries: computed(() =>
-      (suites.data.value ?? []).map((suite) => ({
-        queryKey: queryKeys.suite(suite.id),
-        queryFn: () => api.get<SuiteWithTasks>(`/suites/${suite.id}`),
-        staleTime: 5 * 60 * 1000,
-      })),
-    ),
-  });
-  return computed(() => {
-    const titles = new Map<string, string>();
-    for (const detail of details.value) {
-      for (const task of detail.data?.tasks ?? []) titles.set(task.id, task.title);
-    }
-    return titles;
-  });
+  const index = useTaskIndex();
+  return computed(() => new Map((index.data.value ?? []).map((task) => [task.id, task.title])));
 }
 
 export function useSuites() {
@@ -189,6 +215,22 @@ export function useSuite(id: MaybeRefOrGetter<string>) {
     queryKey: computed(() => queryKeys.suite(toValue(id))),
     queryFn: () => api.get<SuiteWithTasks>(`/suites/${toValue(id)}`),
     enabled: computed(() => toValue(id) !== ''),
+  });
+}
+
+/** A task exactly as an experiment ran it, from the experiment's snapshot; never changes. */
+export function useExperimentTask(
+  experimentId: MaybeRefOrGetter<string>,
+  taskId: MaybeRefOrGetter<string>,
+) {
+  return useQuery({
+    queryKey: computed(
+      () => [...queryKeys.experiment(toValue(experimentId)), 'tasks', toValue(taskId)] as const,
+    ),
+    queryFn: () =>
+      api.get<TaskRow>(`/experiments/${toValue(experimentId)}/tasks/${toValue(taskId)}`),
+    enabled: computed(() => toValue(experimentId) !== '' && toValue(taskId) !== ''),
+    staleTime: Infinity,
   });
 }
 
@@ -220,10 +262,17 @@ export function useRuntime() {
   });
 }
 
-export function useEstimate() {
-  return useMutation({
-    mutationFn: (input: CreateExperiment) =>
-      api.post<ExperimentEstimate>('/experiments/estimate', input),
+/** Cost, duration and sensitivity of a draft plan; shows the last estimate while the next loads. */
+export function useEstimate(
+  input: MaybeRefOrGetter<CreateExperiment>,
+  enabled: MaybeRefOrGetter<boolean>,
+) {
+  return useQuery({
+    queryKey: computed(() => ['estimate', toValue(input)] as const),
+    queryFn: () => api.post<ExperimentEstimate>('/experiments/estimate', toValue(input)),
+    enabled: computed(() => toValue(enabled)),
+    placeholderData: keepPreviousData,
+    retry: false,
   });
 }
 

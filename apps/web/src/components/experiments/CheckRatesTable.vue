@@ -70,7 +70,7 @@ const failures = (check: CheckPassRate) =>
             <TableHead class="w-28 text-right">Difference</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody v-auto-animate>
           <TableRow v-for="row in shown" :key="`${row.check.taskId}|${row.check.checkId}`">
             <TableCell>
               <RouterLink

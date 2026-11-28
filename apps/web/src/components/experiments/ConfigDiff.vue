@@ -95,7 +95,7 @@ const changes = computed(() => rows.value.filter((row) => row.changed));
               <Badge
                 v-if="row.changed"
                 variant="secondary"
-                class="ml-1 bg-primary/10 text-candidate-foreground"
+                class="ml-1 bg-primary/10 text-primary-strong"
                 >Changed</Badge
               >
             </span>

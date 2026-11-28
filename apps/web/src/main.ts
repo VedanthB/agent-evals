@@ -1,6 +1,7 @@
 import './styles/globals.css';
 
 import { createApp } from 'vue';
+import { createVAutoAnimate } from '@formkit/auto-animate/vue';
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 
 import App from './App.vue';
@@ -19,4 +20,10 @@ const queryClient = new QueryClient({
   },
 });
 
-createApp(App).use(router).use(VueQueryPlugin, { queryClient }).mount('#app');
+createApp(App)
+  .use(router)
+  .use(VueQueryPlugin, { queryClient })
+  // `v-auto-animate` on a list or table body: rows ease in, out and into place as filters
+  // change, instead of jumping. It respects the reduced-motion setting by default.
+  .directive('auto-animate', createVAutoAnimate({ duration: 180, easing: 'ease-out' }))
+  .mount('#app');

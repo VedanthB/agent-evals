@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import type { RunSummary } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import {
@@ -11,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { taskSlug, timeAgo } from '@/lib/format';
+import { useRowLink } from '@/lib/row-link';
 
 /** The newest failed runs: the quickest way to learn what agents get wrong. */
 defineProps<{
@@ -19,12 +19,7 @@ defineProps<{
   experimentName: (id: string) => string;
 }>();
 
-const router = useRouter();
-
-function open(event: MouseEvent, id: string) {
-  if ((event.target as HTMLElement).closest('a') || event.metaKey || event.ctrlKey) return;
-  void router.push(`/runs/${id}`);
-}
+const openRow = useRowLink();
 </script>
 
 <template>
@@ -47,12 +42,12 @@ function open(event: MouseEvent, id: string) {
           <TableHead class="pr-5 text-right">When</TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody v-auto-animate>
         <TableRow
           v-for="run in runs"
           :key="run.id"
           class="cursor-pointer"
-          @click="open($event, run.id)"
+          @click="openRow($event, `/runs/${run.id}`)"
         >
           <TableCell class="max-w-80 pl-5">
             <RouterLink :to="`/runs/${run.id}`" class="block truncate font-medium hover:underline">

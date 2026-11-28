@@ -6,6 +6,7 @@ import ArmLabel from '@/components/common/ArmLabel.vue';
 import ConfirmAction from '@/components/common/ConfirmAction.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
+import TabNav from '@/components/common/TabNav.vue';
 import TableSkeleton from '@/components/common/TableSkeleton.vue';
 import CheckRatesTable from '@/components/experiments/CheckRatesTable.vue';
 import ComparisonTable from '@/components/experiments/ComparisonTable.vue';
@@ -20,7 +21,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ApiError } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { useQueryParam } from '@/lib/route-state';
@@ -39,7 +40,7 @@ const experiment = computed(() => report.data.value?.experiment);
 const live = computed(
   () => experiment.value?.status === 'running' || experiment.value?.status === 'queued',
 );
-const runs = useExperimentRuns(() => props.id, live);
+const runs = useExperimentRuns(() => props.id);
 
 const tabs = ['overview', 'tasks', 'runs', 'setup'] as const;
 type Tab = (typeof tabs)[number];
@@ -122,7 +123,7 @@ function onRetry() {
         and the report shows what was measured.
       </ConfirmAction>
       <ConfirmAction
-        v-if="!live && errored > 0"
+        v-if="experiment?.status === 'completed' && errored > 0"
         :title="`Retry ${errored} errored ${errored === 1 ? 'run' : 'runs'}?`"
         confirm-label="Retry runs"
         @confirm="onRetry"
@@ -181,20 +182,15 @@ function onRetry() {
       </Alert>
 
       <Tabs v-model="tab" class="gap-6">
-        <TabsList variant="line" class="w-full justify-start border-b pb-[5px]">
-          <TabsTrigger value="overview" class="flex-none px-3">Overview</TabsTrigger>
-          <TabsTrigger value="tasks" class="flex-none px-3">
-            Tasks
-            <span class="text-muted-foreground tabular-nums">{{
-              report.data.value.tasks.length
-            }}</span>
-          </TabsTrigger>
-          <TabsTrigger value="runs" class="flex-none px-3">
-            Runs
-            <span class="text-muted-foreground tabular-nums">{{ experiment.progress.total }}</span>
-          </TabsTrigger>
-          <TabsTrigger value="setup" class="flex-none px-3">Setup</TabsTrigger>
-        </TabsList>
+        <TabNav
+          id="experiment-tabs"
+          :tabs="[
+            { value: 'overview', label: 'Overview' },
+            { value: 'tasks', label: 'Tasks', count: report.data.value.tasks.length },
+            { value: 'runs', label: 'Runs', count: experiment.progress.total },
+            { value: 'setup', label: 'Setup' },
+          ]"
+        />
 
         <TabsContent value="overview" class="space-y-8">
           <Alert v-if="live" class="bg-primary/[0.04]">

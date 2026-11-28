@@ -328,7 +328,7 @@ const json = (value: unknown) =>
               v-else-if="item.kind === 'treatment'"
               class="size-4 text-warning-foreground"
             />
-            <Sparkles v-else-if="item.kind === 'model'" class="size-4 text-candidate-foreground" />
+            <Sparkles v-else-if="item.kind === 'model'" class="size-4 text-primary-strong" />
             <Flag
               v-else-if="item.kind === 'finish' && item.completed"
               class="size-4 text-muted-foreground"

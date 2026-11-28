@@ -9,6 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { taskSlug, usd } from '@/lib/format';
+import { taskPath } from '@/lib/paths';
 import ConfigDiff from './ConfigDiff.vue';
 
 defineProps<{ report: ExperimentReport; definition: ExperimentDefinitionView }>();
@@ -129,10 +130,7 @@ const hash = (value: string) => value.slice(0, 12);
           <TableBody>
             <TableRow v-for="task in definition.tasks" :key="task.id">
               <TableCell>
-                <RouterLink
-                  :to="`/suites/${definition.suite.definition.id}/tasks/${taskSlug(task.id)}`"
-                  class="font-medium hover:underline"
-                >
+                <RouterLink :to="taskPath(task.id)" class="font-medium hover:underline">
                   {{ task.title }}
                 </RouterLink>
                 <span class="ml-2 font-mono text-xs text-muted-foreground">{{

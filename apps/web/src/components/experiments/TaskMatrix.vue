@@ -147,7 +147,7 @@ function changeTone(difference: number | null) {
             <TableHead class="w-28 text-right">Difference</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody v-auto-animate>
           <TableRow v-for="task in visible" :key="task.taskId">
             <TableCell class="max-w-0 whitespace-normal">
               <button
@@ -225,6 +225,6 @@ function changeTone(difference: number | null) {
         prompt and checks.
       </p>
     </div>
-    <TaskSheet :task-id="openTask" @close="openTask = null" />
+    <TaskSheet :experiment-id="report.experiment.id" :task-id="openTask" @close="openTask = null" />
   </section>
 </template>
