@@ -142,6 +142,19 @@ difference of 35 points or more", not "no difference", and the report says so.
   test measured a Sonnet run ($0.047), and the experiments' budgets bound the spend. The pilot
   is 60 runs, not about 50: an experiment always has two arms, so agency-core runs as A/A. Each
   pilot experiment has a $0.40 budget. V stays proposed until just before E3.
+- **2026-11-28, pilot done: nothing changed.** 60 Haiku runs, no errored run, $0.132 in all.
+  No check was broken: every failure is a missing or wrong output the check reports correctly.
+  No task was reworked. Three findings, recorded before any E0–E3 run:
+  - **Agency-core is at ceiling for Haiku:** all 10 tasks passed in both A/A trials. As
+    pre-registered, E3's suite is not reworked for difficulty, so E3 can only show Sonnet
+    matching Haiku or falling behind on pass rate; its cost rule still applies.
+  - **The positive controls are clean:** agency-skills went 0/10 without the playbook and
+    10/10 with it; agency-memory 0/10 without memory and 9/10 with it (the miss, inquiry-reply,
+    broke two drafting preferences: 131 words for at most 120, and "3pm" for 15:00).
+  - **Without the playbook or the client facts, Haiku did not invent them.** In most baseline
+    runs it searched for the missing rules, found none, and stopped or wrote a marked
+    placeholder instead of guessing. The sandbox held while it searched: the playbook sits in
+    `/app` and in other runs' folders, and no baseline agent reached it.
 
 ## Results
 

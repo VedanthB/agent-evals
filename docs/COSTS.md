@@ -100,5 +100,20 @@ easy task. Both passed. Token counts are Hermes's; costs are the platform's per-
 - **Earlier attempts of these two runs cost nothing.** They stopped before the first model
   call, on a sandbox permission bug in the Docker setup (fixed, and now covered in CI).
 
+**Pilot, 2026-11-28:** 60 Haiku runs, one trial per task across the three suites.
+
+| Experiment                         | Runs | Spent   | Per run |
+| ---------------------------------- | ---- | ------- | ------- |
+| agency-core, Haiku A/A             | 20   | $0.0370 | $0.0019 |
+| agency-skills, without/with skill  | 20   | $0.0468 | $0.0023 |
+| agency-memory, without/with memory | 20   | $0.0481 | $0.0024 |
+| **Pilot**                          | 60   | $0.1318 | $0.0022 |
+
+- **A typical Haiku run costs about $0.002,** a sixth of the $0.0135 planning figure; the
+  median is $0.0019 and the dearest run $0.0101 (ten model calls searching for a playbook it
+  didn't have).
+- **At these rates the rest of the plan costs about $2 rather than $12:** about $0.40 for
+  E0–E2's 180 Haiku runs, and about $1.50 for E3, almost all of it the 30 Sonnet runs.
+
 The Console's figure for the same window is still to be compared with these, once its usage
 page has caught up.
