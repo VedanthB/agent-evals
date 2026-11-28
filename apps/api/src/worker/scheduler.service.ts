@@ -11,9 +11,10 @@ import { DATABASE, type Database } from '../database/database.module.js';
 import { runMigrations } from '../database/migrate.js';
 import { startMockModelServer, type MockModelServer } from '../mock-model/mock-model-server.js';
 import { ModelsService } from '../models/models.service.js';
-import { AGENT_RUNNER, type AgentRunner } from './agent-runner.js';
+import { AGENT_RUNNER, hermesAgentRunner, type AgentRunner } from './agent-runner.js';
 import { RunExecutor } from './run-executor.js';
 import { RunStore } from './run-store.js';
+import { createSimulatedRunner } from './simulated-runner.js';
 import { SlotPool } from './sandbox.js';
 
 const POLL_MS = 1_000;
@@ -52,17 +53,21 @@ export class SchedulerService implements OnApplicationBootstrap, OnApplicationSh
       host: '127.0.0.1',
       port: this.config.MOCK_MODEL_PORT,
     });
+    // Tests inject their own runner; only the default is swapped for the simulated one.
+    const simulated = this.config.AGENT_RUNNER === 'simulated' && this.runner === hermesAgentRunner;
+    const runner = simulated ? createSimulatedRunner(() => this.mock!) : this.runner;
     this.executor = new RunExecutor({
       config: this.config,
       store: this.store,
-      runner: this.runner,
+      runner,
       mock: this.mock,
       models: this.models,
       snapshot: (id) => this.snapshotFor(id),
     });
     this.logger.log(
       `Worker ${this.config.WORKER_ID} started: ${this.config.WORKER_CONCURRENCY} slots, ` +
-        `sandbox users ${this.config.SANDBOX_UID_BASE === 'off' ? 'off' : `from uid ${this.config.SANDBOX_UID_BASE}`}`,
+        `sandbox users ${this.config.SANDBOX_UID_BASE === 'off' ? 'off' : `from uid ${this.config.SANDBOX_UID_BASE}`}, ` +
+        `runner ${simulated ? 'simulated (development only)' : 'Hermes'}`,
     );
     this.loop = this.run();
   }

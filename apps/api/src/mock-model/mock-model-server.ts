@@ -28,6 +28,8 @@ export interface MockModelServer {
   baseUrlFor(runId: string): string;
   register(runId: string, script: MockScript): void;
   unregister(runId: string): void;
+  /** The script registered for a run, for the development-only simulated runner. */
+  scriptFor(runId: string): MockScript | undefined;
   close(): Promise<void>;
 }
 
@@ -216,6 +218,7 @@ export async function startMockModelServer(
     baseUrlFor: (runId) => `http://${host}:${port}/runs/${runId}/v1`,
     register: (runId, script) => void scripts.set(runId, script),
     unregister: (runId) => void scripts.delete(runId),
+    scriptFor: (runId) => scripts.get(runId),
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.closeAllConnections();

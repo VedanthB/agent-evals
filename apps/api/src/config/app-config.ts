@@ -29,6 +29,8 @@ const EnvSchema = z.object({
   /** First uid of the per-slot sandbox users; `off` runs agents as the worker's own user. */
   SANDBOX_UID_BASE: z.union([z.literal('off'), z.coerce.number().int().min(1000)]).default('off'),
   MOCK_MODEL_PORT: z.coerce.number().int().min(0).default(0),
+  /** `simulated` plays mock configs without Hermes, for development outside the image. */
+  AGENT_RUNNER: z.enum(['hermes', 'simulated']).default('hermes'),
   /** Load results/*.json bundles on start-up when the database has no experiments. */
   IMPORT_BUNDLED_RESULTS: booleanFlag.default(true),
 });
