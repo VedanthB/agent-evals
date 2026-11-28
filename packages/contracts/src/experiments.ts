@@ -29,6 +29,20 @@ export type RunStatus = z.infer<typeof RunStatusSchema>;
 export const RunOutcomeSchema = z.enum(['passed', 'failed', 'errored', 'cancelled']);
 export type RunOutcome = z.infer<typeof RunOutcomeSchema>;
 
+/** What the 95% interval of the paired pass-rate difference says (DESIGN.md §8). */
+export const VerdictSchema = z.enum(['better', 'worse', 'no_difference', 'insufficient_data']);
+export type Verdict = z.infer<typeof VerdictSchema>;
+
+/** The headline comparison: candidate minus baseline pass rate, paired by task. */
+export const ExperimentResultSchema = z.object({
+  verdict: VerdictSchema,
+  /** Tasks with judged runs in both configs. */
+  n: z.number().int().positive(),
+  meanDifference: z.number(),
+  ci: z.object({ low: z.number(), high: z.number() }).nullable(),
+});
+export type ExperimentResult = z.infer<typeof ExperimentResultSchema>;
+
 export const SnapshotTaskSchema = z.object({
   id: z.string(),
   definition: TaskDefinitionSchema,
@@ -97,6 +111,8 @@ export const ExperimentSummarySchema = z.object({
     errored: z.number().int(),
     cancelled: z.number().int(),
   }),
+  /** Null until at least one task has judged runs in both configs. */
+  result: ExperimentResultSchema.nullable(),
 });
 export type ExperimentSummary = z.infer<typeof ExperimentSummarySchema>;
 
@@ -120,6 +136,8 @@ export const RunSummarySchema = z.object({
   toolCalls: z.number().int().nullable(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
+  /** Checks that failed in the latest attempt, required ones first: the short answer to "why". */
+  failedChecks: z.array(z.string()),
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;
 
