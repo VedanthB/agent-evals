@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Separator } from '@/components/ui/separator';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { Skeleton } from '@/components/ui/skeleton';
+
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+
+defineProps<{
+  crumbs: Crumb[];
+  title?: string;
+  description?: string;
+  /** Shows a placeholder title while the page's data loads. */
+  loading?: boolean;
+}>();
+</script>
+
+<template>
+  <header
+    class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 lg:px-6"
+  >
+    <SidebarTrigger class="-ml-1.5 text-muted-foreground" />
+    <Separator orientation="vertical" class="mr-1.5 h-4! self-center!" />
+    <Breadcrumb class="min-w-0">
+      <BreadcrumbList class="flex-nowrap">
+        <template v-for="(crumb, index) in crumbs" :key="index">
+          <BreadcrumbSeparator v-if="index > 0" />
+          <BreadcrumbItem class="min-w-0">
+            <BreadcrumbLink v-if="crumb.to && index < crumbs.length - 1" as-child>
+              <RouterLink :to="crumb.to" class="truncate">{{ crumb.label }}</RouterLink>
+            </BreadcrumbLink>
+            <BreadcrumbPage v-else class="truncate">{{ crumb.label }}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </template>
+      </BreadcrumbList>
+    </Breadcrumb>
+    <div class="ml-auto flex shrink-0 items-center gap-2">
+      <slot name="toolbar" />
+    </div>
+  </header>
+
+  <div
+    v-if="title || loading"
+    class="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 pt-6 xl:px-8"
+  >
+    <div class="min-w-0 flex-1 space-y-1.5">
+      <Skeleton v-if="loading && !title" class="h-8 w-72" />
+      <h1 v-else class="text-2xl leading-8">{{ title }}</h1>
+      <p v-if="description" class="max-w-[70ch] text-pretty text-muted-foreground">
+        {{ description }}
+      </p>
+      <div
+        v-if="$slots.meta"
+        class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-sm text-muted-foreground"
+      >
+        <slot name="meta" />
+      </div>
+    </div>
+    <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">
+      <slot name="actions" />
+    </div>
+  </div>
+</template>

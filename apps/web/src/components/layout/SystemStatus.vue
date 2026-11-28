@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useHealth } from '@/lib/queries';
+import { cn } from '@/lib/utils';
+
+type Tone = 'ok' | 'warn' | 'off' | 'down';
+
+const health = useHealth();
+
+const rows = computed<{ label: string; value: string; tone: Tone; hint: string }[]>(() => {
+  const data = health.data.value;
+  if (health.isError.value) {
+    return [
+      {
+        label: 'API',
+        value: 'Unreachable',
+        tone: 'down',
+        hint: 'The browser cannot reach the API. Start it with docker compose up.',
+      },
+    ];
+  }
+  if (!data) return [];
+  return [
+    data.hermesAvailable
+      ? {
+          label: 'Hermes',
+          value: `v${data.hermes.version}`,
+          tone: 'ok',
+          hint: `Hermes Agent ${data.hermes.version} (commit ${data.hermes.commit.slice(0, 7)}) runs every task.`,
+        }
+      : {
+          label: 'Hermes',
+          value: 'Not detected',
+          tone: 'off',
+          hint: 'The API host has no Hermes runtime, as in local development. Real-model runs need the Docker setup, which bundles Hermes; mock configs still run.',
+        },
+    data.openRouterConfigured
+      ? {
+          label: 'Models',
+          value: 'OpenRouter',
+          tone: 'ok',
+          hint: 'An OpenRouter key is set, so real-model configs can run.',
+        }
+      : {
+          label: 'Models',
+          value: 'Mock only',
+          tone: 'off',
+          hint: 'No OpenRouter key is set. Only the free mock configs can run.',
+        },
+    data.runsInProgress > 0
+      ? {
+          label: 'Worker',
+          value: `${data.runsInProgress} running`,
+          tone: 'ok',
+          hint: 'Runs in progress across all experiments.',
+        }
+      : { label: 'Worker', value: 'Idle', tone: 'off', hint: 'No runs in progress.' },
+  ];
+});
+
+const overall = computed<Tone>(() => {
+  const tones = rows.value.map((row) => row.tone);
+  if (tones.includes('down')) return 'down';
+  if (tones.includes('warn')) return 'warn';
+  return tones.includes('ok') ? 'ok' : 'off';
+});
+
+const dot: Record<Tone, string> = {
+  ok: 'bg-success',
+  warn: 'bg-warning',
+  off: 'bg-zinc-300',
+  down: 'bg-danger',
+};
+</script>
+
+<template>
+  <div class="group-data-[collapsible=icon]:hidden">
+    <ul class="space-y-1.5 px-2 py-1.5 text-xs" aria-label="System status">
+      <li v-for="row in rows" :key="row.label">
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <button type="button" class="flex w-full items-center gap-2 rounded-sm text-left">
+              <span
+                :class="cn('size-1.5 shrink-0 rounded-full', dot[row.tone])"
+                aria-hidden="true"
+              />
+              <span class="text-muted-foreground">{{ row.label }}</span>
+              <span class="ml-auto truncate font-medium text-sidebar-foreground">{{
+                row.value
+              }}</span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right" class="max-w-64">{{ row.hint }}</TooltipContent>
+        </Tooltip>
+      </li>
+    </ul>
+  </div>
+  <Tooltip>
+    <TooltipTrigger as-child>
+      <button
+        type="button"
+        class="hidden justify-center rounded-sm py-2 group-data-[collapsible=icon]:flex"
+        :aria-label="`System status: ${rows.map((row) => `${row.label} ${row.value}`).join(', ')}`"
+      >
+        <span :class="cn('size-2 rounded-full', dot[overall])" />
+      </button>
+    </TooltipTrigger>
+    <TooltipContent side="right">
+      <span v-for="row in rows" :key="row.label" class="block"
+        >{{ row.label }}: {{ row.value }}</span
+      >
+    </TooltipContent>
+  </Tooltip>
+</template>

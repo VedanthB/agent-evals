@@ -1,0 +1,131 @@
+# Agent Evals interface: design system
+
+The system-level design (architecture, statistics, data model) is `docs/DESIGN.md`. This file holds the visual decisions for `apps/web`: direction, tokens, components and the product patterns built from them.
+
+## Direction
+
+**The category standard, executed at full craft.** The owner chose a conventional, professional product UI over a themed one. Two references set the bar:
+
+- HighLevel's own product UI, which the reviewers work in daily.
+- The leading agent-eval platforms (Braintrust, LangSmith, Langfuse), whose structure engineers already know.
+
+The work is in the details: alignment, spacing, type, states, and making uncertainty legible.
+
+Built with shadcn-vue (style `reka-nova`) on Reka UI primitives and Tailwind CSS v4. Components live in `src/components/ui` and are owned code, adjusted to these tokens rather than wrapped.
+
+What it borrows from the eval platforms, and where:
+
+| Pattern                                                                           | Source                      | Here                                                |
+| --------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------- |
+| Baseline-relative comparison, regressions and improvements counted and filterable | LangSmith comparison view   | Task matrix filters: Improved, Regressed, Unchanged |
+| Summary table, metrics as rows and configs as columns                             | Braintrust summary layout   | Comparison table on the report                      |
+| Item × run matrix with deltas                                                     | Langfuse experiment compare | Task × trial matrix                                 |
+| Detail panel showing trace, scores, input and output                              | LangSmith, Inspect View     | Run inspector                                       |
+
+What none of them leads with, and this product does: a verdict sentence with its interval.
+
+## Principles
+
+1. **Uncertainty first.** A difference is never shown without its interval, the number of tasks and what the data cannot rule out.
+2. **One click to evidence.** Every aggregate links down: verdict, then task, then run, then check, then trace step.
+3. **Explain in place.** Numbers carry a tooltip or a sentence; nobody leaves the screen to find out what "pass^3" means.
+4. **Cost beside quality.** Cost per run appears wherever pass rate does.
+5. **Familiar before clever.** Standard navigation, tables, tabs and form controls. The tool disappears into the task.
+
+## Tokens
+
+All colours are CSS variables in `src/styles/globals.css` (OKLCH), mapped into Tailwind with `@theme inline`. Contrast is checked against white.
+
+### Neutrals and brand
+
+| Token                | Value            | Use                                                  |
+| -------------------- | ---------------- | ---------------------------------------------------- |
+| `--background`       | white            | Content surface                                      |
+| `--sidebar`          | zinc-50          | Second neutral layer: sidebar, table headers         |
+| `--border`           | zinc-200         | Hairlines, table rules, card edges                   |
+| `--foreground`       | zinc-950         | Text                                                 |
+| `--muted-foreground` | zinc-500 (4.8:1) | Secondary text, captions                             |
+| `--primary`          | blue-600 (5.2:1) | Primary actions, selection, focus, the candidate arm |
+
+### Semantic
+
+| Meaning                  | Fill         | Text                | Notes                                                    |
+| ------------------------ | ------------ | ------------------- | -------------------------------------------------------- |
+| Baseline arm             | slate-500    | slate-600           | Always paired with the word "Baseline"                   |
+| Candidate arm            | blue-600     | blue-700            | Always paired with "Candidate"                           |
+| Passed                   | emerald-600  | emerald-700 (5.5:1) | Filled square or check icon                              |
+| Failed                   | red-600      | red-700             | Outlined square or x icon                                |
+| Errored                  | amber-500    | amber-700 (5.0:1)   | Hatched square or warning icon; excluded from statistics |
+| Cancelled, queued        | zinc-300     | zinc-500            | Slashed or dashed square                                 |
+| Better, worse            | emerald, red |                     | Verdict only, never decoration                           |
+| No detectable difference | zinc         |                     | A first-class result, not a warning                      |
+| Insufficient data        | amber        |                     |                                                          |
+
+State is never carried by colour alone: every badge and cell has an icon or pattern and a word or accessible label.
+
+### Type
+
+- **Geist Variable** for everything; **Geist Mono Variable** only for identifiers, code, traces and file contents.
+- Numbers in tables use `tabular-nums`.
+- Scale: 12 (captions, matrix labels) · 13 (tables, data) · 14 (body, controls) · 16 (lead sentences) · 20 (section titles) · 24 (page titles).
+- Weights 400, 500 and 600; headings 600 with -0.01em tracking.
+- Prose stays within 70ch.
+
+### Space, shape, depth, motion
+
+- **Spacing:** a 4px base. Page padding 24px (32px on wide screens), 24px between sections, 16–20px inside panels. Table rows are 40px; matrix cells are 20px squares with a 4px gap, so every run has a 24px target zone (WCAG 2.5.8).
+- **Shape:** radius 8px for panels and inputs, 6px for buttons and badges.
+- **Depth:** borders first. Panels get no shadow; popovers and dialogs get an offset, blurred shadow.
+- **Motion:** 150–200ms ease-out, for state changes only. Running cells pulse unless `prefers-reduced-motion` is set.
+- **Browser surfaces are themed:**
+  - Focus ring: 2px solid primary, offset 2px (at 50% it fell below the 3:1 that WCAG 1.4.11 asks of focus indicators).
+  - Selection: primary at 15%.
+  - Caret: primary.
+  - Scrollbars: thin, zinc.
+
+## Components
+
+From shadcn-vue: Sidebar, Breadcrumb, Button, Badge, Table, Tabs, Tooltip, Hover Card, Dialog, Alert Dialog, Sheet, Select, Input, Textarea, Switch, Checkbox, Toggle Group, Skeleton, Progress, Scroll Area, Collapsible, Dropdown Menu, Empty, Alert, Sonner.
+
+Product components (`src/components`), each a single responsibility:
+
+| Component                                    | What it shows                                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `VerdictSummary`                             | The verdict sentence, interval bar, task count and detectable effect                           |
+| `IntervalBar`                                | An SVG estimate with its 95% interval on a zero-centred scale                                  |
+| `ComparisonTable`                            | Metrics as rows; baseline, candidate and difference as columns                                 |
+| `TaskMatrix`                                 | Tasks × trials per arm, deltas, Improved/Regressed/Unchanged filters                           |
+| `OutcomeCell`, `OutcomeBadge`, `StatusBadge` | Run and experiment state, with icon and word                                                   |
+| `ConfigDiff`                                 | What changed between the two configs                                                           |
+| `TraceTimeline`                              | Prompt, reasoning, tool calls with arguments and results, final reply                          |
+| `ChecksList`                                 | Checks with evidence, failed ones first                                                        |
+| `WorkspaceFiles`                             | The files the agent left, as a tree with a viewer                                              |
+| `InfoTip`                                    | One-sentence explanations on hover, focus, click and tap, each with a specific accessible name |
+| `TaskDetails`, `TaskSheet`                   | A task's prompt and checks, on its page or in a side panel beside the report                   |
+| `SearchInput`                                | Search field with a clear button and Escape to clear                                           |
+
+## Layout
+
+- **App shell:** the sidebar (240px, collapses to icons) holds navigation with counts and system status in its footer. The content area has a header bar with breadcrumb and page actions.
+- **Experiment page:** a header with title, configs, status and actions, then tabs:
+  - **Overview:** verdict, comparison table, what changed.
+  - **Tasks:** the matrix.
+  - **Runs:** the table of all runs.
+  - **Setup:** hypothesis, suite, snapshot details.
+- **Run inspector:** header metrics, checks on the left, and on the right a trace with Files and Log tabs. A link opens the other config's run for the same task and trial.
+- **Widths:** laptop and tablet (1024px and up). Below 1280px the sidebar starts collapsed to icons and the experiments list folds spend and date into the name's subline. Below 1280px the run inspector stacks as checks, then trace, then reply and prompt.
+- **State in the URL:** tabs and filters (experiment tab, task filter, run filters, run inspector tab) live in the query string, so any view can be linked and survives a reload.
+- **Keyboard:** a skip link leads to the content; J and K step through runs in the inspector.
+
+## Refusals
+
+These come from the owner's anti-goals and the craft floor:
+
+- stat-tile "hero metrics";
+- grids of identical cards as page structure, and nested cards;
+- labels or eyebrows above headings;
+- gradient text and decorative charts;
+- thick coloured side borders on callouts;
+- emoji;
+- monospace used as a "technical" costume;
+- modals except for the spend confirmation and destructive actions.

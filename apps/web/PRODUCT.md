@@ -40,6 +40,7 @@ The verdict is honest about uncertainty. Results are compared per task, with tri
 
 - Name: **Agent Evals**. No HighLevel or Nous Research branding anywhere.
 - Voice: precise, plain, unhurried. Verdicts are one sentence a non-specialist can follow.
+- Standing visual preference, confirmed by the owner: a conventional, professional product UI at the craft level of HighLevel's own app and the leading agent-eval platforms (Braintrust, LangSmith, Langfuse), built with shadcn-vue and Tailwind. Convention is the commitment; quality lives in the details.
 - Anti-goals, confirmed by the owner:
   - a generic SaaS dashboard look: card grids, gradient stat tiles, decorative charts;
   - hiding uncertainty: big green numbers or win badges that overstate a result;
