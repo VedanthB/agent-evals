@@ -88,13 +88,20 @@ const requiredChecks = computed(() => checks.value.filter((check) => check.requi
 const evidence = computed(() => record.value?.versions.map(({ experiment }) => experiment) ?? []);
 
 type TaskTab = 'prompt' | 'fixtures' | 'checks' | 'solution' | 'experiments';
-const section = useQueryParam<TaskTab>('files', 'prompt', [
+const querySection = useQueryParam<TaskTab>('files', 'prompt', [
   'prompt',
   'fixtures',
   'solution',
   'checks',
   'experiments',
 ]);
+const section = computed<TaskTab>({
+  get: () =>
+    experimentId.value && querySection.value === 'experiments' ? 'prompt' : querySection.value,
+  set: (value) => {
+    querySection.value = value;
+  },
+});
 const tabs = computed(() => [
   { value: 'prompt', label: 'Prompt' },
   { value: 'fixtures', label: 'Inputs' },

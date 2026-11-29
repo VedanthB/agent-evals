@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { ArrowUpRight, Copy, Download, FolderOpen, RotateCcw, Square } from '@lucide/vue';
-import type { MatrixTask, MatrixTrial } from '@agent-evals/contracts';
 import ConfirmAction from '@/components/common/ConfirmAction.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
@@ -14,9 +13,7 @@ import ComparisonTable from '@/components/experiments/ComparisonTable.vue';
 import ComparisonDesign from '@/components/experiments/ComparisonDesign.vue';
 import ExperimentProgress from '@/components/experiments/ExperimentProgress.vue';
 import ExperimentSetup from '@/components/experiments/ExperimentSetup.vue';
-import PairedTaskEvidence, {
-  type TaskExample,
-} from '@/components/experiments/PairedTaskEvidence.vue';
+import PairedTaskEvidence from '@/components/experiments/PairedTaskEvidence.vue';
 import RunsTable from '@/components/experiments/RunsTable.vue';
 import TaskMatrix, { type TaskFilter } from '@/components/experiments/TaskMatrix.vue';
 import VerdictSummary from '@/components/experiments/VerdictSummary.vue';
@@ -29,6 +26,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ApiError } from '@/lib/api';
 import { agentDisplayName, suiteDisplayName } from '@/lib/display-names';
 import { usd } from '@/lib/format';
+import { exampleFor, featuredTaskExample } from '@/lib/matched-trial';
 import { registeredStudy } from '@/lib/paid-study';
 import { useQueryParam } from '@/lib/route-state';
 import {
@@ -69,33 +67,7 @@ const filter = useQueryParam<TaskFilter>('filter', 'all', [
   'incomplete',
 ]);
 
-function exampleFor(task: MatrixTask, trialNumber?: string): TaskExample | undefined {
-  const judged = (trial: MatrixTrial) =>
-    trial.status === 'finished' && (trial.outcome === 'passed' || trial.outcome === 'failed');
-  const pairs = task.arms.baseline.trials.flatMap((baseline) => {
-    const candidate = task.arms.candidate.trials.find((trial) => trial.trial === baseline.trial);
-    return candidate ? [{ task, baseline, candidate }] : [];
-  });
-  const selected = pairs.find(({ baseline }) => String(baseline.trial) === trialNumber);
-  if (selected) return selected;
-  const finished = pairs.filter(({ baseline, candidate }) => judged(baseline) && judged(candidate));
-  return (
-    finished.find(({ baseline, candidate }) => baseline.outcome !== candidate.outcome) ??
-    finished[0]
-  );
-}
-
-const featuredExample = computed(() => {
-  const tasks = report.data.value?.tasks ?? [];
-  const ranked = [...tasks].sort(
-    (a, b) => Math.abs(b.difference ?? 0) - Math.abs(a.difference ?? 0),
-  );
-  for (const task of ranked) {
-    const pair = exampleFor(task);
-    if (pair) return pair;
-  }
-  return undefined;
-});
+const featuredExample = computed(() => featuredTaskExample(report.data.value?.tasks ?? []));
 const selectedTask = computed(() =>
   report.data.value?.tasks.find((task) => task.taskId === route.query.focusTask),
 );
@@ -137,8 +109,7 @@ function onCancel() {
 
 function onRetry() {
   retry.mutate(props.id, {
-    onSuccess: () =>
-      toast.success(`Retrying ${errored.value} errored ${errored.value === 1 ? 'run' : 'runs'}.`),
+    onSuccess: () => toast.success('Retry request accepted.'),
     onError: failure,
   });
 }

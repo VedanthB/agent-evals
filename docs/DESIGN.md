@@ -97,7 +97,7 @@ suites/<suite>/tasks/<task>/checks/     trusted grader scripts
 suites/<suite>/tasks/<task>/solution/   reference output for fixture tests
 ```
 
-The [booking task](../suites/agency-memory/tasks/assign-requests/task.yaml) starts with [14 synthetic booking requests](../suites/agency-memory/tasks/assign-requests/fixtures/requests.csv). Hermes is asked to write `assignments.csv` with a qualified, available stylist or `none` for each request. The [checker](../suites/agency-memory/tasks/assign-requests/checks/assignments.ts) applies the same salon rules to both setups.
+The [booking task](../suites/agency-memory/tasks/assign-requests/task.yaml) starts with [14 synthetic booking requests](../suites/agency-memory/tasks/assign-requests/fixtures/requests.csv). Hermes is asked to write `assignments.csv` with a qualified, available stylist or `none` for each request. The [checker](../suites/agency-memory/tasks/assign-requests/checks/assignments.ts) applies the same salon rules to both setups. It accepts equivalent names and unassigned values and evaluates the requested IDs, so a pass checks the assignments more directly than exact CSV format conformance.
 
 ### Checks
 

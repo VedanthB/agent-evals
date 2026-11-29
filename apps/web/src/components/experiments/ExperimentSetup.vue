@@ -16,10 +16,8 @@ import { taskPath } from '@/lib/paths';
 import ConfigDiff from './ConfigDiff.vue';
 
 const props = defineProps<{ report: ExperimentReport; definition: ExperimentDefinitionView }>();
-const memoryCount = computed(() => {
-  const { memory, userProfile } = props.definition.suite.definition.scenario;
-  return memory.length + userProfile.length;
-});
+const memoryCount = computed(() => props.definition.suite.definition.scenario.memory.length);
+const profileCount = computed(() => props.definition.suite.definition.scenario.userProfile.length);
 const elapsed = computed(() => {
   const { startedAt, finishedAt } = props.report.experiment;
   return startedAt && finishedAt
@@ -81,9 +79,12 @@ const hash = (value: string) => value.slice(0, 12);
             class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] gap-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
           >
             <dt class="text-muted-foreground">Starting memory</dt>
-            <dd v-if="memoryCount">
-              {{ memoryCount }} saved {{ memoryCount === 1 ? 'entry' : 'entries' }}. Hermes loads
-              {{ memoryCount === 1 ? 'it' : 'them' }} for each setup with memory on.
+            <dd v-if="memoryCount || profileCount">
+              {{ memoryCount }} memory {{ memoryCount === 1 ? 'entry' : 'entries' }} ·
+              {{ profileCount }} user-profile {{ profileCount === 1 ? 'entry' : 'entries' }}
+              <p class="mt-0.5 text-muted-foreground">
+                Loaded at the start of each trial for setups with memory on.
+              </p>
             </dd>
             <dd v-else>Empty at the start of each trial.</dd>
           </div>

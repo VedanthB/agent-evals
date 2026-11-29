@@ -29,7 +29,8 @@ import { points, taskSlug } from '@/lib/format';
 import { agentDisplayName } from '@/lib/display-names';
 import OutcomeCell from './OutcomeCell.vue';
 import OutcomeLegend from './OutcomeLegend.vue';
-import PairedTaskEvidence, { type TaskExample } from './PairedTaskEvidence.vue';
+import type { TaskExample } from '@/lib/matched-trial';
+import PairedTaskEvidence from './PairedTaskEvidence.vue';
 
 export type TaskFilter = 'all' | 'improved' | 'regressed' | 'unchanged' | 'incomplete';
 type Sort = 'suite' | 'change' | 'regressed';

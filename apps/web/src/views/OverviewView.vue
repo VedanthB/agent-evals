@@ -8,6 +8,7 @@ import ResultsForest from '@/components/overview/ResultsForest.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { percent, points, usd } from '@/lib/format';
+import { featuredTaskExample } from '@/lib/matched-trial';
 import { registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
 import { useExperimentReport } from '@/lib/queries';
 import { taskPath } from '@/lib/paths';
@@ -29,11 +30,19 @@ const memoryRows = computed(() => {
       ]
     : [];
 });
-const failingRun = computed(() =>
-  memoryReport.data.value?.tasks
-    .flatMap((task) => task.arms.candidate.trials)
-    .find((run) => run.outcome === 'failed'),
+const matchedExample = computed(() => featuredTaskExample(memoryReport.data.value?.tasks ?? []));
+const matchedTask = computed(() =>
+  memory.value && matchedExample.value
+    ? {
+        path: taskPath(matchedExample.value.task.taskId),
+        query: { experiment: memory.value.id },
+      }
+    : null,
 );
+const failingRun = computed(() => {
+  const pair = matchedExample.value;
+  return pair && [pair.baseline, pair.candidate].find((run) => run.outcome === 'failed');
+});
 const modelArms = computed(() => modelReport.data.value?.arms);
 const costRatio = computed(() => {
   const baseline = modelArms.value?.baseline.costUsd.mean;
@@ -153,7 +162,7 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
               :to="`/runs/${failingRun.runId}`"
               class="font-medium text-primary-strong hover:underline"
             >
-              Inspect a failed run
+              Inspect the failed trial
             </RouterLink>
           </div>
         </section>
@@ -167,16 +176,16 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
           <ul class="mt-2 divide-y">
             <li class="py-3.5">
               <RouterLink
-                :to="model ? taskPath('agency-core/normalise-phones') : '/suites'"
+                :to="matchedTask ?? '/suites'"
                 class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
               >
-                {{ model ? 'Inspect a CSV task' : 'Browse tasks' }}
+                {{ matchedTask ? 'Inspect the matched task' : 'Browse tasks' }}
                 <ArrowRight
                   class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
                 />
               </RouterLink>
               <p class="mt-1 text-muted-foreground">
-                A task gives Hermes instructions and defines what counts as a pass.
+                A task gives Hermes a prompt, starting files, and rules for what counts as a pass.
               </p>
             </li>
             <li class="py-3.5">

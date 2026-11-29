@@ -138,6 +138,7 @@ const tone: Record<Verdict, string> = {
                 :verdict="result.verdict"
                 short
                 :interim="experiment.status === 'running' || experiment.status === 'queued'"
+                :no-spread="result.ci !== null && result.ci.low === result.ci.high"
               />
               <span class="text-xs text-muted-foreground tabular-nums">
                 {{ points(result.meanDifference) }}

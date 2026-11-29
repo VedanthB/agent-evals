@@ -71,17 +71,30 @@ function toggle(list: string[], value: string, on: boolean) {
         </p>
       </div>
       <div class="grid items-start gap-5 sm:grid-cols-[minmax(8rem,0.55fr)_minmax(0,1fr)]">
-        <FormField label="Provider" for="config-provider" :error="errors['model.provider']">
+        <FormField
+          v-slot="{ descriptionId }"
+          label="Provider"
+          for="config-provider"
+          :error="errors['model.provider']"
+        >
           <Select :model-value="provider" @update:model-value="chooseProvider">
-            <SelectTrigger id="config-provider" class="h-9 w-full"><SelectValue /></SelectTrigger>
+            <SelectTrigger :aria-describedby="descriptionId" id="config-provider" class="h-9 w-full"
+              ><SelectValue
+            /></SelectTrigger>
             <SelectContent>
               <SelectItem value="anthropic">Anthropic</SelectItem>
               <SelectItem value="openrouter">OpenRouter</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
-        <FormField label="Model" for="config-model" :error="errors['model.id']">
+        <FormField
+          v-slot="{ descriptionId }"
+          label="Model"
+          for="config-model"
+          :error="errors['model.id']"
+        >
           <ModelPicker
+            :description-id="descriptionId"
             id="config-model"
             v-model="config.model.id"
             :models="modelOptions"
@@ -130,16 +143,24 @@ function toggle(list: string[], value: string, on: boolean) {
           This name appears in experiment plans and reports.
         </p>
       </div>
-      <FormField label="Name" for="config-name" :error="errors.name">
+      <FormField v-slot="{ descriptionId }" label="Name" for="config-name" :error="errors.name">
         <Input
+          :aria-describedby="descriptionId"
           id="config-name"
           v-model="config.name"
           placeholder="Haiku · Agency Playbook"
           :aria-invalid="!!errors.name || undefined"
         />
       </FormField>
-      <FormField label="Description" for="config-description" optional :error="errors.description">
+      <FormField
+        v-slot="{ descriptionId }"
+        label="Description"
+        for="config-description"
+        optional
+        :error="errors.description"
+      >
         <Textarea
+          :aria-describedby="descriptionId"
           id="config-description"
           v-model="config.description"
           rows="2"
@@ -240,12 +261,14 @@ function toggle(list: string[], value: string, on: boolean) {
           />
         </div>
         <FormField
+          v-slot="{ descriptionId }"
           label="Max turns"
           for="config-turns"
           :error="errors.maxTurns"
           hint="Model calls allowed per run (1–100)."
         >
           <Input
+            :aria-describedby="descriptionId"
             id="config-turns"
             v-model.number="config.maxTurns"
             type="number"

@@ -406,7 +406,7 @@ const changedSinceRun = computed(() => {
             aria-labelledby="treatment-heading"
             class="space-y-3"
           >
-            <h2 id="treatment-heading" class="text-base">Skill and memory loaded</h2>
+            <h2 id="treatment-heading" class="text-base">Setup verification</h2>
             <ul class="divide-y rounded-lg border text-sm bg-card">
               <li
                 v-for="(installed, skill) in treatment.skills"
@@ -424,7 +424,7 @@ const changedSinceRun = computed(() => {
                 v-if="treatment.memory.expected > 0"
                 class="flex items-center justify-between gap-3 px-4 py-2.5"
               >
-                <span>Memory entries loaded</span>
+                <span>Memory entries in the system prompt</span>
                 <span
                   :class="
                     treatment.memory.found === treatment.memory.expected
@@ -438,7 +438,8 @@ const changedSinceRun = computed(() => {
               </li>
             </ul>
             <p class="text-xs text-muted-foreground">
-              Checked inside the agent’s Hermes home before the task started.
+              Skill files are checked in the Hermes home. Memory entries are checked against the
+              system prompt.
             </p>
           </section>
 

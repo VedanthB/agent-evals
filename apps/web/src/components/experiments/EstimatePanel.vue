@@ -9,7 +9,6 @@ import { count, usd } from '@/lib/format';
 const props = defineProps<{
   estimate: ExperimentEstimate | undefined;
   loading: boolean;
-  trialsPerTask: number;
   budgetUsd: number;
   /** Shown instead of numbers when the form isn't complete enough to estimate. */
   incomplete?: string;
@@ -17,6 +16,10 @@ const props = defineProps<{
 }>();
 
 const free = computed(() => props.estimate?.arms.every((arm) => arm.runCostUsd === 0) ?? false);
+const trialsPerTask = computed(() => {
+  const estimate = props.estimate;
+  return estimate?.tasks ? estimate.runs / (estimate.tasks * 2) : 0;
+});
 const minutes = computed(() => {
   const m = props.estimate?.durationMinutes ?? 0;
   if (m <= 1) return 'under a minute';
@@ -25,7 +28,7 @@ const minutes = computed(() => {
 </script>
 
 <template>
-  <section aria-labelledby="estimate-heading" class="space-y-4">
+  <section aria-labelledby="estimate-heading" :aria-busy="loading || undefined" class="space-y-4">
     <h2 id="estimate-heading" class="text-base">Run estimate</h2>
 
     <p v-if="incomplete" class="text-sm text-muted-foreground">{{ incomplete }}</p>

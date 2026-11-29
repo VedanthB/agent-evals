@@ -35,7 +35,12 @@ const view = computed(() => {
 
 <template>
   <div v-if="view" class="flex flex-col items-start gap-1">
-    <VerdictBadge :verdict="view.verdict" short :interim="interim" />
+    <VerdictBadge
+      :verdict="view.verdict"
+      short
+      :interim="interim"
+      :no-spread="view.ci !== null && view.ci.low === view.ci.high"
+    />
     <span class="text-xs text-muted-foreground tabular-nums">
       {{ points(view.meanDifference) }}
       <template v-if="view.ci && view.ci.low !== view.ci.high">

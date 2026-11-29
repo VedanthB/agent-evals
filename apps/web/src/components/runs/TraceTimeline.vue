@@ -226,7 +226,7 @@ function treatmentSummary(check: TreatmentCheck) {
   const parts = [
     skills ? plural(skills, 'skill') + ' installed' : '',
     check.memory.expected
-      ? `${check.memory.found} of ${check.memory.expected} memory entries loaded`
+      ? `${check.memory.found} of ${check.memory.expected} memory entries verified`
       : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'no skills or memory in this config';

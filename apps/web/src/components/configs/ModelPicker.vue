@@ -12,7 +12,12 @@ import {
 } from '@/components/ui/combobox';
 import { modelDisplayName } from '@/lib/display-names';
 
-const props = defineProps<{ models: ModelInfo[]; invalid?: boolean; id?: string }>();
+const props = defineProps<{
+  models: ModelInfo[];
+  invalid?: boolean;
+  id?: string;
+  descriptionId?: string;
+}>();
 const model = defineModel<string>({ required: true });
 const selected = computed(() => props.models.find(({ id }) => id === model.value));
 const rates = new Intl.NumberFormat('en-US', {
@@ -43,6 +48,7 @@ function displayValue(value: unknown): string {
         :id="id"
         :display-value="displayValue"
         :aria-invalid="invalid || undefined"
+        :aria-describedby="descriptionId"
         :placeholder="models.length ? 'Search by name or model ID' : 'No models available'"
       />
       <ComboboxContent

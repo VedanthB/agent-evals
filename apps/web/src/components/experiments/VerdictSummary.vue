@@ -91,7 +91,7 @@ const score = computed(() => props.report.comparison.score);
       {{ live && verdict !== 'insufficient_data' ? `So far: ${headline}` : headline }}
     </h2>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <VerdictBadge :verdict="verdict" :interim="live" />
+      <VerdictBadge :verdict="verdict" :interim="live" :no-spread="zeroSpread" />
       <span class="text-sm text-muted-foreground">
         Pass rate, paired by task
         <InfoTip label="How the verdict is computed">

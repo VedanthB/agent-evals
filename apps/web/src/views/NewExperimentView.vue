@@ -190,8 +190,14 @@ const free = computed(
                 State what you’re changing and the result you expect.
               </p>
             </div>
-            <FormField label="Name" for="experiment-name" :error="errors.name">
+            <FormField
+              v-slot="{ descriptionId }"
+              label="Name"
+              for="experiment-name"
+              :error="errors.name"
+            >
               <Input
+                :aria-describedby="descriptionId"
                 id="experiment-name"
                 v-model="form.name"
                 placeholder="e.g. Does the agency playbook help Haiku?"
@@ -200,12 +206,14 @@ const free = computed(
               />
             </FormField>
             <FormField
+              v-slot="{ descriptionId }"
               label="Hypothesis"
               for="experiment-hypothesis"
               :error="errors.hypothesis"
               hint="Describe the outcome you expect and why the change should affect it."
             >
               <Textarea
+                :aria-describedby="descriptionId"
                 id="experiment-hypothesis"
                 v-model="form.hypothesis"
                 rows="3"
@@ -231,12 +239,14 @@ const free = computed(
             </div>
             <div class="grid items-end gap-3 md:grid-cols-[1fr_auto_1fr]">
               <FormField
+                v-slot="{ descriptionId }"
                 label="Baseline"
                 for="experiment-baseline"
                 :error="errors.baselineConfigId"
               >
                 <Select v-model="form.baselineConfigId">
                   <SelectTrigger
+                    :aria-describedby="descriptionId"
                     id="experiment-baseline"
                     class="w-full"
                     :aria-invalid="!!errors.baselineConfigId || undefined"
@@ -265,12 +275,14 @@ const free = computed(
                 <ArrowUpDown class="md:rotate-90" />
               </Button>
               <FormField
+                v-slot="{ descriptionId }"
                 label="Candidate"
                 for="experiment-candidate"
                 :error="errors.candidateConfigId"
               >
                 <Select v-model="form.candidateConfigId">
                   <SelectTrigger
+                    :aria-describedby="descriptionId"
                     id="experiment-candidate"
                     class="w-full"
                     :aria-invalid="!!errors.candidateConfigId || undefined"
@@ -312,9 +324,15 @@ const free = computed(
                 checks on both results.
               </p>
             </div>
-            <FormField label="Task suite" for="experiment-suite" :error="errors.suiteId">
+            <FormField
+              v-slot="{ descriptionId }"
+              label="Task suite"
+              for="experiment-suite"
+              :error="errors.suiteId"
+            >
               <Select v-model="form.suiteId">
                 <SelectTrigger
+                  :aria-describedby="descriptionId"
                   id="experiment-suite"
                   class="w-full"
                   :aria-invalid="!!errors.suiteId || undefined"
@@ -416,12 +434,14 @@ const free = computed(
             </h2>
             <div class="grid gap-5 md:grid-cols-2">
               <FormField
+                v-slot="{ descriptionId }"
                 label="Trials per task"
                 for="experiment-trials"
                 :error="errors.trialsPerTask"
                 hint="Each config attempts every task this many times (1–10)."
               >
                 <Input
+                  :aria-describedby="descriptionId"
                   id="experiment-trials"
                   v-model.number="form.trialsPerTask"
                   type="number"
@@ -432,6 +452,7 @@ const free = computed(
                 />
               </FormField>
               <FormField
+                v-slot="{ descriptionId }"
                 label="Budget"
                 for="experiment-budget"
                 :error="errors.budgetUsd"
@@ -443,6 +464,7 @@ const free = computed(
                     >$</span
                   >
                   <Input
+                    :aria-describedby="descriptionId"
                     id="experiment-budget"
                     v-model.number="form.budgetUsd"
                     type="number"
@@ -477,7 +499,6 @@ const free = computed(
             <EstimatePanel
               :estimate="estimate.data.value"
               :loading="planReady && !estimateReady && !estimate.isError.value"
-              :trials-per-task="form.trialsPerTask"
               :budget-usd="form.budgetUsd"
               :incomplete="
                 planReady

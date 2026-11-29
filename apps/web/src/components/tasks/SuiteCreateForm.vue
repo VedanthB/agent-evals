@@ -89,8 +89,14 @@ async function submit(addTask: boolean) {
 
 <template>
   <form ref="form" class="min-w-0 space-y-5" novalidate @submit.prevent="submit(!!continueToTask)">
-    <FormField :for="`${fieldId}-name`" label="Suite name" :error="errors.name">
+    <FormField
+      v-slot="{ descriptionId }"
+      :for="`${fieldId}-name`"
+      label="Suite name"
+      :error="errors.name"
+    >
       <Input
+        :aria-describedby="descriptionId"
         :id="`${fieldId}-name`"
         v-model="name"
         name="suite-name"
@@ -101,12 +107,14 @@ async function submit(addTask: boolean) {
     </FormField>
 
     <FormField
+      v-slot="{ descriptionId }"
       :for="`${fieldId}-description`"
       label="What does this suite test?"
       hint="Describe what the tasks have in common or the behavior you want to compare."
       :error="errors.description"
     >
       <Textarea
+        :aria-describedby="descriptionId"
         :id="`${fieldId}-description`"
         v-model="description"
         name="suite-description"
@@ -134,12 +142,14 @@ async function submit(addTask: boolean) {
         class="space-y-4 border-t px-3 py-4 data-[state=closed]:hidden sm:px-4"
       >
         <FormField
+          v-slot="{ descriptionId }"
           :for="`${fieldId}-id`"
           label="Suite ID"
           hint="Generated from the name and used in links and task IDs."
           :error="errors.id"
         >
           <Input
+            :aria-describedby="descriptionId"
             :id="`${fieldId}-id`"
             v-model="id"
             name="suite-id"
@@ -150,12 +160,14 @@ async function submit(addTask: boolean) {
           />
         </FormField>
         <FormField
+          v-slot="{ descriptionId }"
           :for="`${fieldId}-memory`"
           label="Starting memory (optional)"
           :hint="`Hermes loads these facts for memory-enabled setups. ${memoryHint}`"
           :error="errors.memory"
         >
           <Textarea
+            :aria-describedby="descriptionId"
             :id="`${fieldId}-memory`"
             v-model="memoryText"
             name="suite-memory"

@@ -173,7 +173,7 @@ async function submit() {
         v-else
         ref="form"
         novalidate
-        class="w-full max-w-3xl divide-y overflow-hidden rounded-xl border bg-card"
+        class="w-full divide-y overflow-hidden rounded-xl border bg-card"
         @submit.prevent="submit"
       >
         <section class="space-y-5 p-4 sm:p-6" aria-labelledby="instructions">
@@ -183,71 +183,92 @@ async function submit() {
               Write the job Hermes should do. Both setups get these same instructions.
             </p>
           </div>
-          <FormField for="task-suite" label="Suite" :error="errors.suiteId">
-            <Select v-model="suiteId">
-              <SelectTrigger
-                id="task-suite"
-                class="w-full"
-                :aria-invalid="!!errors.suiteId || undefined"
+          <div class="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+            <div class="min-w-0 space-y-3">
+              <FormField
+                v-slot="{ descriptionId }"
+                for="task-suite"
+                label="Suite"
+                :error="errors.suiteId"
               >
-                <SelectValue placeholder="Choose a suite" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="suite in suites.data.value ?? []"
-                  :key="suite.id"
-                  :value="suite.id"
-                >
-                  {{ suiteDisplayName(suite.id, suite.name) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-          <div class="-mt-2 flex flex-wrap items-center gap-2">
-            <DialogTrigger as-child>
-              <Button type="button" size="sm" variant="outline">
-                <Plus aria-hidden="true" /> Create suite
-              </Button>
-            </DialogTrigger>
-          </div>
-
-          <div class="space-y-3">
-            <FormField for="task-title" label="Task name" :error="errors.title">
-              <Input
-                id="task-title"
-                v-model="title"
-                :maxlength="120"
-                placeholder="Summarise lead sources"
-                :aria-invalid="!!errors.title || undefined"
-              />
-            </FormField>
-            <details :open="idOpen" @toggle="idOpen = ($event.target as HTMLDetailsElement).open">
-              <summary
-                class="w-fit cursor-pointer rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground"
+                <Select v-model="suiteId">
+                  <SelectTrigger
+                    :aria-describedby="descriptionId"
+                    id="task-suite"
+                    class="w-full"
+                    :aria-invalid="!!errors.suiteId || undefined"
+                  >
+                    <SelectValue placeholder="Choose a suite" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="suite in suites.data.value ?? []"
+                      :key="suite.id"
+                      :value="suite.id"
+                    >
+                      {{ suiteDisplayName(suite.id, suite.name) }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <DialogTrigger as-child>
+                <Button type="button" size="sm" variant="outline">
+                  <Plus aria-hidden="true" /> Create suite
+                </Button>
+              </DialogTrigger>
+            </div>
+            <div class="min-w-0 space-y-3">
+              <FormField
+                v-slot="{ descriptionId }"
+                for="task-title"
+                label="Task name"
+                :error="errors.title"
               >
-                Task ID
-              </summary>
-              <div class="pt-3">
-                <FormField
-                  for="task-id"
-                  label="Task ID"
-                  :error="errors.id"
-                  hint="A short identifier unique within this suite."
+                <Input
+                  :aria-describedby="descriptionId"
+                  id="task-title"
+                  v-model="title"
+                  :maxlength="120"
+                  placeholder="Summarise lead sources"
+                  :aria-invalid="!!errors.title || undefined"
+                />
+              </FormField>
+              <details :open="idOpen" @toggle="idOpen = ($event.target as HTMLDetailsElement).open">
+                <summary
+                  class="w-fit cursor-pointer rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground"
                 >
-                  <Input
-                    id="task-id"
-                    v-model="taskId"
-                    :maxlength="64"
-                    class="font-mono"
-                    :aria-invalid="!!errors.id || undefined"
-                    @input="customId = true"
-                  />
-                </FormField>
-              </div>
-            </details>
+                  Task ID
+                </summary>
+                <div class="pt-3">
+                  <FormField
+                    v-slot="{ descriptionId }"
+                    for="task-id"
+                    label="Task ID"
+                    :error="errors.id"
+                    hint="A short identifier unique within this suite."
+                  >
+                    <Input
+                      :aria-describedby="descriptionId"
+                      id="task-id"
+                      v-model="taskId"
+                      :maxlength="64"
+                      class="font-mono"
+                      :aria-invalid="!!errors.id || undefined"
+                      @input="customId = true"
+                    />
+                  </FormField>
+                </div>
+              </details>
+            </div>
           </div>
-          <FormField for="task-prompt" label="Prompt" :error="errors.prompt">
+          <FormField
+            v-slot="{ descriptionId }"
+            for="task-prompt"
+            label="Prompt"
+            :error="errors.prompt"
+          >
             <Textarea
+              :aria-describedby="descriptionId"
               id="task-prompt"
               v-model="prompt"
               :maxlength="TASK_TEXT_LIMIT"
@@ -280,12 +301,14 @@ async function submit() {
           </div>
           <template v-if="includeInput">
             <FormField
+              v-slot="{ descriptionId }"
               for="task-attachment"
               label="Upload sample data"
               :error="uploadError"
               hint="Choose a UTF-8 CSV or text file, or paste the contents below."
             >
               <Input
+                :aria-describedby="descriptionId"
                 id="task-attachment"
                 type="file"
                 accept=".csv,.tsv,.txt,.md,.json"
@@ -293,8 +316,14 @@ async function submit() {
                 @change="readAttachment"
               />
             </FormField>
-            <FormField for="task-filename" label="Input filename" :error="errors['input.name']">
+            <FormField
+              v-slot="{ descriptionId }"
+              for="task-filename"
+              label="Input filename"
+              :error="errors['input.name']"
+            >
               <Input
+                :aria-describedby="descriptionId"
                 id="task-filename"
                 v-model="inputName"
                 :maxlength="64"
@@ -302,8 +331,14 @@ async function submit() {
                 :aria-invalid="!!errors['input.name'] || undefined"
               />
             </FormField>
-            <FormField for="task-file" label="Input contents" :error="errors['input.content']">
+            <FormField
+              v-slot="{ descriptionId }"
+              for="task-file"
+              label="Input contents"
+              :error="errors['input.content']"
+            >
               <Textarea
+                :aria-describedby="descriptionId"
                 id="task-file"
                 v-model="inputContent"
                 :maxlength="TASK_TEXT_LIMIT"
@@ -332,12 +367,14 @@ async function submit() {
             </Select>
           </FormField>
           <FormField
+            v-slot="{ descriptionId }"
             v-if="checkType === 'file-text'"
             for="task-output-name"
             label="Output filename"
             :error="errors['check.path']"
           >
             <Input
+              :aria-describedby="descriptionId"
               id="task-output-name"
               v-model="outputPath"
               :maxlength="64"
@@ -346,12 +383,14 @@ async function submit() {
             />
           </FormField>
           <FormField
+            v-slot="{ descriptionId }"
             for="expected-output"
             :label="checkType === 'answer' ? 'Expected reply' : 'Expected file contents'"
             :error="errors['check.expected']"
             hint="Letter case, spaces, and line breaks must match."
           >
             <Textarea
+              :aria-describedby="descriptionId"
               id="expected-output"
               v-model="expected"
               :maxlength="TASK_TEXT_LIMIT"

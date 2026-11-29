@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import { ArrowRight, ArrowUpRight, FileText } from '@lucide/vue';
-import type { Arm, MatrixTask, MatrixTrial } from '@agent-evals/contracts';
+import type { Arm, MatrixTrial } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import OutcomeBadge from '@/components/common/OutcomeBadge.vue';
 import { Button } from '@/components/ui/button';
 import { armStyle, outcomeKey, runOutcome } from '@/lib/labels';
+import type { TaskExample } from '@/lib/matched-trial';
 import { taskPath } from '@/lib/paths';
-
-export interface TaskExample {
-  task: MatrixTask;
-  baseline: MatrixTrial;
-  candidate: MatrixTrial;
-}
 
 defineProps<{
   experimentId: string;

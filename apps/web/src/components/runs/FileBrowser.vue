@@ -191,13 +191,18 @@ const statusStyle: Record<Exclude<Status, null>, { label: string; class: string 
               )
             "
           >
-            <span class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none">{{
-              line.oldLine ?? ''
-            }}</span>
-            <span class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none">{{
-              line.newLine ?? ''
-            }}</span>
             <span
+              role="cell"
+              class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none"
+              >{{ line.oldLine ?? '' }}</span
+            >
+            <span
+              role="cell"
+              class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none"
+              >{{ line.newLine ?? '' }}</span
+            >
+            <span
+              role="cell"
               :class="
                 cn(
                   'w-5 shrink-0 text-center select-none',
@@ -213,7 +218,7 @@ const statusStyle: Record<Exclude<Status, null>, { label: string; class: string 
               "
               >{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : '' }}</span
             >
-            <span class="pr-4">{{ line.text || ' ' }}</span>
+            <span role="cell" class="pr-4">{{ line.text || ' ' }}</span>
           </div>
         </div>
         <CodeBlock
