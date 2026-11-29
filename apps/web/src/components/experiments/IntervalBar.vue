@@ -1,151 +1,70 @@
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from 'vue';
-import { useElementSize } from '@vueuse/core';
-import type { Verdict } from '@agent-evals/contracts';
+import { computed } from 'vue';
 import { points } from '@/lib/format';
 
 const props = defineProps<{
-  /** Candidate minus baseline, as a fraction (0.12 = 12 points). */
-  estimate: number | null;
-  low: number | null;
-  high: number | null;
-  /** Smallest difference this experiment would usually detect; shaded around zero. */
-  detectable?: number | null;
-  verdict: Verdict;
+  /** Candidate minus baseline, as a fraction (0.12 = 12 percentage points). */
+  estimate: number;
+  low: number;
+  high: number;
 }>();
 
-const container = useTemplateRef<HTMLDivElement>('container');
-const hatchId = `hatch-${useId()}`;
-const { width } = useElementSize(container);
-
-const HEIGHT = 72;
-const PAD_X = 20;
-const BAR_Y = 26;
-const AXIS_Y = 46;
-
-const steps = [0.1, 0.2, 0.25, 0.4, 0.5, 0.6, 0.8, 1];
-
-/** A symmetric domain around zero that fits the interval with some room. */
-const domain = computed(() => {
-  const extent = Math.max(
-    Math.abs(props.low ?? 0),
-    Math.abs(props.high ?? 0),
-    Math.abs(props.estimate ?? 0),
-    props.detectable ?? 0,
-    0.08,
-  );
-  return steps.find((step) => step >= extent * 1.15) ?? 1;
-});
-
-const x = (value: number) => {
-  const plot = Math.max(width.value - PAD_X * 2, 1);
-  return PAD_X + ((value + domain.value) / (2 * domain.value)) * plot;
-};
-
-const ticks = computed(() => {
-  const d = domain.value;
-  return [-d, -d / 2, 0, d / 2, d];
-});
-
-const tone = computed(
-  () =>
-    ({
-      better: 'var(--success)',
-      worse: 'var(--danger)',
-      equivalent: 'var(--muted-foreground)',
-      no_difference: 'var(--muted-foreground)',
-      insufficient_data: 'var(--warning)',
-    })[props.verdict],
+const domain = computed(() =>
+  Math.max(0.1, Math.ceil(Math.max(Math.abs(props.low), Math.abs(props.high)) * 10) / 10),
 );
-
-const clamp = (value: number) => Math.max(-domain.value, Math.min(domain.value, value));
-
-const label = computed(() => {
-  if (props.estimate === null || Number.isNaN(props.estimate)) return 'No difference measured yet';
-  const base = `Difference ${points(props.estimate)}`;
-  return props.low === null || props.high === null
-    ? `${base}; no interval`
-    : `${base}, 95% interval ${points(props.low)} to ${points(props.high)}`;
-});
+const x = (value: number) => `${(0.5 + value / (2 * domain.value)) * 100}%`;
+const label = computed(
+  () =>
+    `Candidate minus baseline: ${points(props.estimate, 1)}. 95% confidence interval: ${points(props.low, 1)} to ${points(props.high, 1)}.`,
+);
 </script>
 
 <template>
-  <div ref="container" class="w-full">
-    <svg
-      v-if="width > 0"
-      :width="width"
-      :height="HEIGHT"
-      role="img"
-      :aria-label="label"
-      class="block overflow-visible"
+  <figure class="min-w-0 rounded-lg border bg-subtle px-4 py-4 sm:px-5">
+    <figcaption class="text-sm font-medium">Pass-rate difference in percentage points</figcaption>
+    <div role="img" :aria-label="label" class="mt-2">
+      <div class="relative mx-2 h-12" aria-hidden="true">
+        <span class="absolute inset-x-0 top-1/2 h-px bg-mark" />
+        <span class="absolute inset-y-1 left-1/2 border-l border-dashed border-muted-foreground" />
+        <span
+          class="absolute top-1/2 h-3 -translate-y-1/2 border-x-2 border-primary-strong"
+          :style="{ left: x(low), width: `calc(${x(high)} - ${x(low)})` }"
+        >
+          <span class="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-primary-strong" />
+        </span>
+        <span
+          class="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-primary-strong ring-2 ring-subtle"
+          :style="{ left: x(estimate) }"
+        />
+      </div>
+      <div class="mx-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground" aria-hidden="true">
+        <span
+          ><strong class="block tabular-nums">{{ points(-domain, 0, false) }}</strong> Baseline
+          higher</span
+        >
+        <span class="text-center"
+          ><strong class="block text-foreground">0</strong> No difference</span
+        >
+        <span class="text-right"
+          ><strong class="block tabular-nums">{{ points(domain, 0, false) }}</strong> Candidate
+          higher</span
+        >
+      </div>
+    </div>
+    <div
+      class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground"
+      aria-hidden="true"
     >
-      <defs>
-        <pattern
-          :id="hatchId"
-          width="6"
-          height="6"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <line x1="0" y1="0" x2="0" y2="6" stroke="var(--mark)" stroke-width="1.5" />
-        </pattern>
-      </defs>
-      <!-- Differences this experiment would usually miss. -->
-      <rect
-        v-if="detectable"
-        :x="x(-Math.min(detectable, domain))"
-        :y="8"
-        :width="x(Math.min(detectable, domain)) - x(-Math.min(detectable, domain))"
-        :height="AXIS_Y - 8"
-        rx="3"
-        :fill="`url(#${hatchId})`"
-        stroke="var(--mark)"
-      />
-      <line :x1="PAD_X" :x2="width - PAD_X" :y1="AXIS_Y" :y2="AXIS_Y" stroke="var(--border)" />
-      <g v-for="tick in ticks" :key="tick">
-        <line :x1="x(tick)" :x2="x(tick)" :y1="AXIS_Y" :y2="AXIS_Y + 4" stroke="var(--border)" />
-        <text
-          :x="x(tick)"
-          :y="AXIS_Y + 18"
-          text-anchor="middle"
-          class="fill-muted-foreground text-xs tabular-nums"
-        >
-          {{ tick === 0 ? '0' : points(tick, 0, false) }}
-        </text>
-      </g>
-      <!-- Zero: no difference. -->
-      <line
-        :x1="x(0)"
-        :x2="x(0)"
-        y1="4"
-        :y2="AXIS_Y"
-        stroke="var(--foreground)"
-        stroke-opacity="0.35"
-        stroke-dasharray="3 3"
-      />
-      <template v-if="estimate !== null && !Number.isNaN(estimate)">
-        <rect
-          v-if="low !== null && high !== null"
-          :x="x(clamp(low))"
-          :y="BAR_Y - 4"
-          :width="Math.max(x(clamp(high)) - x(clamp(low)), 2)"
-          height="8"
-          rx="4"
-          :fill="tone"
-          fill-opacity="0.28"
-          :stroke="tone"
-          stroke-opacity="0.6"
-        />
-        <circle
-          :cx="x(clamp(estimate))"
-          :cy="BAR_Y"
-          r="6"
-          :fill="tone"
-          stroke="var(--background)"
-          stroke-width="2"
-        />
-      </template>
-    </svg>
-    <div v-else :style="{ height: `${HEIGHT}px` }" />
-  </div>
+      <span class="inline-flex items-center gap-2">
+        <span class="size-2 rounded-full bg-primary-strong" /> Observed difference
+        <strong class="font-medium text-foreground tabular-nums">{{ points(estimate, 1) }}</strong>
+      </span>
+      <span class="inline-flex items-center gap-2">
+        <span class="h-0.5 w-4 bg-primary-strong" /> 95% confidence interval
+        <strong class="font-medium text-foreground tabular-nums">
+          {{ points(low, 1, false) }} to {{ points(high, 1) }}
+        </strong>
+      </span>
+    </div>
+  </figure>
 </template>

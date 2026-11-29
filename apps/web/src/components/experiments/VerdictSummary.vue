@@ -50,15 +50,7 @@ const zeroSpread = computed(() => comparison.value.sdDifference === 0);
 const ci = computed(() => (zeroSpread.value ? null : comparison.value.ci));
 const planning = computed(() => props.report.comparison.planning);
 const mde = computed(() => comparison.value.minimumDetectableEffect);
-/** The planning estimate in points, shown beside the observed one so the two never seem to disagree. */
-const planned = computed(() =>
-  planning.value.typicalDetectable ? Math.round(planning.value.typicalDetectable * 100) : null,
-);
-/** The hatched band: the observed detectable effect, or with no spread the planning bound. */
-const band = computed(
-  () => mde.value || (zeroSpread.value ? (planning.value.typicalDetectable ?? null) : null),
-);
-
+const planned = computed(() => planning.value.typicalDetectable);
 const explanation = computed(() => {
   const result = comparison.value;
   switch (result.verdict) {
@@ -170,34 +162,31 @@ const score = computed(() => props.report.comparison.score);
           class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
         />
       </summary>
-      <div v-if="hasEstimate" class="mt-3">
-        <p v-if="pValue" class="mb-2 text-sm text-muted-foreground tabular-nums">
-          {{ zeroSpread ? 'Exact sign test' : 'Paired t-test' }} · {{ pValue }}
-        </p>
+      <div class="mt-3 space-y-3">
         <IntervalBar
-          :estimate="hasEstimate ? comparison.meanDifference : null"
-          :low="ci?.low ?? null"
-          :high="ci?.high ?? null"
-          :detectable="band"
-          :verdict="verdict"
+          v-if="ci"
+          :estimate="comparison.meanDifference"
+          :low="ci.low"
+          :high="ci.high"
         />
-        <p v-if="band" class="mt-1 flex items-start gap-2 text-xs text-muted-foreground">
-          <span
-            class="mt-0.5 inline-block h-3 w-5 shrink-0 rounded-[2px] border border-mark bg-[repeating-linear-gradient(45deg,var(--mark)_0_1.5px,transparent_1.5px_5px)]"
-            aria-hidden="true"
-          />
-          <template v-if="mde">
-            Hatched: differences smaller than about ±{{ Math.round(mde * 100) }} pts, which this
-            experiment usually misses at the spread it observed{{
-              planned && planned !== Math.round(mde * 100)
-                ? ` (planned ±${planned} before any runs)`
-                : ''
-            }}. A result can still land inside it.
-          </template>
-          <template v-else>
-            Hatched: about ±{{ planned }} pts, a rough bound from the planning spread; with no
-            variation across tasks there is nothing to compute it from.
-          </template>
+        <div v-else class="rounded-lg border bg-subtle px-4 py-3 text-sm">
+          <p class="font-medium">No confidence interval available</p>
+          <p class="mt-1 max-w-[72ch] text-pretty text-muted-foreground">
+            <template v-if="zeroSpread && comparison.meanDifference === 0">
+              Every paired task tied. This shows what happened on these tasks, with too little
+              information to estimate how much the setups might differ on other tasks.
+            </template>
+            <template v-else-if="zeroSpread">
+              Every paired task moved by the same amount. The exact sign test checks the direction
+              of those changes.
+            </template>
+            <template v-else>
+              Estimating a range needs judged runs from both setups on at least two tasks.
+            </template>
+          </p>
+        </div>
+        <p v-if="pValue" class="text-sm text-muted-foreground tabular-nums">
+          {{ zeroSpread ? 'Exact sign test' : 'Paired t-test' }} · {{ pValue }}
         </p>
       </div>
       <dl class="mt-5 grid gap-x-8 gap-y-3 border-t pt-4 text-sm sm:grid-cols-2">
@@ -252,26 +241,29 @@ const score = computed(() => props.report.comparison.score);
             </span>
           </dd>
         </div>
-        <div
-          v-if="!zeroSpread && (planning.tasksFor10Points || planning.tasksFor20Points)"
-          class="space-y-0.5"
-        >
-          <dt class="flex items-center gap-1 text-muted-foreground">
-            Tasks for a follow-up
-            <InfoTip
-              label="About tasks needed"
-              text="How many tasks a follow-up experiment would need to detect a 10- or 20-point difference 80% of the time, at the spread observed here."
-            />
-          </dt>
-          <dd class="font-medium tabular-nums">
-            {{ planning.tasksFor10Points ?? 'over 1,000' }} for 10 pts ·
-            {{ planning.tasksFor20Points ?? 'over 1,000' }} for 20 pts
-            <span class="block font-normal text-muted-foreground"
-              >this one had {{ comparison.n }}</span
-            >
-          </dd>
-        </div>
       </dl>
+      <div v-if="mde || planned" class="mt-4 border-t pt-4 text-sm">
+        <h3 class="font-medium">Planning a follow-up</h3>
+        <p class="mt-1 max-w-[74ch] text-pretty text-muted-foreground">
+          <template v-if="mde">
+            At the variation observed here, this many tasks would typically detect differences of
+            about {{ Math.round(mde * 100) }} percentage points or more.
+          </template>
+          <template v-else-if="planned">
+            Before the runs, the planner estimated that this many tasks would typically detect
+            differences of about {{ Math.round(planned * 100) }} percentage points or more, using
+            assumed task-to-task variation.
+          </template>
+        </p>
+        <p
+          v-if="!zeroSpread && (planning.tasksFor10Points || planning.tasksFor20Points)"
+          class="mt-1 text-muted-foreground tabular-nums"
+        >
+          A follow-up would need
+          {{ planning.tasksFor10Points ?? 'over 1,000' }} tasks for a 10-point difference or
+          {{ planning.tasksFor20Points ?? 'over 1,000' }} for 20 points.
+        </p>
+      </div>
     </details>
   </section>
 </template>

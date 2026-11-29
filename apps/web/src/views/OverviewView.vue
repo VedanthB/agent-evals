@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ArrowRight, FlaskConical } from '@lucide/vue';
+import { ArrowRight, Bot, FileText, FlaskConical } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -41,6 +41,28 @@ const failingRun = computed(() => {
   const pair = matchedExample.value;
   return pair && [pair.baseline, pair.candidate].find((run) => run.outcome === 'failed');
 });
+const workflow = computed(() => [
+  {
+    icon: FileText,
+    title: matchedTask.value ? 'Inspect the matched task' : 'Browse tasks',
+    detail: 'Read the prompt, input files, and pass rules.',
+    to: matchedTask.value ?? '/suites',
+  },
+  {
+    icon: Bot,
+    title: 'Browse agent setups',
+    detail: 'See which model, tools, skills, and memory Hermes uses.',
+    to: '/configs',
+  },
+  {
+    icon: FlaskConical,
+    title: memory.value ? 'Try the memory experiment plan' : 'Plan an experiment',
+    detail: 'Choose the setups, tasks, trials, and budget.',
+    to: memory.value
+      ? { path: '/experiments/new', query: { from: memory.value.id } }
+      : '/experiments/new',
+  },
+]);
 const spend = computed(() => studies.value.reduce((sum, e) => sum + e.spentUsd, 0));
 const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.finished, 0));
 </script>
@@ -77,139 +99,101 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
           <RouterLink to="/experiments/new"><FlaskConical /> Plan experiment</RouterLink>
         </Button>
       </section>
-      <div
-        class="grid min-w-0 items-stretch gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.38fr)] lg:gap-x-6"
+      <section
+        v-if="memory"
+        aria-labelledby="featured-result"
+        class="grid min-w-0 overflow-hidden rounded-xl border bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
       >
-        <section
-          v-if="memory"
-          aria-labelledby="featured-result"
-          class="min-w-0 rounded-xl border bg-card p-5 sm:p-7"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div>
-              <h2 id="featured-result" class="text-xl sm:text-2xl">
-                {{ registeredStudy(memory.id)?.title ?? memory.name }}
-              </h2>
-              <p class="mt-2 max-w-[62ch] text-pretty text-muted-foreground">
-                {{ registeredStudy(memory.id)?.change }}
-              </p>
-            </div>
-            <span class="rounded-md border bg-subtle px-2 py-1 text-xs text-muted-foreground">
-              Recorded experiment
-            </span>
+        <div class="flex flex-col justify-between gap-5 p-5 sm:p-7">
+          <div>
+            <p class="mb-2 text-sm font-medium text-primary-strong">Recorded experiment</p>
+            <h2 id="featured-result" class="text-xl text-pretty sm:text-2xl">
+              {{ registeredStudy(memory.id)?.title ?? memory.name }}
+            </h2>
+            <p class="mt-2 max-w-[45ch] text-sm text-pretty text-muted-foreground">
+              {{ registeredStudy(memory.id)?.change }}
+            </p>
           </div>
-
-          <div
-            v-if="memoryRows.length"
-            class="my-5 border-y py-4 sm:my-6"
-            aria-label="Pass rate by setup"
-          >
-            <div
-              class="mb-3 flex items-center justify-between gap-4 text-xs font-medium text-muted-foreground"
-            >
-              <span>Pass rate</span>
-              <span v-if="memoryResult"
-                >{{ points(memoryResult.meanDifference, 1) }} with memory</span
-              >
-            </div>
-            <dl class="space-y-3">
-              <div
-                v-for="row in memoryRows"
-                :key="row.label"
-                class="grid grid-cols-[5.5rem_minmax(0,1fr)_3.25rem] items-center gap-3"
-              >
-                <dt class="font-medium">{{ row.label }}</dt>
-                <dd class="contents">
-                  <span class="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                    <span
-                      :class="['block h-full rounded-full', row.fill]"
-                      :style="{ width: percent(row.value, 2) }"
-                    />
-                  </span>
-                  <span class="text-right font-semibold tabular-nums">{{
-                    percent(row.value, 1)
-                  }}</span>
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <Skeleton v-else-if="memoryReport.isPending.value" class="my-5 h-24 w-full" />
-
-          <div
-            class="flex flex-wrap items-center gap-x-4 gap-y-2"
-            :class="!memoryRows.length && 'mt-4'"
-          >
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button as-child>
-              <RouterLink :to="`/experiments/${memory.id}`"
-                >Open memory report <ArrowRight
-              /></RouterLink>
+              <RouterLink :to="`/experiments/${memory.id}`">
+                Open memory report <ArrowRight aria-hidden="true" />
+              </RouterLink>
             </Button>
             <RouterLink
               v-if="failingRun"
               :to="`/runs/${failingRun.runId}`"
-              class="font-medium text-primary-strong hover:underline"
+              class="text-sm font-medium text-primary-strong underline-offset-4 hover:underline"
             >
               Inspect the failed trial
             </RouterLink>
           </div>
-        </section>
+        </div>
 
-        <section
-          aria-labelledby="workspace-guide"
-          class="min-w-0 rounded-xl border bg-subtle px-5 py-5 sm:px-6"
-          :class="!memory && 'lg:col-span-2'"
-        >
-          <h2 id="workspace-guide" class="text-base">From a task to an experiment</h2>
-          <ul class="mt-2 divide-y">
-            <li class="py-3.5">
-              <RouterLink
-                :to="matchedTask ?? '/suites'"
-                class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
-              >
-                {{ matchedTask ? 'Inspect the matched task' : 'Browse tasks' }}
-                <ArrowRight
-                  class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
-                />
-              </RouterLink>
-              <p class="mt-1 text-muted-foreground">
-                A task gives Hermes a prompt, starting files, and rules for what counts as a pass.
-              </p>
-            </li>
-            <li class="py-3.5">
-              <RouterLink
-                to="/configs"
-                class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
-              >
-                Browse agent setups
-                <ArrowRight
-                  class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
-                />
-              </RouterLink>
-              <p class="mt-1 text-muted-foreground">
-                A setup selects the model, tools, skills and memory Hermes starts with.
-              </p>
-            </li>
-            <li class="pt-3.5">
-              <RouterLink
-                :to="
-                  memory
-                    ? { path: '/experiments/new', query: { from: memory.id } }
-                    : '/experiments/new'
-                "
-                class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
-              >
-                {{ memory ? 'Try the memory experiment plan' : 'Plan an experiment' }}
-                <ArrowRight
-                  class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
-                />
-              </RouterLink>
-              <p class="mt-1 text-muted-foreground">
-                An experiment runs both setups on the same tasks and compares the outcomes.
-              </p>
-            </li>
-          </ul>
-        </section>
-      </div>
+        <div class="min-w-0 border-t bg-subtle/60 p-5 sm:p-7 lg:border-t-0 lg:border-l">
+          <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <p class="text-sm font-medium">Pass rate by setup</p>
+            <p v-if="memoryResult" class="text-sm text-muted-foreground tabular-nums">
+              <strong class="font-semibold text-foreground">
+                {{ points(memoryResult.meanDifference, 1) }}
+              </strong>
+              with memory · {{ memoryResult.n }} paired tasks
+            </p>
+          </div>
+          <dl v-if="memoryRows.length" class="grid grid-cols-2 gap-3 sm:gap-4">
+            <div
+              v-for="row in memoryRows"
+              :key="row.label"
+              class="min-w-0 space-y-3 rounded-lg border bg-card p-3.5 sm:p-4"
+            >
+              <dt class="text-sm font-medium text-muted-foreground">{{ row.label }}</dt>
+              <dd class="space-y-3">
+                <span class="block text-2xl font-semibold tabular-nums sm:text-3xl">
+                  {{ percent(row.value, 1) }}
+                </span>
+                <span class="block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <span
+                    :class="['block h-full rounded-full', row.fill]"
+                    :style="{ width: percent(row.value, 2) }"
+                  />
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <Skeleton v-else-if="memoryReport.isPending.value" class="h-28 w-full" />
+          <p v-else class="text-sm text-muted-foreground">Open the report for the full result.</p>
+        </div>
+      </section>
+
+      <nav
+        aria-label="Explore the evaluation workflow"
+        class="@container rounded-xl border bg-card"
+      >
+        <ul class="grid divide-y @3xl:grid-cols-3 @3xl:divide-x @3xl:divide-y-0">
+          <li v-for="step in workflow" :key="step.title" class="min-w-0">
+            <RouterLink
+              :to="step.to"
+              class="group grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 p-4 hover:bg-subtle focus-visible:outline-offset-[-2px] sm:p-5"
+            >
+              <span class="grid size-8 place-items-center rounded-md bg-subtle text-primary-strong">
+                <component :is="step.icon" class="size-4" aria-hidden="true" />
+              </span>
+              <span>
+                <span class="block text-sm font-semibold group-hover:text-primary-strong">
+                  {{ step.title }}
+                </span>
+                <span class="mt-1 block text-sm text-pretty text-muted-foreground">
+                  {{ step.detail }}
+                </span>
+              </span>
+              <ArrowRight
+                class="mt-0.5 size-4 text-muted-foreground group-hover:text-primary-strong"
+                aria-hidden="true"
+              />
+            </RouterLink>
+          </li>
+        </ul>
+      </nav>
 
       <ResultsForest v-if="studies.length" :experiments="studies" />
 
