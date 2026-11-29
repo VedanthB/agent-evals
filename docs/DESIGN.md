@@ -180,7 +180,7 @@ Run `docker compose up --build` and open [localhost:8080](http://localhost:8080/
 | Hermes contract and smoke | [Contract tests](../apps/api/test/contract) and the [Compose smoke test](../scripts/compose-smoke.sh) exercise the pinned runtime with a scripted model. |
 | Browser                   | [Playwright tests](../apps/web/e2e) cover plan, run, report, and inspection, plus history and saved-plan loading.                                        |
 
-The local release review recorded **291 unit and fixture tests, 26 Postgres integration tests, eight Hermes contract tests, and three browser tests passing**. A fresh keyless Compose instance imported all four archived reports. The browser suite ran a 20-run comparison through real Hermes with the offline model.
+The local release review recorded **292 unit and fixture tests, 26 Postgres integration tests, eight Hermes contract tests, and three browser tests passing**. A fresh keyless Compose instance imported all four archived reports. The release review ran a 20-run browser comparison through real Hermes with the offline model. The CI browser smoke test exercises one matched pair and inspects its saved run evidence.
 
 ## 15. Security
 

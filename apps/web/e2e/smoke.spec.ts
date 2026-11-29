@@ -6,7 +6,10 @@ import type { ExperimentDefinitionView, ExperimentSummary } from '@agent-evals/c
  * and open one run to see why it passed or failed.
  */
 test('plans, runs and inspects a mock experiment', async ({ page }) => {
-  await page.goto('/experiments/new?baseline=mock-sloppy&candidate=mock-careful&suite=agency-core');
+  // One matched pair covers the UI journey without timing a full suite on CI hardware.
+  await page.goto(
+    '/experiments/new?baseline=mock-sloppy&candidate=mock-careful&task=agency-core%2Flead-source-conversion',
+  );
   await expect(page.getByRole('heading', { name: 'Plan experiment' })).toBeVisible();
 
   // The name is suggested from the plan; the hypothesis must be written by hand.
@@ -17,6 +20,8 @@ test('plans, runs and inspects a mock experiment', async ({ page }) => {
     .getByLabel('Hypothesis')
     .fill('The careful mock agent passes more tasks than the sloppy one.');
   await page.getByLabel('Trials per task').fill('1');
+  await expect(page.getByText('1 of 10 tasks selected')).toBeVisible();
+  await expect(page.getByText('1 task × 1 trial × 2 setups')).toBeVisible();
   await expect(page.getByText('Free', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Review run plan' }).click();
