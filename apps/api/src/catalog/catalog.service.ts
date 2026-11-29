@@ -243,7 +243,7 @@ export class CatalogService {
           }
         : { ...check, id: 'expected-file', required: true, weight: 1 };
     const definition: TaskDefinition = {
-      id: draft.id,
+      id: draft.id ?? randomUUID(),
       title: draft.title,
       tags: [],
       prompt: draft.prompt,
@@ -283,7 +283,9 @@ export class CatalogService {
         .onConflictDoNothing()
         .returning();
       if (!created)
-        throw new ConflictException(`A task with ID "${draft.id}" already exists in this suite`);
+        throw new ConflictException(
+          `A task with ID "${definition.id}" already exists in this suite`,
+        );
       return toTaskRow(created);
     });
   }

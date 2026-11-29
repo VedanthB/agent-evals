@@ -17,7 +17,7 @@ const expected = text.refine((value) => Boolean(value.trim()), 'Enter the expect
 export const CreateTaskSchema = z
   .object({
     suiteId: SlugSchema.max(64),
-    id: SlugSchema.max(64),
+    id: SlugSchema.max(64).optional(),
     title: z.string().trim().min(1).max(120),
     prompt: text.refine((value) => Boolean(value.trim()), 'Enter the task prompt.'),
     input: z.object({ name: fileName, content: text }).optional(),

@@ -16,9 +16,7 @@ import { taskPath } from '@/lib/paths';
 const { experiments, paidHistory } = usePaidStudy();
 const studies = computed(() => sortStudy(paidHistory.value));
 const memory = computed(() => studies.value.find((e) => registeredStudy(e.id)?.code === 'E2'));
-const model = computed(() => studies.value.find((e) => registeredStudy(e.id)?.code === 'E3'));
 const memoryReport = useExperimentReport(() => memory.value?.id ?? '');
-const modelReport = useExperimentReport(() => model.value?.id ?? '');
 const memoryArms = computed(() => memoryReport.data.value?.arms);
 const memoryResult = computed(() => memory.value?.result);
 const memoryRows = computed(() => {
@@ -43,12 +41,6 @@ const failingRun = computed(() => {
   const pair = matchedExample.value;
   return pair && [pair.baseline, pair.candidate].find((run) => run.outcome === 'failed');
 });
-const modelArms = computed(() => modelReport.data.value?.arms);
-const costRatio = computed(() => {
-  const baseline = modelArms.value?.baseline.costUsd.mean;
-  const candidate = modelArms.value?.candidate.costUsd.mean;
-  return baseline && candidate ? (candidate / baseline).toFixed(1) : null;
-});
 const spend = computed(() => studies.value.reduce((sum, e) => sum + e.spentUsd, 0));
 const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.finished, 0));
 </script>
@@ -59,13 +51,7 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
     title="Evaluate Hermes agents"
     description="Give two versions of a Hermes agent the same tasks. See which version passes more often, what it costs, and what happened in each run."
     large
-  >
-    <template #actions>
-      <Button as-child>
-        <RouterLink to="/experiments/new"><FlaskConical /> Plan experiment</RouterLink>
-      </Button>
-    </template>
-  </PageHeader>
+  />
 
   <PageBody>
     <ErrorState
@@ -87,8 +73,8 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
             Browse tasks and plan an experiment. Results appear here when the experiment finishes.
           </p>
         </div>
-        <Button variant="outline" as-child>
-          <RouterLink to="/suites">Browse task catalog <ArrowRight /></RouterLink>
+        <Button as-child>
+          <RouterLink to="/experiments/new"><FlaskConical /> Plan experiment</RouterLink>
         </Button>
       </section>
       <div
@@ -101,10 +87,11 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
         >
           <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div>
-              <h2 id="featured-result" class="text-xl sm:text-2xl">Does client memory help?</h2>
+              <h2 id="featured-result" class="text-xl sm:text-2xl">
+                {{ registeredStudy(memory.id)?.title ?? memory.name }}
+              </h2>
               <p class="mt-2 max-w-[62ch] text-pretty text-muted-foreground">
-                In E2, both setups used Haiku. We enabled client memory for one and gave both the
-                same tasks and pass checks.
+                {{ registeredStudy(memory.id)?.change }}
               </p>
             </div>
             <span class="rounded-md border bg-subtle px-2 py-1 text-xs text-muted-foreground">
@@ -152,7 +139,7 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
             class="flex flex-wrap items-center gap-x-4 gap-y-2"
             :class="!memoryRows.length && 'mt-4'"
           >
-            <Button variant="outline" as-child>
+            <Button as-child>
               <RouterLink :to="`/experiments/${memory.id}`"
                 >Open memory report <ArrowRight
               /></RouterLink>
@@ -226,25 +213,6 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
 
       <ResultsForest v-if="studies.length" :experiments="studies" />
 
-      <section
-        v-if="model && modelArms && costRatio"
-        aria-labelledby="model-decision"
-        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border bg-card p-4 sm:px-5"
-      >
-        <div class="min-w-0">
-          <h2 id="model-decision" class="text-base">E3 · Cost of switching models</h2>
-          <p class="mt-1 text-pretty text-muted-foreground">
-            Haiku passed {{ percent(modelArms.baseline.passRate.mean) }} at
-            {{ usd(modelArms.baseline.costUsd.mean) }} per run. Sonnet passed
-            {{ percent(modelArms.candidate.passRate.mean) }} at
-            {{ usd(modelArms.candidate.costUsd.mean) }} per run, {{ costRatio }}× the cost.
-          </p>
-        </div>
-        <Button variant="ghost" size="sm" as-child>
-          <RouterLink :to="`/experiments/${model.id}`">Open model report <ArrowRight /></RouterLink>
-        </Button>
-      </section>
-
       <footer
         v-if="studies.length"
         class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-sm text-muted-foreground"
@@ -253,8 +221,8 @@ const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.fi
           ><strong class="font-semibold text-foreground">{{ runs }}</strong> recorded runs</span
         >
         <span
-          ><strong class="font-semibold text-foreground">{{ usd(spend) }}</strong> recorded model
-          spend</span
+          ><strong class="font-semibold text-foreground">{{ usd(spend) }}</strong> estimated model
+          cost</span
         >
       </footer>
     </template>

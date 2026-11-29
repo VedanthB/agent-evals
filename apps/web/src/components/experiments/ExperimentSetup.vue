@@ -146,7 +146,7 @@ const hash = (value: string) => value.slice(0, 12);
           <div
             class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
           >
-            <dt class="text-muted-foreground">Suite hash</dt>
+            <dt class="text-muted-foreground">Suite and selected tasks hash</dt>
             <dd class="font-mono text-xs leading-5 break-all">
               {{ hash(definition.suite.contentHash) }}
             </dd>

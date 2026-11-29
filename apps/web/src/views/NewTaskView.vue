@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import { FilePlus2, Plus, X } from '@lucide/vue';
@@ -37,7 +37,6 @@ import { ApiError } from '@/lib/api';
 import { suiteDisplayName } from '@/lib/display-names';
 import { taskPath } from '@/lib/paths';
 import { useCreateTask, useSuites } from '@/lib/queries';
-import { slugify } from '@/lib/slug';
 
 const route = useRoute();
 const router = useRouter();
@@ -54,7 +53,6 @@ function selectCreatedSuite(suite: SuiteRow) {
 }
 
 const title = ref('');
-const taskId = ref('');
 const prompt = ref('');
 const includeInput = ref(false);
 const inputName = ref('');
@@ -65,15 +63,9 @@ const expected = ref('');
 const errors = ref<Record<string, string>>({});
 const uploadError = ref('');
 const form = ref<HTMLFormElement>();
-const customId = ref(false);
-const idOpen = ref(false);
 const cancelTo = computed(() =>
   typeof route.query.suite === 'string' ? `/suites/${route.query.suite}` : '/suites',
 );
-
-watch(title, (value) => {
-  if (!customId.value) taskId.value = slugify(value).replace(/-$/, '');
-});
 
 const previewFiles = computed<FileMap>(() =>
   includeInput.value && inputName.value.trim() && inputContent.value
@@ -108,7 +100,6 @@ async function readAttachment(event: Event) {
 }
 
 async function focusError() {
-  if (errors.value.id) idOpen.value = true;
   await nextTick();
   form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 }
@@ -117,7 +108,6 @@ async function submit() {
   if (save.isPending.value) return;
   const parsed = CreateTaskSchema.safeParse({
     suiteId: suiteId.value,
-    id: taskId.value.trim(),
     title: title.value,
     prompt: prompt.value,
     ...(includeInput.value
@@ -143,9 +133,7 @@ async function submit() {
     toast.success('Task added to the catalog');
     await router.push(taskPath(saved.id));
   } catch (error) {
-    if (error instanceof ApiError && error.status === 409)
-      errors.value.id = 'This task ID is already used in the selected suite.';
-    else if (error instanceof ApiError && error.errors.length) {
+    if (error instanceof ApiError && error.errors.length) {
       for (const issue of error.errors) errors.value[issue.path ?? 'form'] = issue.message;
     } else {
       errors.value.form = error instanceof Error ? error.message : 'The task could not be saved.';
@@ -217,49 +205,21 @@ async function submit() {
                 </Button>
               </DialogTrigger>
             </div>
-            <div class="min-w-0 space-y-3">
-              <FormField
-                v-slot="{ descriptionId }"
-                for="task-title"
-                label="Task name"
-                :error="errors.title"
-              >
-                <Input
-                  :aria-describedby="descriptionId"
-                  id="task-title"
-                  v-model="title"
-                  :maxlength="120"
-                  placeholder="Summarise lead sources"
-                  :aria-invalid="!!errors.title || undefined"
-                />
-              </FormField>
-              <details :open="idOpen" @toggle="idOpen = ($event.target as HTMLDetailsElement).open">
-                <summary
-                  class="w-fit cursor-pointer rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  Task ID
-                </summary>
-                <div class="pt-3">
-                  <FormField
-                    v-slot="{ descriptionId }"
-                    for="task-id"
-                    label="Task ID"
-                    :error="errors.id"
-                    hint="A short identifier unique within this suite."
-                  >
-                    <Input
-                      :aria-describedby="descriptionId"
-                      id="task-id"
-                      v-model="taskId"
-                      :maxlength="64"
-                      class="font-mono"
-                      :aria-invalid="!!errors.id || undefined"
-                      @input="customId = true"
-                    />
-                  </FormField>
-                </div>
-              </details>
-            </div>
+            <FormField
+              v-slot="{ descriptionId }"
+              for="task-title"
+              label="Task name"
+              :error="errors.title"
+            >
+              <Input
+                :aria-describedby="descriptionId"
+                id="task-title"
+                v-model="title"
+                :maxlength="120"
+                placeholder="Summarise lead sources"
+                :aria-invalid="!!errors.title || undefined"
+              />
+            </FormField>
           </div>
           <FormField
             v-slot="{ descriptionId }"

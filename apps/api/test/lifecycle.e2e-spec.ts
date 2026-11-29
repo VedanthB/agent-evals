@@ -451,10 +451,9 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       });
   });
 
-  it('keeps a browser-authored task through catalog sync and grades its frozen output', async () => {
+  it('generates distinct task IDs for concurrent creates and grades the frozen task', async () => {
     const draft = {
       suiteId: 'numbers',
-      id: 'custom-count',
       title: 'Count imported rows',
       prompt: 'Write number 2 to answer.txt, followed by a newline.',
       input: { name: 'sample.csv', content: 'source,count\nsearch,2\n' },
@@ -469,10 +468,14 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       .send({ ...draft, check: { ...draft.check, path: 'sample.csv' } })
       .expect(422);
 
-    const creates = await Promise.all([1, 2].map(() => http().post('/api/tasks').send(draft)));
-    expect(creates.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 409]);
+    const create = () => http().post('/api/tasks').send(draft).expect(201);
+    const [first, second] = await Promise.all([create(), create()]);
+    const taskId = String(first.body.id);
+    expect(taskId).toBe(`numbers/${first.body.slug}`);
+    expect(second.body.id).toBe(`numbers/${second.body.slug}`);
+    expect(taskId).not.toBe(second.body.id);
     await api.get(CatalogService).syncFromDisk();
-    const taskId = 'numbers/custom-count';
+    await http().get(`/api/tasks/${second.body.id}`).expect(200);
     const { body: task } = await http().get(`/api/tasks/${taskId}`).expect(200);
     expect(task).toMatchObject({
       id: taskId,

@@ -87,7 +87,7 @@ The [Dockerfile](../Dockerfile) pins Hermes **v0.23.4** by image digest at commi
 
 ### Task format
 
-The UI creates suites with optional starting memory and saves tasks with a prompt, an optional UTF-8 input file, and a required reply or output-file check. Version-controlled tasks in [suites/](../suites) can add multiple files and custom checks.
+The UI creates suites with optional starting memory and saves tasks with a prompt, an optional UTF-8 input file, and a required reply or output-file check. The API assigns a stable identifier when the task is saved, so names can repeat. Version-controlled tasks in [suites/](../suites) can add multiple files and custom checks.
 
 ```text
 suites/<suite>/suite.yaml
