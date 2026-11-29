@@ -165,6 +165,8 @@ Across the ten paired tasks, the estimated improvement was **+56.7 percentage po
 
 **Inspect the booking trial.** The [baseline run](http://localhost:8080/runs/9d9e4525-f2eb-480e-a75e-2822c6fafd64) failed the required check because `assignments.csv` was missing. The [candidate run](http://localhost:8080/runs/faab054f-4a60-4d04-a498-ef35accf60ce) produced the CSV and passed all 14 assignments. The matched trial uses the same task and trial number.
 
+The bundled archives redact unrelated email addresses captured in Hermes tool traces and conversation artifacts. Task and setup snapshots, outcomes, grading checks, and model costs are preserved.
+
 [Open the saved report](http://localhost:8080/experiments/94feae33-a3c5-4d90-8dfb-b84a2e739708) · [Raw memory experiment](../results/e2-memory.json) · [All four archived comparisons](../results/)
 
 ## 13. Running locally
