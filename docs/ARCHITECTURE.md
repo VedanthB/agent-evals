@@ -73,14 +73,3 @@ In the saved memory study, the baseline passed 0% of the runs and the candidate 
 [Startup](../apps/api/src/startup.service.ts) applies migrations, syncs the bundled catalog, and imports the bundled paid-results archive when enabled. A fresh local install can show the saved experiments and inspect their check evidence with no provider key. Launching additional real runs requires a configured provider key. The standard local entry point is `http://localhost:8080` after following the [setup instructions](../README.md#run-it).
 
 The supported deployment is a trusted local workspace. Checker commands are trusted, the application has no multi-user authentication, and runner isolation is designed for this deployment. Treat separate users, remotely hosted access, and untrusted checker authors as changes to that trust boundary. See the [design decisions](DESIGN.md) and [known limits](LIMITS.md) for details.
-
-## Cursor code stops
-
-| Open with Quick Open (`⌘P`)                           | What to point out                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `apps/api/src/experiments/experiments.service.ts:285` | One transaction saves the experiment and its run rows.                          |
-| `apps/api/src/database/schema.ts:126`                 | A run belongs to a task, a trial, and a setup. This table also holds the queue. |
-| `apps/api/src/worker/run-store.ts:105`                | The worker claims and leases a run.                                             |
-| `runner/hermes_runner.py:197`                         | The actual Hermes constructor gets the model, tools, and memory setting.        |
-| `apps/api/src/worker/run-executor.ts:567`             | The worker adds the checkers after Hermes exits, then calls the scorer.         |
-| `apps/api/src/reports/build-report.ts:105`            | The API turns stored outcomes into a paired comparison.                         |

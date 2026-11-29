@@ -39,9 +39,7 @@ part of the practical model setup comparison. [Rates and estimates](COSTS.md#pla
 
 ## Comparison
 
-stack: none
-
-why: Both arms use the same Hermes tool configuration to compare practical model tiers.
+Both arms use the same Hermes tool configuration to compare practical model tiers.
 
 The same versioned prompt, data, timeout and grader go to both setups for each task.
 The pilot uses one task per workflow and one attempt per side. The final comparison uses

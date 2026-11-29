@@ -94,7 +94,7 @@ What this version does not do, or does only partly, and why. DESIGN.md §19 has 
 
 ## Known gaps in the code
 
-Found in the independent review ([reviews](reviews/)) and not fixed yet:
+The current implementation has these gaps.
 
 - Catalog, task, trace, and report responses use shared contracts. The run detail response is
   still inferred.

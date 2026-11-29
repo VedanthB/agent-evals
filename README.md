@@ -92,17 +92,17 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 
 ## What was asked, and where it is
 
-| The brief asks for                        | Where                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                                           |
-| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                                         |
-| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                                           |
-| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                                          |
-| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                                        |
-| A single local command                    | `docker compose up --build`                                                                                                          |
-| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).                     |
-| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                                   |
-| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)                  |
+| The brief asks for                        | Where                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                          |
+| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                        |
+| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                          |
+| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                         |
+| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                       |
+| A single local command                    | `docker compose up --build`                                                                                         |
+| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).    |
+| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                  |
+| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results) |
 | Video of the working system | Shared separately. |
 
 ## Architecture
@@ -155,37 +155,17 @@ pnpm --filter @agent-evals/web test:e2e
 
 For UI work without the Hermes image, run the API and worker natively, the worker with
 `AGENT_RUNNER=simulated`, and `pnpm --filter @agent-evals/web dev`. The simulated runner plays
-the mock model's scripts without Hermes. [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) has a guided tour,
-the queries for watching a run in Postgres, and the demo script.
+the mock model's scripts without Hermes.
 
-## How I built this
+## Development disclosure
 
-I built it as a team of one, with AI as the force multiplier.
-
-- **Product and design first.** Before building screens I wrote down who it is for and what it
-  must not be ([PRODUCT.md](apps/web/PRODUCT.md)), a design system
-  ([apps/web/DESIGN.md](apps/web/DESIGN.md)), and a design doc whose decision log records what
-  I chose and why. Each experiment compares two setups. The UI polls for live progress,
-  and code checks each result. The built-in tasks are versioned as files, and the task editor
-  supports adding small text and CSV tasks from the browser.
-- **AI for the breadth.** I defined the problem, the architecture and the acceptance criteria;
-  Claude Code did most of the implementation. Codex helped audit and simplify the submission.
-  I verified the behaviour in the running app and in tests.
-- **Review as a loop, not a gate.** Each phase was reviewed by separate AI agent sessions that
-  saw the code (or screenshots) but not my conclusions: a whole-repo code review, a UI review
-  with axe-core and keyboard checks, and a four-role review (hiring panel, staff engineer,
-  evaluation science, product design). Each record in [docs/reviews/](docs/reviews/) lists what
-  was found and what changed. Examples: a lease that lapsed during slow checks, spend that went
-  uncharged when an attempt was abandoned, a polling bug that could freeze the live view, and
-  the "stayed the same" verdict the brief asks for, which the statistics couldn't give until
-  an equivalence margin was added.
+I used Claude Code for most of the implementation and Codex for the final audit.
+I verified the behaviour in the running app and in tests.
 
 ## Docs
 
 - [docs/DESIGN.md](docs/DESIGN.md): the design, with the decisions and what was rejected
-- [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md): a guided tour of the code and the demo
 - [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the pre-registered experiments
 - [docs/COSTS.md](docs/COSTS.md) and [docs/LIMITS.md](docs/LIMITS.md)
 - [suites/README.md](suites/README.md): how to write a task
 - [apps/web/DESIGN.md](apps/web/DESIGN.md): the interface's design system
-- [docs/reviews/](docs/reviews/): how the work was reviewed, and what changed because of it
