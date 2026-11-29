@@ -19,11 +19,12 @@ import {
       <EmptyHeader>
         <EmptyMedia variant="icon"><Compass /></EmptyMedia>
         <EmptyDescription
-          >The link may be old, or the experiment or run may have been removed.</EmptyDescription
+          >Return to the overview to find tasks, agent setups, or experiment
+          reports.</EmptyDescription
         >
       </EmptyHeader>
       <EmptyContent>
-        <Button as-child><RouterLink to="/experiments">Go to experiments</RouterLink></Button>
+        <Button as-child><RouterLink to="/">Back to overview</RouterLink></Button>
       </EmptyContent>
     </Empty>
   </PageBody>

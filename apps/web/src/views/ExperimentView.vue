@@ -23,13 +23,14 @@ import VerdictSummary from '@/components/experiments/VerdictSummary.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ApiError } from '@/lib/api';
 import { suiteDisplayName } from '@/lib/display-names';
 import { usd } from '@/lib/format';
-import { registeredStudy } from '@/lib/paid-study';
+import { isSetupExperiment, registeredStudy } from '@/lib/paid-study';
 import { useQueryParam } from '@/lib/route-state';
 import {
   useExperimentAction,
@@ -147,6 +148,7 @@ function onRetry() {
   >
     <template v-if="experiment && report.data.value" #meta>
       <StatusBadge :status="experiment.status" />
+      <Badge v-if="isSetupExperiment(experiment)" variant="outline">Preflight run</Badge>
       <RouterLink
         :to="`/suites/${experiment.suiteId}`"
         class="inline-flex min-h-7 min-w-0 items-center gap-1.5 rounded-sm font-medium text-primary-strong underline-offset-4 hover:underline"

@@ -27,10 +27,16 @@ const suites: Partial<Record<string, { name: string; purpose: string }>> = {
 };
 
 const agents: Partial<Record<string, string>> = {
-  'haiku-baseline': 'Haiku 5.5 · Standard',
-  'haiku-playbook': 'Haiku 5.5 · Playbook',
-  'haiku-memory': 'Haiku 5.5 · Client memory',
-  'sonnet-baseline': 'Sonnet 5.5 · Standard',
+  'haiku-baseline': 'Claude Haiku 5.5 · Standard',
+  'haiku-playbook': 'Claude Haiku 5.5 · Agency Playbook',
+  'haiku-memory': 'Claude Haiku 5.5 · Client Memory',
+  'sonnet-baseline': 'Claude Sonnet 5.5 · Standard',
+};
+
+const models: Partial<Record<string, string>> = {
+  'claude-haiku-5-5': 'Claude Haiku 5.5',
+  'claude-sonnet-5-5': 'Claude Sonnet 5.5',
+  'claude-opus-5-5': 'Claude Opus 5.5',
 };
 
 export const sampleSuite = (id: string) => (Object.hasOwn(suites, id) ? suites[id] : undefined);
@@ -38,3 +44,5 @@ export const suiteDisplayName = (id: string, fallback: string): string =>
   sampleSuite(id)?.name ?? fallback;
 export const agentDisplayName = (id: string, fallback: string): string =>
   (Object.hasOwn(agents, id) ? agents[id] : undefined) ?? fallback;
+export const modelDisplayName = (id: string): string =>
+  (Object.hasOwn(models, id) ? models[id] : undefined) ?? id;

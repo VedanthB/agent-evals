@@ -116,7 +116,7 @@ const free = computed(
   <PageHeader
     :crumbs="[{ label: 'Experiments', to: '/experiments' }, { label: 'Plan experiment' }]"
     title="Plan experiment"
-    description="Choose what to change, give both setups the same tasks and review the cost before starting."
+    description="Choose two agent setups, give them the same tasks, and review the predicted run count and cost."
   />
 
   <PageBody>
@@ -225,8 +225,8 @@ const free = computed(
                 Agent setups
               </h2>
               <p class="mt-1 text-sm text-muted-foreground">
-                The baseline is your reference. The candidate is the setup you want to test. Select
-                the same setup twice to run a calibration check.
+                The baseline is your reference. The candidate is the version you want to test. Each
+                setup selects a model, tools, skills, and memory for Hermes.
               </p>
             </div>
             <div class="grid items-end gap-3 md:grid-cols-[1fr_auto_1fr]">
@@ -308,7 +308,8 @@ const free = computed(
                 Tasks
               </h2>
               <p class="mt-1 text-sm text-muted-foreground">
-                Both agents receive the same prompt and starting files for each chosen task.
+                Both setups receive the same prompt and starting files. The grader uses the same
+                checks on both results.
               </p>
             </div>
             <FormField label="Task suite" for="experiment-suite" :error="errors.suiteId">

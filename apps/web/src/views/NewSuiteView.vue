@@ -24,24 +24,11 @@ function created(suite: SuiteRow, addTask: boolean) {
   />
 
   <PageBody>
-    <div class="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,43rem)_minmax(13rem,20rem)]">
-      <SuiteCreateForm
-        class="rounded-xl border bg-card p-4 sm:p-6"
-        continue-to-task
-        @created="created"
-        @cancel="router.push('/suites')"
-      />
-      <aside
-        aria-labelledby="suite-example"
-        class="space-y-2 rounded-xl border bg-subtle p-4 sm:p-5"
-      >
-        <h2 id="suite-example" class="text-base">Example suite</h2>
-        <p class="font-medium">Lead follow-up quality</p>
-        <p class="text-muted-foreground">
-          Group tasks for writing a first reply, assigning an owner and updating pipeline stages.
-          Choose the suite when you plan a comparison, then pick the tasks both setups will receive.
-        </p>
-      </aside>
-    </div>
+    <SuiteCreateForm
+      class="w-full max-w-3xl rounded-xl border bg-card p-4 sm:p-6"
+      continue-to-task
+      @created="created"
+      @cancel="router.push('/suites')"
+    />
   </PageBody>
 </template>

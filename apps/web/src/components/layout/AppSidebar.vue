@@ -16,14 +16,14 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar';
-import { usePaidStudy } from '@/lib/paid-study';
+import { isSetupExperiment, usePaidStudy } from '@/lib/paid-study';
 import { useTaskIndex } from '@/lib/queries';
 import { spring } from '@/lib/motion';
 import BrandMark from './BrandMark.vue';
 import SystemStatus from './SystemStatus.vue';
 
 const route = useRoute();
-const { experiments, configs, activeExperiments, paidHistory, paidConfigs } = usePaidStudy();
+const { experiments, configs, activeExperiments, paidHistory } = usePaidStudy();
 const taskIndex = useTaskIndex();
 
 interface NavItem {
@@ -44,7 +44,8 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
         label: 'Experiments',
         icon: FlaskConical,
         count: experiments.data.value
-          ? paidHistory.value.length + activeExperiments.value.length
+          ? paidHistory.value.filter((experiment) => !isSetupExperiment(experiment)).length +
+            activeExperiments.value.length
           : undefined,
         running: activeExperiments.value.length,
       },
@@ -57,7 +58,8 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
         to: '/configs',
         label: 'Agents',
         icon: SlidersHorizontal,
-        count: configs.data.value ? paidConfigs.value.length : undefined,
+        count: configs.data.value?.filter((config) => config.definition.model.provider !== 'mock')
+          .length,
       },
       {
         to: '/suites',

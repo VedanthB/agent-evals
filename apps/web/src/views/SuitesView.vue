@@ -71,7 +71,7 @@ const exampleDefinition = useTask(() => (example.value?.source === 'file' ? exam
   <PageHeader
     :crumbs="[{ label: 'Tasks' }]"
     title="Tasks"
-    description="Browse the prompts, input files and grading rules used to evaluate Hermes."
+    description="Suites group related tasks. Open any task to see the prompt, starting files, and pass rules."
   >
     <template #actions>
       <Button variant="outline" as-child>

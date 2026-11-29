@@ -50,8 +50,8 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
 <template>
   <PageHeader
     :crumbs="[{ label: 'Overview' }]"
-    title="Compare two agent setups"
-    description="Give both Hermes setups the same tasks. Measure what changed, then open any run to see what happened."
+    title="Evaluate Hermes agents"
+    description="Give two versions of a Hermes agent the same tasks. See which version passes more often, what it costs, and what happened in each run."
     large
   >
     <template #actions>
@@ -167,20 +167,20 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
           class="min-w-0 rounded-xl border bg-subtle px-5 py-5 sm:px-6"
           :class="!memory && 'lg:col-span-2'"
         >
-          <h2 id="workspace-guide" class="text-base">From task to result</h2>
+          <h2 id="workspace-guide" class="text-base">From a task to an experiment</h2>
           <ul class="mt-2 divide-y">
             <li class="py-3.5">
               <RouterLink
                 :to="model ? taskPath('agency-core/normalise-phones') : '/suites'"
                 class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
               >
-                {{ model ? 'Open a CSV task' : 'Browse tasks' }}
+                {{ model ? 'Inspect a CSV task' : 'Browse tasks' }}
                 <ArrowRight
                   class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
                 />
               </RouterLink>
               <p class="mt-1 text-muted-foreground">
-                See the prompt, starting data and pass checks.
+                A task gives Hermes instructions and defines what counts as a pass.
               </p>
             </li>
             <li class="py-3.5">
@@ -194,7 +194,7 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
                 />
               </RouterLink>
               <p class="mt-1 text-muted-foreground">
-                See which model, tools, skill and memory each setup uses.
+                A setup selects the model, tools, skills and memory Hermes starts with.
               </p>
             </li>
             <li class="pt-3.5">
@@ -212,7 +212,7 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
                 />
               </RouterLink>
               <p class="mt-1 text-muted-foreground">
-                Choose the tasks and review the run count and expected cost.
+                An experiment runs both setups on the same tasks and compares the outcomes.
               </p>
             </li>
           </ul>
@@ -253,9 +253,9 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
         >
         <RouterLink
           v-if="setupCount"
-          to="/experiments#paid-setup"
+          to="/experiments?show=preflight"
           class="font-medium text-primary-strong hover:underline"
-          >Includes {{ setupCount }} paid setup checks</RouterLink
+          >View {{ setupCount }} preflight runs</RouterLink
         >
       </footer>
     </template>

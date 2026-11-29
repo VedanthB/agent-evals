@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { agentDisplayName } from '@/lib/display-names';
+import { agentDisplayName, modelDisplayName } from '@/lib/display-names';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { ArrowRight, Copy, FlaskConical } from '@lucide/vue';
@@ -24,7 +24,7 @@ import {
 import { configFields, isIdentifier } from '@/lib/config-diff';
 import { dateTime, timeAgo } from '@/lib/format';
 import { toYaml } from '@/lib/yaml';
-import { sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { isSetupExperiment, sortStudy, usePaidStudy } from '@/lib/paid-study';
 
 const props = defineProps<{ id: string }>();
 // The config list is small and already cached for the sidebar, so the page reads from it
@@ -34,7 +34,13 @@ const { configs, experiments, paidExperiments } = usePaidStudy();
 const config = computed(() =>
   configs.data.value?.find((c) => c.id === props.id && c.definition.model.provider !== 'mock'),
 );
-const fields = computed(() => configFields.filter((field) => field.key !== 'mockErrorRate'));
+const fields = computed(() =>
+  configFields.filter(
+    (field) =>
+      field.key !== 'mockErrorRate' &&
+      (field.key !== 'routing' || config.value?.definition.model.provider === 'openrouter'),
+  ),
+);
 const usedIn = computed(() =>
   sortStudy(
     paidExperiments.value.filter(
@@ -82,7 +88,7 @@ const source = computed(() =>
     </template>
     <template v-if="config" #actions>
       <Button variant="outline" as-child>
-        <RouterLink :to="`/configs/new?from=${config.id}`"><Copy /> Duplicate and edit</RouterLink>
+        <RouterLink :to="`/configs/new?from=${config.id}`"><Copy /> Duplicate setup</RouterLink>
       </Button>
       <Button as-child>
         <RouterLink :to="`/experiments/new?baseline=${config.id}`"
@@ -122,7 +128,13 @@ const source = computed(() =>
       </Alert>
       <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
         <section aria-labelledby="settings-heading" class="space-y-3">
-          <h2 id="settings-heading" class="text-base">Settings</h2>
+          <div>
+            <h2 id="settings-heading" class="text-base">Hermes settings</h2>
+            <p class="mt-1 max-w-[60ch] text-sm text-muted-foreground">
+              Each trial starts a fresh Hermes run with these settings. The task supplies its prompt
+              and starting files.
+            </p>
+          </div>
           <dl class="divide-y rounded-lg border text-sm bg-card">
             <div
               v-for="field in fields"
@@ -138,7 +150,19 @@ const source = computed(() =>
                   isIdentifier(field, field.value(config.definition)) && 'font-mono text-[13px]',
                 ]"
               >
-                {{ field.value(config.definition) }}
+                <template v-if="field.key === 'model'">
+                  <span class="font-sans text-sm">{{
+                    modelDisplayName(config.definition.model.id)
+                  }}</span>
+                  <span
+                    v-if="
+                      modelDisplayName(config.definition.model.id) !== config.definition.model.id
+                    "
+                    class="mt-1 block text-xs text-muted-foreground"
+                    >{{ config.definition.model.id }}</span
+                  >
+                </template>
+                <template v-else>{{ field.value(config.definition) }}</template>
               </dd>
             </div>
           </dl>
@@ -156,7 +180,7 @@ const source = computed(() =>
       </div>
 
       <section aria-labelledby="used-heading" class="space-y-3">
-        <h2 id="used-heading" class="text-base">Paid experiments using this setup</h2>
+        <h2 id="used-heading" class="text-base">Experiment history</h2>
         <ErrorState
           v-if="experiments.isError.value"
           what="paid experiments"
@@ -168,7 +192,7 @@ const source = computed(() =>
           v-else-if="usedIn.length === 0"
           class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
         >
-          This setup is ready to add to a paid experiment.
+          No paid runs yet. Select this setup when you plan an experiment to build its history.
         </p>
         <div v-else class="overflow-hidden rounded-lg border bg-card">
           <Table>
@@ -189,6 +213,12 @@ const source = computed(() =>
                     class="font-medium hover:underline"
                     >{{ experiment.name }}</RouterLink
                   >
+                  <span
+                    v-if="isSetupExperiment(experiment)"
+                    class="mt-0.5 block text-xs text-muted-foreground"
+                  >
+                    Preflight run
+                  </span>
                 </TableCell>
                 <TableCell class="text-muted-foreground">
                   {{

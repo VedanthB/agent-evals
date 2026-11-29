@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { agentDisplayName } from '@/lib/display-names';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import type { AgentConfigDefinition } from '@agent-evals/contracts';
@@ -12,7 +12,14 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
-import { useConfigs, useCreateConfig, useModels, useRuntime, useSkills } from '@/lib/queries';
+import {
+  useConfigs,
+  useCreateConfig,
+  useHealth,
+  useModels,
+  useRuntime,
+  useSkills,
+} from '@/lib/queries';
 import { SLUG_PATTERN } from '@/lib/slug';
 
 const route = useRoute();
@@ -21,6 +28,7 @@ const configs = useConfigs();
 const models = useModels();
 const skills = useSkills();
 const runtime = useRuntime();
+const health = useHealth();
 const create = useCreateConfig();
 
 const source = computed(() =>
@@ -42,6 +50,7 @@ const blank = (): AgentConfigDefinition => ({
 
 const config = ref<AgentConfigDefinition | null>(null);
 const errors = ref<Record<string, string>>({});
+const form = ref<HTMLFormElement>();
 
 // Start from the config being duplicated, or from a blank one, once the catalog has loaded.
 watch(
@@ -74,7 +83,7 @@ const takenIds = computed(() => configs.data.value?.map((c) => c.id) ?? []);
 
 function validate(value: AgentConfigDefinition): Record<string, string> {
   const problems: Record<string, string> = {};
-  if (!value.name.trim()) problems.name = 'Give the config a name.';
+  if (!value.name.trim()) problems.name = 'Give the setup a name.';
   if (!SLUG_PATTERN.test(value.id))
     problems.id = 'Use lower-case letters, numbers and single hyphens.';
   if (!value.model.id) problems['model.id'] = 'Choose a model.';
@@ -84,27 +93,34 @@ function validate(value: AgentConfigDefinition): Record<string, string> {
   return problems;
 }
 
-function submit() {
-  if (!config.value) return;
+async function submit() {
+  if (!config.value || create.isPending.value) return;
   errors.value = validate(config.value);
   if (takenIds.value.includes(config.value.id))
-    errors.value.id = 'A config with this ID already exists.';
-  if (Object.keys(errors.value).length) return;
-  create.mutate(config.value, {
-    onSuccess: (created) => {
-      toast.success(`Created ${created.name}`);
-      void router.push({
-        path: `/configs/${created.id}`,
-        query: source.value ? { from: source.value.id } : {},
-      });
+    errors.value.id = 'A setup with this ID already exists.';
+  if (Object.keys(errors.value).length) {
+    await nextTick();
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    return;
+  }
+  create.mutate(
+    { ...config.value, name: config.value.name.trim() },
+    {
+      onSuccess: (created) => {
+        toast.success(`Created ${created.name}`);
+        void router.push({
+          path: `/configs/${created.id}`,
+          query: source.value ? { from: source.value.id } : {},
+        });
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && error.errors.length) {
+          errors.value = Object.fromEntries(error.errors.map((e) => [e.path ?? 'form', e.message]));
+        }
+        toast.error(error instanceof Error ? error.message : 'Could not save the agent setup.');
+      },
     },
-    onError: (error) => {
-      if (error instanceof ApiError && error.errors.length) {
-        errors.value = Object.fromEntries(error.errors.map((e) => [e.path ?? 'form', e.message]));
-      }
-      toast.error(error instanceof Error ? error.message : 'Could not create the config.');
-    },
-  });
+  );
 }
 </script>
 
@@ -117,7 +133,7 @@ function submit() {
       },
     ]"
     :title="source ? `Duplicate ${agentDisplayName(source.id, source.name)}` : 'New agent setup'"
-    description="Choose how Hermes should run a task. Saving the setup lets you select it when you plan an experiment."
+    description="Choose what Hermes should use during a trial. Save this setup to select it as the baseline or candidate in an experiment."
   />
 
   <PageBody>
@@ -143,54 +159,46 @@ function submit() {
       <Skeleton class="h-10 w-full max-w-96" />
       <Skeleton class="h-64 w-full max-w-3xl" />
     </div>
-    <form
-      v-else
-      class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)]"
-      novalidate
-      @submit.prevent="submit"
-    >
-      <div class="min-w-0 space-y-8 rounded-lg border bg-card p-4 sm:p-6">
+    <form v-else ref="form" class="w-full max-w-4xl space-y-4" novalidate @submit.prevent="submit">
+      <div class="min-w-0 rounded-xl border bg-card">
         <ConfigForm
           v-model="config"
-          :models="models.data.value?.filter((model) => model.provider !== 'mock') ?? []"
+          :models="models.data.value ?? []"
+          :provider-keys="health.data.value?.providers"
           :skills="skills.data.value ?? []"
           :toolsets="toolsets"
           :errors="errors"
           :taken-ids="takenIds"
         />
-        <div class="flex items-center gap-3 border-t pt-6">
+        <section
+          v-if="source"
+          aria-labelledby="setup-changes"
+          class="space-y-3 border-t p-4 sm:p-6"
+        >
+          <div>
+            <h2 id="setup-changes" class="text-base">
+              Changes from {{ agentDisplayName(source.id, source.name) }}
+            </h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+              Change one setting to measure its effect in a paired experiment.
+            </p>
+          </div>
+          <ConfigDiff
+            :baseline="source.definition"
+            :candidate="config"
+            empty-text="No settings changed yet."
+          />
+        </section>
+        <div class="flex flex-wrap items-center gap-3 border-t p-4 sm:p-6">
           <Button type="submit" :disabled="create.isPending.value">
             {{ create.isPending.value ? 'Saving…' : 'Save agent setup' }}
           </Button>
           <Button variant="ghost" as-child><RouterLink to="/configs">Cancel</RouterLink></Button>
-          <p v-if="errors.form" class="text-sm text-danger-foreground">{{ errors.form }}</p>
+          <p v-if="errors.form" class="w-full text-sm text-danger-foreground" role="alert">
+            {{ errors.form }}
+          </p>
         </div>
       </div>
-
-      <aside class="space-y-4 rounded-lg border p-5 text-sm lg:sticky lg:top-20 bg-card">
-        <template v-if="source">
-          <h2 class="text-sm">Changes from {{ agentDisplayName(source.id, source.name) }}</h2>
-          <ConfigDiff
-            :baseline="source.definition"
-            :candidate="config"
-            empty-text="Nothing differs yet. Change one setting to make a variant worth comparing."
-          />
-          <p class="text-xs text-pretty text-muted-foreground">
-            Compare the two in an experiment to measure what this change does.
-          </p>
-        </template>
-        <template v-else>
-          <h2 class="text-sm">Change one thing at a time</h2>
-          <p class="text-pretty text-muted-foreground">
-            An experiment can only attribute a difference to what changed between its two configs.
-            The quickest way to a clean comparison is to duplicate an existing config and change a
-            single setting.
-          </p>
-          <Button variant="outline" size="sm" as-child
-            ><RouterLink to="/configs">Pick a setup to duplicate</RouterLink></Button
-          >
-        </template>
-      </aside>
     </form>
   </PageBody>
 </template>

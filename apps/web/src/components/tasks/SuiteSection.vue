@@ -56,7 +56,7 @@ const comparisonCount = computed(
             <span v-if="comparisonCount">
               {{ comparisonCount }} paid {{ comparisonCount === 1 ? 'comparison' : 'comparisons' }}
             </span>
-            <span v-else-if="suite.experiments.length">Paid setup checks</span>
+            <span v-else-if="suite.experiments.length">Preflight runs</span>
             <span v-else>No paid results yet</span>
           </template>
         </p>

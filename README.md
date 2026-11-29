@@ -21,7 +21,7 @@ behind it.
 > cost decision is inconclusive because both setups reached the ceiling. The playbook and
 > memory controls improved Haiku's pass rate, with evidence available for every run. The four
 > registered comparisons ship in `results/` and load on first start. The 302 paid runs,
-> including setup checks, used about $1.535 in model tokens.
+> including preflight runs, used about $1.535 in model tokens.
 
 ## Run it
 
@@ -49,7 +49,7 @@ The bundled comparisons use the earlier suites.
 ### A ten-minute tour
 
 1. **Overview** (`/`) opens with the E2 memory comparison and charts the four registered
-   paid experiments. The Experiments page also lists paid smoke and pilot runs when available.
+   paid experiments. Use the Preflight runs filter on Experiments to see the paid API check and pilots when available.
 2. **Tasks** lets you browse suites or search all tasks. Open **CRM data & scheduling**, then
    _Normalise phone numbers to E.164_, and use **Inputs** to inspect the fictional CSV.
    **Grading** explains what must pass. Use the suite or task’s **Paid experiments** tab
@@ -71,7 +71,7 @@ The bundled comparisons use the earlier suites.
 | Step              | What happens                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **1. Tasks**      | A task has a prompt, starting files and grading rules. The app can save a text or CSV task with an exact reply or file check. The 74 included tasks are versioned files with reference solutions and self-tests.                                                       |
-| **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Configs are YAML files, or you create them in the UI by duplicating one and changing a setting.                                                                                             |
+| **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Create a setup in the UI or start from an existing setup. The included recipes are versioned YAML files.                                                                                    |
 | **3. Experiment** | One suite, a baseline and a candidate config, and N trials per task. Each run is a fresh Hermes process with its own Hermes home and workspace, under its own sandbox user.                                                                                            |
 | **4. Grading**    | After the agent stops, checks run against what it left: files, its final reply and its tool calls. Checks are scripts and rules, never a model's opinion. A run passes when every required check passes.                                                               |
 | **5. Verdict**    | The task is the unit of analysis. A paired comparison of per-task pass rates gives "better", "worse", "the same" (the interval sits within ±10 points) or "no detectable difference", with a 95% interval and the smallest effect this experiment could have detected. |

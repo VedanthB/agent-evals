@@ -174,6 +174,11 @@ const changedSinceRun = computed(() => {
       { label: data ? `Trial ${data.trial}` : 'Run' },
     ]"
     :title="data ? taskTitle : undefined"
+    :description="
+      data
+        ? 'One attempt by one Hermes setup. The grading checks and trace explain the outcome.'
+        : undefined
+    "
     :loading="run.isPending.value"
   >
     <template v-if="data" #meta>
@@ -228,7 +233,7 @@ const changedSinceRun = computed(() => {
       <Button v-if="counterpart" variant="outline" as-child>
         <RouterLink :to="`/runs/${counterpart.id}`">
           <ArrowLeftRight />
-          Same trial on {{ otherArm }}
+          Same trial with {{ otherArm }}
           <OutcomeBadge
             :status="counterpart.status"
             :outcome="counterpart.outcome"

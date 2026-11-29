@@ -22,7 +22,7 @@ const setup = computed(() => isSetupExperiment(experiment.value));
     <div class="px-4 py-4 sm:px-5">
       <SectionHeading
         id="design-heading"
-        title="Comparison design"
+        :title="setup ? 'Preflight design' : 'Comparison design'"
         :description="study?.purpose ?? report.hypothesis"
       >
         <Button variant="link" class="px-0" as-child>
@@ -39,7 +39,7 @@ const setup = computed(() => isSetupExperiment(experiment.value));
         </Button>
       </SectionHeading>
       <p v-if="setup" class="mt-2 text-sm font-medium text-muted-foreground">
-        This paid setup check ran before the registered comparisons.
+        This small live run checked the experiment setup before the main comparisons.
       </p>
     </div>
     <div class="grid divide-y border-t sm:grid-cols-2 sm:divide-x sm:divide-y-0">
@@ -61,7 +61,8 @@ const setup = computed(() => isSetupExperiment(experiment.value));
       <div class="min-w-0 space-y-2 px-4 py-4 text-sm sm:px-5">
         <h3 class="text-sm font-semibold">Shared trial plan</h3>
         <p class="text-pretty text-muted-foreground">
-          Both setups use the same saved task prompts, starting files, and grading rules.
+          Both setups start with the same prompts and files. The grader applies the same checks to
+          both results.
         </p>
         <p class="font-medium tabular-nums">
           {{ report.tasks.length }} {{ report.tasks.length === 1 ? 'task' : 'tasks' }} ×

@@ -105,7 +105,7 @@ test('shows an active real experiment before its first charge and keeps offline 
     `/experiments/${queued.id}`,
   );
   await expect(page.getByRole('link', { name: 'Offline QA comparison' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Paid comparisons' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comparison history' })).toBeVisible();
 });
 
 test('waits for the saved task selection before estimating a copied plan', async ({ page }) => {

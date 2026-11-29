@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { dateTime, timeAgo, usd } from '@/lib/format';
+import { registeredStudy } from '@/lib/paid-study';
 import { useConfigs, useSuites } from '@/lib/queries';
 import { useRowLink } from '@/lib/row-link';
 import ExperimentProgress from './ExperimentProgress.vue';
@@ -59,7 +60,7 @@ const live = (experiment: ExperimentSummary) =>
         >
           <TableCell class="min-w-64 whitespace-normal xl:max-w-0">
             <RouterLink :to="`/experiments/${experiment.id}`" class="font-medium hover:underline">
-              {{ experiment.name }}
+              {{ registeredStudy(experiment.id)?.title ?? experiment.name }}
             </RouterLink>
             <p class="mt-0.5 truncate text-xs text-muted-foreground" :title="experiment.hypothesis">
               {{ suiteName(experiment.suiteId)

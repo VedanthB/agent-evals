@@ -22,7 +22,7 @@ const groups = computed(() =>
       ),
     },
     {
-      label: 'Setup checks',
+      label: 'Preflight runs',
       experiments: props.experiments.filter(isSetupExperiment),
     },
   ].filter((group) => group.experiments.length),

@@ -2,6 +2,24 @@
 
 A guided tour for someone new to the project: what was asked, what was built, how a run moves through the system, how it was reviewed, and how the demo goes. Links open the files they name. For the full design and the reasons behind each decision, read [DESIGN.md](DESIGN.md).
 
+## A one-minute example
+
+Give Hermes a fictional contacts CSV and ask it to normalize the phone numbers. That is a **task**.
+The task also tells the grader what the finished file must contain. A **suite** is the group of
+tasks you can select together.
+
+An **agent setup** is a saved recipe for starting Hermes. It selects a model and supplies the
+tools, skills, memory setting, and turn limit. Saving the setup creates a catalog entry. The
+worker starts a fresh Hermes agent for each **run**.
+
+An **experiment** gives two setups the same selected tasks. With one task and three trials per
+setup, it queues six runs. The grader checks each result. The report compares the paired
+pass rates, shows their uncertainty and cost, and links to the evidence for each trial.
+
+The **Comparisons** view shows the experiments that answer evaluation questions. **Preflight
+runs** is a filter for the earlier paid API check and small pilots that confirmed the runner,
+task difficulty, or grading before the main comparisons. The four bundled reports are E0–E3.
+
 ## 1. What was asked
 
 HighLevel's take-home for a "Full Stack Builder" asks for an **agent evals platform on Hermes Agent**. In their words, it must let a user:
@@ -48,14 +66,13 @@ HighLevel's take-home for a "Full Stack Builder" asks for an **agent evals platf
 
 For the **operator**, the useful starting point is a visible prompt, file and check, followed by a plan that clearly names the change and quotes a budget. For an **engineering reviewer**, the proof comes from frozen inputs, the same task on both sides, actual Hermes runs, deterministic checks and a paired analysis. For the **hiring review**, the README and one-command startup make the same saved evidence accessible with no provider key. The video is a separate deliverable in the brief.
 
-The 30 bundled tasks are authored examples of agency work. **CRM data & scheduling** covers general work like contact cleanup, pipeline calculations and calendars. **Agency rules & writing** tests whether the model uses the playbook for tasks like SMS follow-ups, campaign naming and CRM tagging. **Client facts & preferences** tests whether the model applies current client facts to bookings, fees and replies. The input data is synthetic. These groups were designed to measure distinct behaviors, and the files and pass rules were frozen before the registered comparisons.
+The 30 tasks in the original suites are authored examples of agency work. **CRM data & scheduling** covers general work like contact cleanup, pipeline calculations and calendars. **Agency rules & writing** tests whether the model uses the playbook for tasks like SMS follow-ups, campaign naming and CRM tagging. **Client facts & preferences** tests whether the model applies current client facts to bookings, fees and replies. The input data is synthetic. These groups were designed to measure distinct behaviors, and the files and pass rules were frozen before the registered comparisons.
 
 ### Why these suites exist
 
 Anyone using this single-user local workspace can create a suite. Use **Tasks → Add task** when
 you already know what to test. Choose an existing suite, or use **Create suite** in the form
-to save a new group without losing the task draft. To name the group first, use **Tasks → Task suites
-→ Create suite**. The primary action takes you to Add task with the new group selected. An empty
+to save a new group without losing the task draft. To name the group first, use **Tasks → Create suite**. The primary action takes you to Add task with the new group selected. An empty
 suite can be saved for later and needs a task before an experiment can use it.
 
 HighLevel asked for a sample task set and gave model, skill and memory changes as motivating
