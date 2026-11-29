@@ -44,6 +44,7 @@ import {
   clearChecksFolder,
   createRunDirectories,
   type RunDirectories,
+  giveSlotOwnership,
   handOver,
   killSlotProcesses,
   removeRunDirectories,
@@ -186,7 +187,7 @@ export class RunExecutor {
       watchdog = setTimeout(
         () => {
           this.logger.error(
-            `${label} passed its deadline; releasing it and stopping its processes`,
+            `${label} passed its deadline; stopping lease renewal and slot processes`,
           );
           lease.stop();
           void killSlotProcesses(slot);
@@ -572,9 +573,11 @@ export class RunExecutor {
     result: RunResult | null,
   ): Promise<ScoringResult> {
     await clearChecksFolder(workspace);
-    await writeFileMap(path.join(workspace, 'checks'), files.checks);
-    if (slot.uid !== undefined)
-      await handOver({ root: workspace, home: workspace, workspace }, slot);
+    if (Object.keys(files.checks).length > 0) {
+      const checksDir = path.join(workspace, 'checks');
+      await writeFileMap(checksDir, files.checks);
+      await giveSlotOwnership(slot, checksDir);
+    }
     return scoreRun({
       task,
       fixtures: files.fixtures,

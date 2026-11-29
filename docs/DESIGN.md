@@ -77,7 +77,7 @@ The worker copies the task fixtures, prepares a fresh Hermes home, installs the 
 
 ### Isolation
 
-A Docker worker slot has its own unprivileged OS user. Each attempt gets a private workspace and Hermes home. The runtime separates the agent from the application directory and supplies grading files after agent execution. [Section 15](#15-security) explains the local trust boundary.
+A Docker worker slot has its own unprivileged OS user. Each attempt gets a private workspace and Hermes home inside a worker-owned parent that the slot can traverse. The runtime separates the agent from the application directory and supplies grading files after agent execution. [Section 15](#15-security) explains the local trust boundary.
 
 ### Version pinning and the contract test
 

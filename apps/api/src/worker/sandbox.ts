@@ -5,7 +5,7 @@
  * worker's own user and only the directory layout applies.
  */
 import { execFile } from 'node:child_process';
-import { chmod, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { chmod, mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -76,11 +76,17 @@ export async function createRunDirectories(
   return { root, home, workspace };
 }
 
-/** Gives the slot user the run directory; nobody else can enter it. */
+export async function giveSlotOwnership(slot: Slot, ...directories: string[]): Promise<void> {
+  if (slot.uid === undefined || slot.gid === undefined) return;
+  await execFileAsync('chown', ['-hR', `${slot.uid}:${slot.gid}`, ...directories]);
+}
+
+/** Keeps the run parent worker-owned while giving the slot its private workspace and home. */
 export async function handOver(directories: RunDirectories, slot: Slot): Promise<void> {
   if (slot.uid === undefined || slot.gid === undefined) return;
-  await execFileAsync('chown', ['-R', `${slot.uid}:${slot.gid}`, directories.root]);
-  await chmod(directories.root, 0o700);
+  await giveSlotOwnership(slot, directories.home, directories.workspace);
+  await execFileAsync('chgrp', [String(slot.gid), directories.root]);
+  await chmod(directories.root, 0o710);
 }
 
 /** Kills every process the slot user still has, including anything the agent left behind. */
@@ -98,13 +104,14 @@ export async function killSlotProcesses(slot: Slot): Promise<void> {
  * can be copied in without mixing the two.
  */
 export async function clearChecksFolder(workspace: string): Promise<void> {
-  const target = path.join(workspace, 'checks');
   try {
-    await stat(target);
-  } catch {
-    return;
+    await rename(
+      path.join(workspace, 'checks'),
+      path.join(path.dirname(workspace), 'agent-checks'),
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-  await rename(target, path.join(workspace, `checks.agent-${Date.now()}`));
 }
 
 export async function removeRunDirectories(directories: RunDirectories): Promise<void> {

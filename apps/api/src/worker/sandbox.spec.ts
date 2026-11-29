@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RUNS_DIR_MODE, createRunDirectories } from './sandbox.js';
+import { RUNS_DIR_MODE, clearChecksFolder, createRunDirectories } from './sandbox.js';
 
 const modeOf = async (target: string) => (await stat(target)).mode & 0o777;
 
@@ -29,6 +29,19 @@ describe('createRunDirectories', () => {
     await chmod(path.join(dataDir, 'runs'), 0o700);
     await createRunDirectories(dataDir, 'run-2-a1');
     expect(await modeOf(path.join(dataDir, 'runs'))).toBe(RUNS_DIR_MODE);
+  });
+
+  it('sets aside the previous checks before installing task checks', async () => {
+    const directories = await createRunDirectories(dataDir, 'run-3-a1');
+    const checks = path.join(directories.workspace, 'checks');
+    await mkdir(checks);
+    await mkdir(path.join(checks, 'agent-file'));
+    await clearChecksFolder(directories.workspace);
+    await expect(stat(checks)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(
+      (await stat(path.join(directories.root, 'agent-checks', 'agent-file'))).isDirectory(),
+    ).toBe(true);
+    await clearChecksFolder(directories.workspace);
   });
 
   it('starts every attempt from an empty run folder', async () => {
