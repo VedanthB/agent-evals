@@ -1,0 +1,2 @@
+ALTER TABLE "experiments" ADD COLUMN "estimated_baseline_run_cost_usd" double precision;--> statement-breakpoint
+ALTER TABLE "experiments" ADD COLUMN "estimated_candidate_run_cost_usd" double precision;

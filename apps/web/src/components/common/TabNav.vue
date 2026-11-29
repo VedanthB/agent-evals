@@ -16,12 +16,12 @@ const root = injectTabsRootContext();
 </script>
 
 <template>
-  <TabsList variant="line" class="w-full justify-start border-b pb-[5px]">
+  <TabsList variant="line" class="w-full min-w-0 justify-start overflow-x-auto border-b pb-[5px]">
     <TabsTrigger
       v-for="tab in tabs"
       :key="tab.value"
       :value="tab.value"
-      class="relative flex-none px-3 after:hidden"
+      class="relative flex-none px-2 after:hidden sm:px-3"
     >
       {{ tab.label }}
       <span v-if="tab.count !== undefined" class="text-muted-foreground tabular-nums">{{
@@ -30,7 +30,7 @@ const root = injectTabsRootContext();
       <motion.span
         v-if="root.modelValue.value === tab.value"
         :layout-id="`${id}-underline`"
-        class="absolute inset-x-0 -bottom-[6px] h-0.5 rounded-full bg-primary"
+        class="absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-primary"
         :transition="spring"
         aria-hidden="true"
       />

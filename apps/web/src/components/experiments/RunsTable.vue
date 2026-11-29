@@ -5,6 +5,7 @@ import type { Arm, RunOutcome, RunSummary } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import OutcomeBadge from '@/components/common/OutcomeBadge.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
+import SectionHeading from '@/components/common/SectionHeading.vue';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import {
@@ -23,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { count, duration, percent, taskSlug, usd } from '@/lib/format';
+import { armStyle } from '@/lib/labels';
 import { useQueryParam } from '@/lib/route-state';
 import { useRowLink } from '@/lib/row-link';
 
@@ -125,7 +127,12 @@ const ariaSort = (key: SortKey) =>
 </script>
 
 <template>
-  <section class="space-y-4" aria-label="Runs">
+  <section class="space-y-4" aria-labelledby="experiment-runs-heading">
+    <SectionHeading
+      id="experiment-runs-heading"
+      title="Individual runs"
+      description="Each run is one attempt at a task with one setup. Open a run to see its checks and Hermes trace."
+    />
     <div class="flex flex-wrap items-center gap-2">
       <SearchInput v-model="search" label="Search runs by task" placeholder="Search tasks" />
       <Select v-model="arm">
@@ -177,7 +184,7 @@ const ariaSort = (key: SortKey) =>
                 />
               </button>
             </TableHead>
-            <TableHead>Config</TableHead>
+            <TableHead>Setup</TableHead>
             <TableHead>Trial</TableHead>
             <TableHead>Outcome</TableHead>
             <TableHead
@@ -219,6 +226,7 @@ const ariaSort = (key: SortKey) =>
                 :to="`/runs/${run.id}`"
                 class="block truncate font-medium hover:underline"
                 :title="`${titles.get(run.taskId) ?? ''} (${taskSlug(run.taskId)})`"
+                :aria-label="`${titles.get(run.taskId) ?? taskSlug(run.taskId)}, ${armStyle[run.arm].label} trial ${run.trial}`"
               >
                 {{ titles.get(run.taskId) ?? taskSlug(run.taskId) }}
               </RouterLink>

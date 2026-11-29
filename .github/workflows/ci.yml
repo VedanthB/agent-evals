@@ -56,4 +56,17 @@ jobs:
       - name: Build the runtime image
         run: docker compose build
       - name: The single command, end to end, on the mock model in the sandbox
-        run: scripts/compose-smoke.sh --down
+        run: scripts/compose-smoke.sh
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the browser for the offline UI tests
+        run: pnpm --filter @agent-evals/web exec playwright install --with-deps --only-shell chromium
+      - name: Plan, run and inspect an offline comparison in the browser
+        run: pnpm --filter @agent-evals/web test:e2e
+      - name: Stop the smoke stack
+        if: always()
+        run: docker compose down --volumes

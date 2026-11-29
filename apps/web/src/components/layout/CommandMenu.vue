@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agentDisplayName } from '@/lib/display-names';
 import { useRouter } from 'vue-router';
 import { onKeyStroke } from '@vueuse/core';
 import {
@@ -20,14 +21,15 @@ import {
 } from '@/components/ui/command';
 import { commandMenuOpen } from '@/lib/command-menu';
 import { taskPath } from '@/lib/paths';
-import { useConfigs, useExperiments, useTaskIndex } from '@/lib/queries';
-import { newConfigPath } from '@/lib/samples';
+import { sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { useTaskCatalog } from '@/components/tasks/task-catalog';
+import { computed } from 'vue';
 
-/** ⌘K / Ctrl+K: jump to any page, experiment, config or task by typing part of its name. */
+/** ⌘K / Ctrl+K: jump to any page, experiment, agent or task by typing part of its name. */
 const router = useRouter();
-const experiments = useExperiments();
-const configs = useConfigs();
-const tasks = useTaskIndex();
+const { activeExperiments, paidHistory, paidConfigs } = usePaidStudy();
+const tasks = useTaskCatalog(commandMenuOpen).tasks;
+const experiments = computed(() => [...activeExperiments.value, ...sortStudy(paidHistory.value)]);
 
 onKeyStroke('k', (event) => {
   if (!(event.metaKey || event.ctrlKey)) return;
@@ -38,7 +40,7 @@ onKeyStroke('k', (event) => {
 const pages: { label: string; to: string; icon: LucideIcon }[] = [
   { label: 'Overview', to: '/', icon: LayoutDashboard },
   { label: 'Experiments', to: '/experiments', icon: FlaskConical },
-  { label: 'Configs', to: '/configs', icon: SlidersHorizontal },
+  { label: 'Agents', to: '/configs', icon: SlidersHorizontal },
   { label: 'Tasks', to: '/suites', icon: ListChecks },
 ];
 
@@ -53,17 +55,23 @@ function go(to: string) {
     v-model:open="commandMenuOpen"
     class="top-[18vh] sm:max-w-xl"
     title="Search"
-    description="Go to a page, experiment, config or task"
+    description="Go to a page, experiment, agent or task"
   >
-    <CommandInput placeholder="Search experiments, configs, tasks…" />
+    <CommandInput placeholder="Search experiments, agents, tasks…" />
     <CommandList class="max-h-[min(28rem,60vh)]">
       <CommandEmpty>Nothing matches.</CommandEmpty>
       <CommandGroup heading="Actions">
         <CommandItem value="new experiment" @select="go('/experiments/new')">
-          <Plus /> New experiment
+          <Plus /> Plan experiment
         </CommandItem>
-        <CommandItem value="new config" @select="go(newConfigPath)">
-          <Plus /> New config
+        <CommandItem value="new config" @select="go('/configs/new')">
+          <Plus /> New agent setup
+        </CommandItem>
+        <CommandItem value="create suite" @select="go('/suites/create/suite')">
+          <Plus /> Create suite
+        </CommandItem>
+        <CommandItem value="add task" @select="go('/suites/new-task')">
+          <Plus /> Add task
         </CommandItem>
       </CommandGroup>
       <CommandGroup heading="Pages">
@@ -77,9 +85,9 @@ function go(to: string) {
         </CommandItem>
       </CommandGroup>
       <CommandSeparator />
-      <CommandGroup v-if="experiments.data.value?.length" heading="Experiments">
+      <CommandGroup v-if="experiments.length" heading="Experiments">
         <CommandItem
-          v-for="experiment in experiments.data.value"
+          v-for="experiment in experiments"
           :key="experiment.id"
           :value="`experiment ${experiment.name} ${experiment.id}`"
           @select="go(`/experiments/${experiment.id}`)"
@@ -87,20 +95,21 @@ function go(to: string) {
           <FlaskConical /> <span class="truncate">{{ experiment.name }}</span>
         </CommandItem>
       </CommandGroup>
-      <CommandGroup v-if="configs.data.value?.length" heading="Configs">
+      <CommandGroup v-if="paidConfigs.length" heading="Agents">
         <CommandItem
-          v-for="config in configs.data.value"
+          v-for="config in paidConfigs"
           :key="config.id"
-          :value="`config ${config.name} ${config.id}`"
+          :value="`config ${agentDisplayName(config.id, config.name)} ${config.id}`"
           @select="go(`/configs/${config.id}`)"
         >
-          <SlidersHorizontal /> <span class="truncate">{{ config.name }}</span>
+          <SlidersHorizontal />
+          <span class="truncate">{{ agentDisplayName(config.id, config.name) }}</span>
           <span class="ml-auto font-mono text-xs text-muted-foreground">{{ config.id }}</span>
         </CommandItem>
       </CommandGroup>
-      <CommandGroup v-if="tasks.data.value?.length" heading="Tasks">
+      <CommandGroup v-if="tasks.length" heading="Tasks">
         <CommandItem
-          v-for="task in tasks.data.value"
+          v-for="task in tasks"
           :key="task.id"
           :value="`task ${task.title} ${task.id} ${task.tags.join(' ')}`"
           @select="go(taskPath(task.id))"

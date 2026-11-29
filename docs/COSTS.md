@@ -58,9 +58,10 @@ The cap for all development, pilots and experiments is $20.
 - **No paid call without a key.** Without `ANTHROPIC_API_KEY`, configs that use Anthropic
   cannot start (likewise `OPENROUTER_API_KEY` for OpenRouter configs); the mock configs still
   run end to end.
-- **Each experiment has a budget.** The worker reserves the estimated cost of every run in
-  progress and starts no run once the next one would pass the budget. Runs already going
-  finish, so spending can end slightly above the budget when runs cost more than estimated.
+- **Each experiment has a budget.** The worker reserves each running attempt's setup-specific
+  estimate and claims a queued run only when that run's estimate fits the balance. Running
+  attempts finish, so spending can land above the budget when their actual cost exceeds the
+  estimates.
 - **A model without a price cannot run.** The budget could not stop spending on it, so the
   estimate refuses it up front.
 - **Abandoned attempts are charged.** A run interrupted by shutdown, a worker error or a lost
@@ -124,8 +125,8 @@ easy task. Both passed. Token counts are Hermes's; costs are the platform's per-
 | E3: Haiku against Sonnet   | 60   | $0.9579 | $0.0018       | $0.0301        |
 | **Every paid run to date** | 302  | $1.535  |               |                |
 
-- **A Sonnet run costs about 17 times a Haiku run** on the same tasks ($0.0301 against
-  $0.0018), close to the ratio of their list prices; the two used about the same number of
+- **A Sonnet run costs about 16.3 times a Haiku run** on the same tasks ($0.030084 against
+  $0.001847), close to the ratio of their list prices; the two used about the same number of
   calls (4.4 and 4.2).
 - **Cheaper with the skill or memory:** configs that had what they needed finished in fewer
   calls (3.7–3.8 against 6.5) and cost about a third less per run than the baseline, which
@@ -136,7 +137,7 @@ easy task. Both passed. Token counts are Hermes's; costs are the platform's per-
   directory) and each new turn of the conversation. Output is now the largest share of the
   cost (49% for both models), then cache writes (32% Haiku, 39% Sonnet) and cache reads (18%,
   12%).
-- **The whole plan cost $1.54 against $12.03 planned,** inside the $20 cap with room for an
+- **The whole plan used about $1.535 in model tokens against $12.03 planned,** inside the $20 cap with room for an
   exploratory follow-up.
 
 The Console's figure for the same window is still to be compared with these, once its usage

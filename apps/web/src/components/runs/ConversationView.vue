@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CodeBlock from '@/components/common/CodeBlock.vue';
-import { reflow } from '@/lib/format';
+import PromptContent from '@/components/common/PromptContent.vue';
 
 /** The run's messages as Hermes recorded them (OpenAI format, system prompt left out). */
 const props = defineProps<{ messages: Record<string, unknown>[] }>();
@@ -38,8 +38,7 @@ const rows = computed(() =>
   props.messages.map((message, index) => ({
     index,
     role: String(message.role ?? 'unknown'),
-    // The prompt is hard-wrapped in its YAML file; rejoin it for reading.
-    content: message.role === 'user' ? reflow(text(message.content)) : text(message.content),
+    content: text(message.content),
     toolCalls: (Array.isArray(message.tool_calls) ? message.tool_calls : []) as ToolCall[],
     name: typeof message.name === 'string' ? message.name : undefined,
   })),
@@ -49,7 +48,13 @@ const roleLabel: Record<string, string> = { user: 'User', assistant: 'Agent', to
 </script>
 
 <template>
-  <ol class="space-y-4">
+  <p
+    v-if="!rows.length"
+    class="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground"
+  >
+    Hermes saved no messages for this run.
+  </p>
+  <ol v-else class="space-y-4">
     <li v-for="row in rows" :key="row.index" class="space-y-1.5">
       <p class="text-xs font-medium text-muted-foreground">
         {{ roleLabel[row.role] ?? row.role
@@ -57,12 +62,13 @@ const roleLabel: Record<string, string> = { user: 'User', assistant: 'Agent', to
           · <span class="font-mono">{{ row.name }}</span></template
         >
       </p>
+      <PromptContent
+        v-if="row.content && (row.role === 'user' || row.role === 'assistant')"
+        :text="row.content"
+      />
       <div
-        v-if="row.content && row.role !== 'tool'"
-        :class="[
-          'rounded-lg border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap',
-          row.role === 'user' ? 'bg-subtle' : 'bg-background',
-        ]"
+        v-else-if="row.content && row.role !== 'tool'"
+        class="rounded-lg border bg-background px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
         v-text="row.content"
       />
       <CodeBlock v-else-if="row.content" :code="row.content" wrap class="max-h-72" />

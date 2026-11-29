@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agentDisplayName } from '@/lib/display-names';
 import { computed } from 'vue';
 import { ArrowRight } from '@lucide/vue';
 import type { AgentConfigDefinition } from '@agent-evals/contracts';
@@ -78,8 +79,12 @@ const changes = computed(() => rows.value.filter((row) => row.changed));
       <TableHeader>
         <TableRow>
           <TableHead class="w-[28%]">Setting</TableHead>
-          <TableHead><ArmLabel arm="baseline" :name="baseline.name" /></TableHead>
-          <TableHead><ArmLabel arm="candidate" :name="candidate.name" /></TableHead>
+          <TableHead
+            ><ArmLabel arm="baseline" :name="agentDisplayName(baseline.id, baseline.name)"
+          /></TableHead>
+          <TableHead
+            ><ArmLabel arm="candidate" :name="agentDisplayName(candidate.id, candidate.name)"
+          /></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

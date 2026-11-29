@@ -18,7 +18,8 @@ import type {
   RunSummary,
   TaskRow,
 } from '@agent-evals/contracts';
-import { comparePaired } from '@agent-evals/stats';
+import { comparePaired, MIN_TASKS_FOR_VERDICT } from '@agent-evals/stats';
+import { contentHash } from '../catalog/file-map.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, type Database } from '../database/database.module.js';
 import {
@@ -32,8 +33,9 @@ import {
 } from '../database/schema.js';
 import { ModelsService } from '../models/models.service.js';
 import { RuntimeService } from '../models/runtime.service.js';
-import { passRatePairs, type OutcomeRow } from './pairing.js';
+import { analysisRows, passRatePairs, type OutcomeRow } from './pairing.js';
 import { typicalDetectableEffect } from './planning.js';
+import { fitsRunBudget } from './run-budget.js';
 import { toRunSummary } from '../runs/run-summary.js';
 
 /** Planning assumptions for how long one run takes, until history exists. */
@@ -45,8 +47,16 @@ const MOCK_RUN_SECONDS = 2;
  * hundreds of kilobytes, and only three readers need it (definition, snapshot task, report),
  * so the endpoints polled while an experiment runs never load it.
  */
-type ExperimentRow = Omit<typeof experiments.$inferSelect, 'snapshot'>;
-const { snapshot: _snapshot, ...summaryColumns } = getTableColumns(experiments);
+type ExperimentRow = Omit<typeof experiments.$inferSelect, 'snapshot'> & { usesRealModel: boolean };
+const { snapshot: _snapshot, ...experimentColumns } = getTableColumns(experiments);
+const summaryColumns = {
+  ...experimentColumns,
+  usesRealModel: sql<boolean>`
+    (${experiments.snapshot}->'configs'->'baseline'->'definition'->'model'->>'provider') IS DISTINCT FROM 'mock'
+    OR
+    (${experiments.snapshot}->'configs'->'candidate'->'definition'->'model'->>'provider') IS DISTINCT FROM 'mock'
+  `,
+};
 
 @Injectable()
 export class ExperimentsService {
@@ -148,7 +158,7 @@ export class ExperimentsService {
       if (configs.length === 0) continue;
       return (
         `Config(s) ${configs.join(', ')} use a paid ${key.name} model, and no ${key.variable} is ` +
-        'configured. Add the key to .env to run real models, or use the mock configs.'
+        'configured. Add the key to .env to run this comparison.'
       );
     }
     return null;
@@ -200,10 +210,13 @@ export class ExperimentsService {
     const totalCostUsd = costs.every((cost) => cost !== null)
       ? costs.reduce<number>((sum, cost) => sum + (cost ?? 0) * runsPerArm, 0)
       : null;
-    const detectable = typicalDetectableEffect(suiteTasks.length);
+    const tooFewTasks = suiteTasks.length < MIN_TASKS_FOR_VERDICT;
+    const detectable = tooFewTasks ? null : typicalDetectableEffect(suiteTasks.length);
     const warnings: string[] = [];
-    if (suiteTasks.length < 6)
-      warnings.push('Fewer than 6 tasks: the report cannot reach a verdict.');
+    if (tooFewTasks)
+      warnings.push(
+        `A comparison needs at least ${MIN_TASKS_FOR_VERDICT} tasks to report a verdict. The individual runs will still be scored.`,
+      );
     if (totalCostUsd !== null && totalCostUsd > input.budgetUsd) {
       warnings.push(
         `The estimate ($${totalCostUsd.toFixed(2)}) is above the budget ($${input.budgetUsd.toFixed(2)}); ` +
@@ -237,12 +250,19 @@ export class ExperimentsService {
     const { suite, suiteTasks, baseline, candidate, skillRows, runtime } = planned;
     const estimate = await this.estimateFor(input, planned);
     if (estimate.blocker) throw new UnprocessableEntityException(estimate.blocker);
-    const estimatedRunCostUsd =
-      estimate.arms.reduce((sum, arm) => sum + (arm.runCostUsd ?? 0), 0) /
-      Math.max(estimate.arms.length, 1);
+    const baselineCost = estimate.arms.find((arm) => arm.arm === 'baseline')?.runCostUsd;
+    const candidateCost = estimate.arms.find((arm) => arm.arm === 'candidate')?.runCostUsd;
+    if (baselineCost == null || candidateCost == null)
+      throw new Error('Experiment estimates must have a cost for both setups');
 
     const snapshot: ExperimentSnapshot = {
-      suite: { definition: suite.definition, contentHash: suite.contentHash },
+      suite: {
+        definition: suite.definition,
+        contentHash: contentHash({
+          definition: suite.definition,
+          tasks: suiteTasks.map((task) => task.contentHash),
+        }),
+      },
       tasks: suiteTasks.map((task) => ({
         id: task.id,
         definition: task.definition,
@@ -273,7 +293,9 @@ export class ExperimentsService {
           candidateConfigId: candidate.id,
           trialsPerTask: input.trialsPerTask,
           budgetUsd: input.budgetUsd,
-          estimatedRunCostUsd,
+          estimatedRunCostUsd: (baselineCost + candidateCost) / 2,
+          estimatedBaselineRunCostUsd: baselineCost,
+          estimatedCandidateRunCostUsd: candidateCost,
           snapshot,
         })
         .returning({ id: experiments.id });
@@ -342,8 +364,12 @@ export class ExperimentsService {
     return progress;
   }
 
-  /** The headline comparison per experiment, from one query over judged runs. */
-  private async resultsFor(ids: string[]) {
+  /** The headline comparison per experiment, from one query over finished outcomes. */
+  private async resultsFor(
+    experiments: ExperimentRow[],
+    progress: Map<string, ExperimentSummary['progress']>,
+  ) {
+    const ids = experiments.map((row) => row.id);
     const results = new Map<string, ExperimentResult>();
     if (ids.length === 0) return results;
     const rows = await this.db
@@ -351,18 +377,26 @@ export class ExperimentsService {
         experimentId: runs.experimentId,
         taskId: runs.taskId,
         arm: runs.arm,
+        trial: runs.trial,
         outcome: runs.outcome,
       })
       .from(runs)
-      .where(and(inArray(runs.experimentId, ids), inArray(runs.outcome, ['passed', 'failed'])));
-    const byExperiment = new Map<string, OutcomeRow[]>();
+      .where(
+        and(
+          inArray(runs.experimentId, ids),
+          inArray(runs.outcome, ['passed', 'failed', 'errored']),
+        ),
+      );
+    const byExperiment = new Map<string, (OutcomeRow & { trial: number })[]>();
     for (const row of rows) {
       byExperiment.set(row.experimentId, [...(byExperiment.get(row.experimentId) ?? []), row]);
     }
-    for (const [id, outcomes] of byExperiment) {
+    for (const row of experiments) {
+      const taskCount = (progress.get(row.id)?.total ?? 0) / (2 * row.trialsPerTask);
+      const outcomes = analysisRows(byExperiment.get(row.id) ?? [], row.status, taskCount);
       const comparison = comparePaired(passRatePairs(outcomes), 0.05, EQUIVALENCE_MARGIN);
       if (comparison.n === 0) continue;
-      results.set(id, {
+      results.set(row.id, {
         verdict: comparison.verdict,
         n: comparison.n,
         meanDifference: comparison.meanDifference,
@@ -384,6 +418,7 @@ export class ExperimentsService {
       suiteId: row.suiteId,
       baselineConfigId: row.baselineConfigId,
       candidateConfigId: row.candidateConfigId,
+      usesRealModel: row.usesRealModel,
       trialsPerTask: row.trialsPerTask,
       budgetUsd: row.budgetUsd,
       spentUsd: row.spentUsd,
@@ -402,17 +437,18 @@ export class ExperimentsService {
       .from(experiments)
       .orderBy(desc(experiments.createdAt));
     const ids = rows.map((row) => row.id);
-    const [progress, results] = await Promise.all([this.progressFor(ids), this.resultsFor(ids)]);
+    const progress = await this.progressFor(ids);
+    const results = await this.resultsFor(rows, progress);
     return rows.map((row) =>
       this.toSummary(row, progress.get(row.id)!, results.get(row.id) ?? null),
     );
   }
 
   async getRow(id: string): Promise<ExperimentRow> {
-    const row = await this.db.query.experiments.findFirst({
-      where: eq(experiments.id, id),
-      columns: { snapshot: false },
-    });
+    const [row] = await this.db
+      .select(summaryColumns)
+      .from(experiments)
+      .where(eq(experiments.id, id));
     if (!row) throw new NotFoundException(`Experiment "${id}" not found`);
     return row;
   }
@@ -429,7 +465,8 @@ export class ExperimentsService {
 
   async get(id: string): Promise<ExperimentSummary> {
     const row = await this.getRow(id);
-    const [progress, results] = await Promise.all([this.progressFor([id]), this.resultsFor([id])]);
+    const progress = await this.progressFor([id]);
+    const results = await this.resultsFor([row], progress);
     return this.toSummary(row, progress.get(id)!, results.get(id) ?? null);
   }
 
@@ -525,16 +562,25 @@ export class ExperimentsService {
 
   /** Puts errored runs back in the queue, keeping their attempt history. */
   async retryErrored(id: string): Promise<ExperimentSummary> {
-    const row = await this.getRow(id);
-    if (row.cancelRequestedAt) throw new ConflictException('The experiment was cancelled');
-    // Housekeeping would stop it again within seconds and mark the requeued runs as not run,
-    // silently changing the errored count, so refuse instead.
-    if (row.status === 'stopped_budget' || row.spentUsd + row.estimatedRunCostUsd > row.budgetUsd) {
-      throw new ConflictException(
-        'The experiment has used its budget. Duplicate it with a larger budget to run the rest.',
-      );
-    }
+    const budgetMessage =
+      'The remaining budget cannot cover a retry. Duplicate the experiment with a larger budget.';
     await this.db.transaction(async (tx) => {
+      const [experiment] = await tx
+        .select({ status: experiments.status, cancelRequestedAt: experiments.cancelRequestedAt })
+        .from(experiments)
+        .where(eq(experiments.id, id))
+        .for('update');
+      if (!experiment) throw new NotFoundException(`Experiment "${id}" not found`);
+      if (experiment.cancelRequestedAt) throw new ConflictException('The experiment was cancelled');
+      if (experiment.status === 'stopped_budget') throw new ConflictException(budgetMessage);
+
+      // Leave unaffordable attempts errored rather than replacing their failure with a
+      // budget cancellation. The worker checks again against in-flight reservations.
+      const errored = and(
+        eq(runs.experimentId, id),
+        eq(runs.status, 'finished'),
+        eq(runs.outcome, 'errored'),
+      );
       const requeued = await tx
         .update(runs)
         .set({
@@ -545,16 +591,18 @@ export class ExperimentsService {
           workerId: null,
           finishedAt: null,
         })
-        .where(
-          and(eq(runs.experimentId, id), eq(runs.status, 'finished'), eq(runs.outcome, 'errored')),
-        )
+        .from(experiments)
+        .where(and(errored, eq(experiments.id, id), fitsRunBudget(runs.arm)))
         .returning({ id: runs.id });
-      if (requeued.length) {
-        await tx
-          .update(experiments)
-          .set({ status: 'running', finishedAt: null })
-          .where(eq(experiments.id, id));
+      if (!requeued.length) {
+        const [unaffordable] = await tx.select({ id: runs.id }).from(runs).where(errored).limit(1);
+        if (unaffordable) throw new ConflictException(budgetMessage);
+        return;
       }
+      await tx
+        .update(experiments)
+        .set({ status: 'running', finishedAt: null })
+        .where(eq(experiments.id, id));
     });
     return this.get(id);
   }

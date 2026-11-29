@@ -11,8 +11,32 @@ import type { Database } from '../src/database/database.module.js';
 import { runMigrations } from '../src/database/migrate.js';
 import * as schema from '../src/database/schema.js';
 import { experiments, runs } from '../src/database/schema.js';
-import { LeaseLostError, MAX_ATTEMPTS, RunStore } from '../src/worker/run-store.js';
+import {
+  LeaseLostError,
+  MAX_ATTEMPTS,
+  RunStore,
+  type RunCompletion,
+} from '../src/worker/run-store.js';
 import { createTestDatabase } from './support/test-database.js';
+
+const passedRun: RunCompletion = {
+  outcome: 'passed',
+  score: 1,
+  exitReason: 'completed',
+  errorKind: null,
+  errorMessage: null,
+  finalResponse: 'ok',
+  usage: null,
+  costUsd: 0.25,
+  costStatus: 'estimated',
+  durationMs: 10,
+  turns: 1,
+  toolCalls: 0,
+  systemPromptSha256: null,
+  treatment: null,
+  checks: [],
+  artifacts: [],
+};
 
 describe('run store (queue SQL)', () => {
   let pool: pg.Pool;
@@ -40,7 +64,14 @@ describe('run store (queue SQL)', () => {
 
   async function experimentWithRuns(
     count: number,
-    budget = { budgetUsd: 10, spentUsd: 0, estimatedRunCostUsd: 0 },
+    budget: Pick<
+      typeof experiments.$inferInsert,
+      | 'budgetUsd'
+      | 'spentUsd'
+      | 'estimatedRunCostUsd'
+      | 'estimatedBaselineRunCostUsd'
+      | 'estimatedCandidateRunCostUsd'
+    > = { budgetUsd: 10 },
   ) {
     const [experiment] = await db
       .insert(experiments)
@@ -67,7 +98,7 @@ describe('run store (queue SQL)', () => {
     return experiment!;
   }
 
-  it('claims runs in queue order and never hands the same run out twice', async () => {
+  it('drains the queue without duplicate leases after concurrent claims', async () => {
     await experimentWithRuns(4);
     const claimed = await Promise.all([
       store.claim('w1'),
@@ -76,11 +107,21 @@ describe('run store (queue SQL)', () => {
       store.claim('w4'),
       store.claim('w5'),
     ]);
-    const ids = claimed.filter(Boolean).map((run) => run!.id);
-    expect(ids).toHaveLength(4);
-    expect(new Set(ids).size).toBe(4);
-    expect(claimed.filter((run) => run === null)).toHaveLength(1);
-    expect(claimed.filter(Boolean).every((run) => run!.attempt === 1)).toBe(true);
+    const leases = claimed.filter((run) => run !== null);
+    expect(leases.length).toBeGreaterThan(0);
+
+    // SKIP LOCKED can return null while another claim holds the experiment row.
+    // The scheduler polls again, so drain the remaining runs after that lock is released.
+    for (let i = leases.length; i < 4; i++) {
+      const run = await store.claim('retry');
+      expect(run).not.toBeNull();
+      if (run) leases.push(run);
+    }
+
+    expect(leases).toHaveLength(4);
+    expect(new Set(leases.map((run) => run.id)).size).toBe(4);
+    expect(leases.every((run) => run.attempt === 1)).toBe(true);
+    expect(await store.claim('empty')).toBeNull();
   });
 
   it('rejects writes from a worker whose lease was taken over', async () => {
@@ -163,25 +204,65 @@ describe('run store (queue SQL)', () => {
     expect(await store.claim('w1')).toBeNull();
   });
 
+  it('stops when the remaining setup estimate exceeds the budget', async () => {
+    const experiment = await experimentWithRuns(2, {
+      budgetUsd: 1.5,
+      estimatedRunCostUsd: 1.125,
+      estimatedBaselineRunCostUsd: 0.25,
+      estimatedCandidateRunCostUsd: 2,
+    });
+    const baseline = (await store.claim('w1'))!;
+    expect(baseline.arm).toBe('baseline');
+    await store.housekeep();
+    expect(
+      await db.query.experiments.findFirst({ where: eq(experiments.id, experiment.id) }),
+    ).toMatchObject({ status: 'running' });
+
+    await store.complete(baseline, passedRun);
+    expect(await store.claim('w2')).toBeNull();
+    await store.housekeep();
+    expect(
+      await db.query.experiments.findFirst({ where: eq(experiments.id, experiment.id) }),
+    ).toMatchObject({ status: 'stopped_budget', spentUsd: 0.25 });
+    expect(await db.query.runs.findMany({ where: eq(runs.experimentId, experiment.id) })).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          arm: 'candidate',
+          outcome: 'cancelled',
+          errorKind: 'budget',
+        }),
+      ]),
+    );
+  });
+
+  it('reserves each running setup estimate and fits the budget exactly', async () => {
+    await experimentWithRuns(4, {
+      budgetUsd: 2.5,
+      estimatedRunCostUsd: 1.125,
+      estimatedBaselineRunCostUsd: 0.25,
+      estimatedCandidateRunCostUsd: 2,
+    });
+    expect((await store.claim('w1'))?.arm).toBe('baseline');
+    expect((await store.claim('w2'))?.arm).toBe('candidate');
+    expect((await store.claim('w3'))?.arm).toBe('baseline');
+    expect(await store.claim('w4')).toBeNull();
+  });
+
+  it('admits an older experiment at its exact decimal budget', async () => {
+    await experimentWithRuns(1, {
+      budgetUsd: 0.3,
+      spentUsd: 0.2,
+      estimatedRunCostUsd: 0.1,
+    });
+    await store.housekeep();
+    expect(await store.claim('w1')).not.toBeNull();
+  });
+
   it('finishes an experiment once no work is left', async () => {
     const experiment = await experimentWithRuns(1);
     const run = (await store.claim('w1'))!;
     await store.complete(run, {
-      outcome: 'passed',
-      score: 1,
-      exitReason: 'completed',
-      errorKind: null,
-      errorMessage: null,
-      finalResponse: 'ok',
-      usage: null,
-      costUsd: 0.25,
-      costStatus: 'estimated',
-      durationMs: 10,
-      turns: 1,
-      toolCalls: 0,
-      systemPromptSha256: null,
-      treatment: null,
-      checks: [],
+      ...passedRun,
       artifacts: [{ kind: 'log', content: 'done' }],
     });
     await store.housekeep();

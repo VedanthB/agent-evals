@@ -25,13 +25,13 @@ The verdict is honest about uncertainty. Results are compared per task, with tri
 
 - Used on a laptop or tablet, often next to an editor and a terminal.
 - Typical session: launch an experiment (minutes to an hour of runs), watch it fill in, read the verdict, then drill into surprising tasks and failed runs.
-- Agent configurations and tasks are YAML files in a repository; the UI reads them and can create new configs.
+- The repository supplies a versioned sample catalog. The local UI can also save agent setups, task suites and tasks with built-in checks.
 - Model spend is real money; launching shows the estimated cost and asks for confirmation.
 
 ## Capabilities and Constraints
 
-- Screens: experiments list, new-experiment form with estimate, experiment report, run inspector, configs list with create and duplicate, read-only suites and tasks.
-- Light and dark themes; the app follows the system setting until the reader picks one. Laptop and tablet widths; phone layouts are out of scope.
+- Screens include Overview, experiment planning and reports, the run inspector, agent setup authoring and the task library with suite and task authoring.
+- Light and dark themes follow the system setting until the reader picks one. Pages adapt to phone, tablet and desktop widths.
 - Data arrives from a JSON API, refreshed by polling while an experiment runs.
 - Stack: Vue 3, Vite, TypeScript, Tailwind CSS v4, Reka UI primitives.
 - Terms used consistently: experiment, baseline, candidate, config, suite, task, trial, run, check, verdict, pass rate, interval.

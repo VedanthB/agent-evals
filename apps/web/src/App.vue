@@ -29,7 +29,12 @@ const toasterTheme = computed(() => (state.value === 'dark' ? 'dark' : 'light'))
     <SidebarProvider :default-open="wide">
       <AppSidebar />
       <SidebarInset id="content" tabindex="-1" class="min-w-0 bg-canvas outline-none">
-        <RouterView />
+        <RouterView v-slot="{ Component, route }">
+          <component
+            :is="Component"
+            :key="route.name === 'experiment-new' ? route.fullPath : undefined"
+          />
+        </RouterView>
       </SidebarInset>
       <CommandMenu />
       <Toaster position="bottom-right" :theme="toasterTheme" />

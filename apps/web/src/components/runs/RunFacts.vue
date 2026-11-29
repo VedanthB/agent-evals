@@ -51,7 +51,9 @@ const facts = computed(() => [
 /** Hermes's exit reason in words; anything unrecognised is shown as Hermes wrote it. */
 function stopReason(reason: string | null) {
   const words: Record<string, string> = {
-    completed: 'On its own',
+    completed: 'Finished replying',
+    'text_response(finish_reason=stop)': 'Finished replying',
+    'text_response(finish_reason=length)': 'Output limit',
     max_iterations: 'Turn limit',
     max_turns: 'Turn limit',
     wall_clock_timeout: 'Time limit',

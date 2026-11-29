@@ -1,12 +1,18 @@
 import { Inject, Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
-import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm';
+import { SuiteDefinitionSchema } from '@agent-evals/contracts';
 import type {
   AgentConfigDefinition,
+  CatalogTaskRow,
+  Check,
   ConfigRow,
+  CreateSuite,
+  CreateTask,
   SkillRow,
   SuiteRow,
   SuiteWithTasks,
-  TaskRow,
+  TaskDefinition,
+  TaskFiles,
   TaskSummary,
 } from '@agent-evals/contracts';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
@@ -30,7 +36,7 @@ export class CatalogService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  /** Imports the catalog from disk; rows whose files were removed are deleted. */
+  /** Synchronizes file-backed definitions while retaining browser-authored definitions. */
   async syncFromDisk(): Promise<Catalog> {
     const catalog = await loadCatalog(this.config.CATALOG_DIR);
     await this.db.transaction(async (tx) => {
@@ -41,10 +47,23 @@ export class CatalogService {
           description: suite.definition.description,
           definition: suite.definition,
           contentHash: suite.contentHash,
+          source: 'file' as const,
           sourcePath: suite.sourcePath,
           updatedAt: new Date(),
         };
-        await tx.insert(suites).values(row).onConflictDoUpdate({ target: suites.id, set: row });
+        const [importedSuite] = await tx
+          .insert(suites)
+          .values(row)
+          .onConflictDoUpdate({
+            target: suites.id,
+            set: row,
+            setWhere: eq(suites.source, 'file'),
+          })
+          .returning({ id: suites.id });
+        if (!importedSuite) {
+          this.logger.warn(`Local suite ${suite.definition.id} already uses that file's ID`);
+          continue;
+        }
         for (const task of suite.tasks) {
           const taskRow = {
             id: task.id,
@@ -57,10 +76,16 @@ export class CatalogService {
             contentHash: task.contentHash,
             updatedAt: new Date(),
           };
-          await tx
+          const [imported] = await tx
             .insert(tasks)
             .values(taskRow)
-            .onConflictDoUpdate({ target: tasks.id, set: taskRow });
+            .onConflictDoUpdate({
+              target: tasks.id,
+              set: taskRow,
+              setWhere: eq(tasks.source, 'file'),
+            })
+            .returning({ id: tasks.id });
+          if (!imported) this.logger.warn(`Local task ${task.id} already uses that file's ID`);
         }
         const keep = suite.tasks.map((task) => task.id);
         await tx
@@ -68,14 +93,27 @@ export class CatalogService {
           .where(
             and(
               eq(tasks.suiteId, suite.definition.id),
+              eq(tasks.source, 'file'),
               keep.length ? notInArray(tasks.id, keep) : undefined,
             ),
           );
       }
       const suiteIds = catalog.suites.map((suite) => suite.definition.id);
       if (suiteIds.length) {
-        await tx.delete(tasks).where(notInArray(tasks.suiteId, suiteIds));
-        await tx.delete(suites).where(notInArray(suites.id, suiteIds));
+        await tx
+          .delete(tasks)
+          .where(and(notInArray(tasks.suiteId, suiteIds), eq(tasks.source, 'file')));
+        await tx
+          .delete(suites)
+          .where(
+            and(
+              notInArray(suites.id, suiteIds),
+              eq(suites.source, 'file'),
+              notExists(
+                tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.suiteId, suites.id)),
+              ),
+            ),
+          );
       }
 
       for (const skill of catalog.skills) {
@@ -95,10 +133,17 @@ export class CatalogService {
           contentHash: config.contentHash,
           updatedAt: new Date(),
         };
-        await tx
+        const [imported] = await tx
           .insert(agentConfigs)
           .values(row)
-          .onConflictDoUpdate({ target: agentConfigs.id, set: row });
+          .onConflictDoUpdate({
+            target: agentConfigs.id,
+            set: row,
+            setWhere: eq(agentConfigs.source, 'file'),
+          })
+          .returning({ id: agentConfigs.id });
+        if (!imported)
+          this.logger.warn(`Local config ${config.definition.id} already uses that file's ID`);
       }
       const fileConfigIds = catalog.configs.map((config) => config.definition.id);
       await tx
@@ -129,6 +174,22 @@ export class CatalogService {
     return rows.map((suite) => toSuiteRow(suite, taskCounts.get(suite.id) ?? 0));
   }
 
+  async createSuite({ memory, ...draft }: CreateSuite): Promise<SuiteRow> {
+    const definition = SuiteDefinitionSchema.parse({ ...draft, scenario: { memory } });
+    const [created] = await this.db
+      .insert(suites)
+      .values({
+        ...draft,
+        definition,
+        contentHash: contentHash({ definition, tasks: [] }),
+        source: 'ui',
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!created) throw new ConflictException(`A suite with ID "${draft.id}" already exists`);
+    return toSuiteRow(created, 0);
+  }
+
   async getSuite(id: string): Promise<SuiteWithTasks> {
     const suite = await this.db.query.suites.findFirst({ where: eq(suites.id, id) });
     if (!suite) throw new NotFoundException(`Suite "${id}" not found`);
@@ -149,6 +210,7 @@ export class CatalogService {
         slug: tasks.slug,
         title: tasks.title,
         tags: tasks.tags,
+        source: tasks.source,
         contentHash: tasks.contentHash,
       })
       .from(tasks)
@@ -156,10 +218,72 @@ export class CatalogService {
       .orderBy(asc(tasks.suiteId), asc(tasks.slug));
   }
 
-  async getTask(id: string): Promise<TaskRow> {
+  async getTask(id: string): Promise<CatalogTaskRow> {
     const task = await this.db.query.tasks.findFirst({ where: eq(tasks.id, id) });
     if (!task) throw new NotFoundException(`Task "${id}" not found`);
     return toTaskRow(task);
+  }
+
+  /** Translate the small editor form to the same task shape the runner already uses. */
+  async createTask(draft: CreateTask): Promise<CatalogTaskRow> {
+    const { check, input } = draft;
+    const rule: Check =
+      check.type === 'answer'
+        ? {
+            id: 'exact-reply',
+            type: 'answer',
+            match: 'equals',
+            expected: check.expected,
+            caseInsensitive: false,
+            tolerance: 0,
+            required: true,
+            weight: 1,
+          }
+        : { ...check, id: 'expected-file', required: true, weight: 1 };
+    const definition: TaskDefinition = {
+      id: draft.id,
+      title: draft.title,
+      tags: [],
+      prompt: draft.prompt,
+      limits: {},
+      checks: [rule],
+      ...(check.type === 'answer' ? { referenceAnswer: check.expected } : {}),
+    };
+    const files: TaskFiles = {
+      fixtures: input ? { [input.name]: { encoding: 'utf8', content: input.content } } : {},
+      checks: {},
+      solution:
+        check.type === 'file-text'
+          ? { [check.path]: { encoding: 'utf8', content: check.expected } }
+          : {},
+    };
+    return this.db.transaction(async (tx) => {
+      const [suite] = await tx
+        .select({ id: suites.id })
+        .from(suites)
+        .where(eq(suites.id, draft.suiteId))
+        .for('key share');
+      if (!suite) throw new NotFoundException(`Suite "${draft.suiteId}" not found`);
+      const id = `${suite.id}/${definition.id}`;
+      const [created] = await tx
+        .insert(tasks)
+        .values({
+          id,
+          suiteId: suite.id,
+          slug: definition.id,
+          title: definition.title,
+          tags: definition.tags,
+          definition,
+          files,
+          contentHash: contentHash({ task: definition, files }),
+          source: 'ui',
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (!created)
+        throw new ConflictException(`A task with ID "${draft.id}" already exists in this suite`);
+      return toTaskRow(created);
+    });
   }
 
   async listSkills(): Promise<SkillRow[]> {
@@ -206,7 +330,9 @@ export class CatalogService {
         source: 'ui',
         contentHash: contentHash(definition),
       })
+      .onConflictDoNothing({ target: agentConfigs.id })
       .returning();
-    return toConfigRow(row!);
+    if (!row) throw new ConflictException(`A config with id "${definition.id}" already exists`);
+    return toConfigRow(row);
   }
 }

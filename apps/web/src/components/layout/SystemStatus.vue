@@ -46,7 +46,7 @@ const rows = computed<{ label: string; value: string; tone: Tone; hint: string }
           label: 'Hermes',
           value: 'Not detected',
           tone: 'off',
-          hint: 'The API host has no Hermes runtime, as in local development. Real-model runs need the Docker setup, which bundles Hermes; mock configs still run.',
+          hint: 'The API host has no Hermes runtime, as in local development. The Docker setup bundles Hermes for provider-backed runs.',
         },
     keyedProviders(data).length > 0
       ? {
@@ -57,9 +57,9 @@ const rows = computed<{ label: string; value: string; tone: Tone; hint: string }
         }
       : {
           label: 'Models',
-          value: 'Mock only',
+          value: 'No provider key',
           tone: 'off',
-          hint: 'No model key is set (ANTHROPIC_API_KEY or OPENROUTER_API_KEY in .env). Only the free mock configs can run.',
+          hint: 'Saved results are available. A provider key in .env is needed for a new paid run.',
         },
     data.runsInProgress > 0
       ? {

@@ -12,6 +12,7 @@ const props = defineProps<{
   checks: CheckResultRow[];
   /** The task's check definitions, for descriptions; optional because the task may be gone. */
   definitions?: Check[];
+  live?: boolean;
 }>();
 
 /** Failed required checks first: they are why a run failed. */
@@ -25,18 +26,29 @@ const ordered = computed(() =>
 const describe = (checkId: string) =>
   props.definitions?.find((check) => check.id === checkId)?.description;
 const passedCount = computed(() => props.checks.filter((check) => check.passed).length);
+const requiredCount = computed(() => props.checks.filter((check) => check.required).length);
 </script>
 
 <template>
   <section aria-labelledby="checks-heading" class="space-y-3">
-    <SectionHeading id="checks-heading" title="Checks">
-      <span class="tabular-nums">{{ passedCount }} of {{ checks.length }} passed</span>
+    <SectionHeading
+      id="checks-heading"
+      title="Checks"
+      :description="requiredCount ? 'A run must pass every required check.' : undefined"
+    >
+      <span v-if="checks.length" class="tabular-nums"
+        >{{ passedCount }} of {{ checks.length }} passed</span
+      >
     </SectionHeading>
     <p
       v-if="checks.length === 0"
       class="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground"
     >
-      No checks ran: the run ended before it could be scored.
+      {{
+        live
+          ? 'Checks run after the agent finishes.'
+          : 'The run ended before checks could score it.'
+      }}
     </p>
     <ul v-else v-auto-animate class="divide-y rounded-lg border bg-card">
       <li v-for="check in ordered" :key="check.id">
@@ -56,7 +68,9 @@ const passedCount = computed(() => props.checks.filter((check) => check.passed).
             />
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span class="font-mono text-[13px] font-medium">{{ check.checkId }}</span>
+                <span class="font-mono text-[13px] font-medium wrap-anywhere">{{
+                  check.checkId
+                }}</span>
                 <span class="text-xs text-muted-foreground">
                   {{ check.type }} · {{ check.required ? 'required' : 'optional'
                   }}<template v-if="check.weight !== 1"> · weight {{ check.weight }}</template>

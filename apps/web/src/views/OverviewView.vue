@@ -1,67 +1,62 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { CircleHelp, Plus } from '@lucide/vue';
+import { computed } from 'vue';
+import { ArrowRight, FlaskConical } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
-import HowItWorks from '@/components/overview/HowItWorks.vue';
-import NextSteps from '@/components/overview/NextSteps.vue';
-import RecentFailures from '@/components/overview/RecentFailures.vue';
 import ResultsForest from '@/components/overview/ResultsForest.vue';
-import RunningNow from '@/components/overview/RunningNow.vue';
-import SummaryStats from '@/components/overview/SummaryStats.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { isIntroHidden, setIntroHidden } from '@/lib/journey';
-import {
-  useConfigs,
-  useExperiments,
-  useHealth,
-  useRecentRuns,
-  useSuites,
-  useTaskTitles,
-} from '@/lib/queries';
+import { percent, points, usd } from '@/lib/format';
+import { isSetupExperiment, registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { useExperimentReport } from '@/lib/queries';
+import { taskPath } from '@/lib/paths';
 
-const experiments = useExperiments();
-const configs = useConfigs();
-const suites = useSuites();
-const health = useHealth();
-const failures = useRecentRuns('failed', 6);
-const titles = useTaskTitles();
-
-const introHidden = ref(isIntroHidden());
-function toggleIntro(hidden: boolean) {
-  introHidden.value = hidden;
-  setIntroHidden(hidden);
-}
-
-const configName = computed(() => {
-  const names = new Map(configs.data.value?.map((config) => [config.id, config.name]));
-  return (id: string) => names.get(id) ?? id;
-});
-const experimentName = computed(() => {
-  const names = new Map(experiments.data.value?.map((e) => [e.id, e.name]));
-  return (id: string) => names.get(id) ?? 'Experiment';
-});
-const latestExperiment = computed(
-  () => experiments.data.value?.find((e) => e.status === 'completed')?.id,
+const { experiments, paidExperiments } = usePaidStudy();
+const studies = computed(() =>
+  sortStudy(paidExperiments.value.filter((experiment) => !isSetupExperiment(experiment))),
 );
-const latestFailure = computed(() => failures.data.value?.[0]?.id);
-const ready = computed(() => experiments.data.value && configs.data.value && suites.data.value);
+const memory = computed(() => studies.value.find((e) => registeredStudy(e.id)?.code === 'E2'));
+const model = computed(() => studies.value.find((e) => registeredStudy(e.id)?.code === 'E3'));
+const memoryReport = useExperimentReport(() => memory.value?.id ?? '');
+const modelReport = useExperimentReport(() => model.value?.id ?? '');
+const memoryArms = computed(() => memoryReport.data.value?.arms);
+const memoryResult = computed(() => memory.value?.result);
+const memoryRows = computed(() => {
+  const arms = memoryArms.value;
+  return arms
+    ? [
+        { label: 'Memory off', value: arms.baseline.passRate.mean, fill: 'bg-baseline' },
+        { label: 'Memory on', value: arms.candidate.passRate.mean, fill: 'bg-candidate' },
+      ]
+    : [];
+});
+const failingRun = computed(() =>
+  memoryReport.data.value?.tasks
+    .flatMap((task) => task.arms.candidate.trials)
+    .find((run) => run.outcome === 'failed'),
+);
+const modelArms = computed(() => modelReport.data.value?.arms);
+const costRatio = computed(() => {
+  const baseline = modelArms.value?.baseline.costUsd.mean;
+  const candidate = modelArms.value?.candidate.costUsd.mean;
+  return baseline && candidate ? (candidate / baseline).toFixed(1) : null;
+});
+const spend = computed(() => paidExperiments.value.reduce((sum, e) => sum + e.spentUsd, 0));
+const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.finished, 0));
+const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment).length);
 </script>
 
 <template>
   <PageHeader
     :crumbs="[{ label: 'Overview' }]"
-    title="Overview"
-    description="Agent Evals tells you whether a change to your Hermes agent made it better or worse, how sure you can be, and why any run passed or failed."
+    title="Compare two agent setups"
+    description="Give both Hermes setups the same tasks. Measure what changed, then open any run to see what happened."
+    large
   >
     <template #actions>
-      <Button v-if="introHidden" variant="ghost" @click="toggleIntro(false)">
-        <CircleHelp /> How it works
-      </Button>
       <Button as-child>
-        <RouterLink to="/experiments/new"><Plus /> New experiment</RouterLink>
+        <RouterLink to="/experiments/new"><FlaskConical /> Plan experiment</RouterLink>
       </Button>
     </template>
   </PageHeader>
@@ -69,48 +64,184 @@ const ready = computed(() => experiments.data.value && configs.data.value && sui
   <PageBody>
     <ErrorState
       v-if="experiments.isError.value"
-      what="the overview"
+      what="the paid experiments"
       :error="experiments.error.value"
       @retry="experiments.refetch()"
     />
-    <template v-else-if="ready">
-      <HowItWorks
-        v-if="!introHidden"
-        :latest-experiment="latestExperiment"
-        :latest-failure="latestFailure"
-        @hide="toggleIntro(true)"
-      />
-      <SummaryStats
-        :experiments="experiments.data.value!"
-        :configs="configs.data.value!"
-        :suites="suites.data.value!"
-      />
-      <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-        <div class="min-w-0 space-y-6">
-          <ResultsForest :experiments="experiments.data.value!" :config-name="configName" />
-          <RecentFailures
-            :runs="failures.data.value ?? []"
-            :titles="titles"
-            :experiment-name="experimentName"
-          />
-        </div>
-        <div class="min-w-0 space-y-6">
-          <RunningNow :experiments="experiments.data.value!" />
-          <NextSteps
-            :experiments="experiments.data.value!"
-            :configs="configs.data.value!"
-            :health="health.data.value"
-            :latest-failure="latestFailure"
-          />
-        </div>
-      </div>
-    </template>
+    <Skeleton v-else-if="experiments.isPending.value" class="h-72 w-full" />
     <template v-else>
-      <Skeleton class="h-44 w-full" />
-      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Skeleton v-for="n in 4" :key="n" class="h-24 w-full" />
+      <div
+        class="grid min-w-0 items-stretch gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.38fr)] lg:gap-x-6"
+      >
+        <section
+          v-if="memory"
+          aria-labelledby="featured-result"
+          class="min-w-0 rounded-xl border bg-card p-5 sm:p-7"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div>
+              <h2 id="featured-result" class="text-xl sm:text-2xl">Does client memory help?</h2>
+              <p class="mt-2 max-w-[62ch] text-pretty text-muted-foreground">
+                In E2, both setups used Haiku. We enabled client memory for one and gave both the
+                same tasks and pass checks.
+              </p>
+            </div>
+            <span class="rounded-md border bg-subtle px-2 py-1 text-xs text-muted-foreground">
+              Paid comparison
+            </span>
+          </div>
+
+          <div
+            v-if="memoryRows.length"
+            class="my-5 border-y py-4 sm:my-6"
+            aria-label="Pass rate by setup"
+          >
+            <div
+              class="mb-3 flex items-center justify-between gap-4 text-xs font-medium text-muted-foreground"
+            >
+              <span>Pass rate</span>
+              <span v-if="memoryResult"
+                >{{ points(memoryResult.meanDifference, 1) }} with memory</span
+              >
+            </div>
+            <dl class="space-y-3">
+              <div
+                v-for="row in memoryRows"
+                :key="row.label"
+                class="grid grid-cols-[5.5rem_minmax(0,1fr)_3.25rem] items-center gap-3"
+              >
+                <dt class="font-medium">{{ row.label }}</dt>
+                <dd class="contents">
+                  <span class="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <span
+                      :class="['block h-full rounded-full', row.fill]"
+                      :style="{ width: percent(row.value, 2) }"
+                    />
+                  </span>
+                  <span class="text-right font-semibold tabular-nums">{{
+                    percent(row.value, 1)
+                  }}</span>
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <Skeleton v-else-if="memoryReport.isPending.value" class="my-5 h-24 w-full" />
+
+          <div
+            class="flex flex-wrap items-center gap-x-4 gap-y-2"
+            :class="!memoryRows.length && 'mt-4'"
+          >
+            <Button variant="outline" as-child>
+              <RouterLink :to="`/experiments/${memory.id}`"
+                >Open memory report <ArrowRight
+              /></RouterLink>
+            </Button>
+            <RouterLink
+              v-if="failingRun"
+              :to="`/runs/${failingRun.runId}`"
+              class="font-medium text-primary-strong hover:underline"
+            >
+              Inspect a failed run
+            </RouterLink>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="workspace-guide"
+          class="min-w-0 rounded-xl border bg-subtle px-5 py-5 sm:px-6"
+          :class="!memory && 'lg:col-span-2'"
+        >
+          <h2 id="workspace-guide" class="text-base">From task to result</h2>
+          <ul class="mt-2 divide-y">
+            <li class="py-3.5">
+              <RouterLink
+                :to="model ? taskPath('agency-core/normalise-phones') : '/suites'"
+                class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
+              >
+                {{ model ? 'Open a CSV task' : 'Browse tasks' }}
+                <ArrowRight
+                  class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
+                />
+              </RouterLink>
+              <p class="mt-1 text-muted-foreground">
+                See the prompt, starting data and pass checks.
+              </p>
+            </li>
+            <li class="py-3.5">
+              <RouterLink
+                to="/configs"
+                class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
+              >
+                Browse agent setups
+                <ArrowRight
+                  class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
+                />
+              </RouterLink>
+              <p class="mt-1 text-muted-foreground">
+                See which model, tools, skill and memory each setup uses.
+              </p>
+            </li>
+            <li class="pt-3.5">
+              <RouterLink
+                :to="
+                  memory
+                    ? { path: '/experiments/new', query: { from: memory.id } }
+                    : '/experiments/new'
+                "
+                class="group flex items-center justify-between gap-3 font-semibold hover:text-primary-strong"
+              >
+                {{ memory ? 'Try the memory experiment plan' : 'Plan an experiment' }}
+                <ArrowRight
+                  class="size-4 shrink-0 text-muted-foreground group-hover:text-primary-strong"
+                />
+              </RouterLink>
+              <p class="mt-1 text-muted-foreground">
+                Choose the tasks and review the run count and expected cost.
+              </p>
+            </li>
+          </ul>
+        </section>
       </div>
-      <Skeleton class="h-72 w-full" />
+
+      <ResultsForest :experiments="studies" />
+
+      <section
+        v-if="model && modelArms && costRatio"
+        aria-labelledby="model-decision"
+        class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border bg-card p-4 sm:px-5"
+      >
+        <div class="min-w-0">
+          <h2 id="model-decision" class="text-base">E3 · Cost of switching models</h2>
+          <p class="mt-1 text-pretty text-muted-foreground">
+            Haiku passed {{ percent(modelArms.baseline.passRate.mean) }} at
+            {{ usd(modelArms.baseline.costUsd.mean) }} per run. Sonnet passed
+            {{ percent(modelArms.candidate.passRate.mean) }} at
+            {{ usd(modelArms.candidate.costUsd.mean) }} per run, {{ costRatio }}× the cost.
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" as-child>
+          <RouterLink :to="`/experiments/${model.id}`">Open model report <ArrowRight /></RouterLink>
+        </Button>
+      </section>
+
+      <footer
+        v-if="paidExperiments.length"
+        class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-sm text-muted-foreground"
+      >
+        <span
+          ><strong class="font-semibold text-foreground">{{ runs }}</strong> comparison runs</span
+        >
+        <span
+          ><strong class="font-semibold text-foreground">{{ usd(spend) }}</strong> recorded model
+          spend</span
+        >
+        <RouterLink
+          v-if="setupCount"
+          to="/experiments#paid-setup"
+          class="font-medium text-primary-strong hover:underline"
+          >Includes {{ setupCount }} paid setup checks</RouterLink
+        >
+      </footer>
     </template>
   </PageBody>
 </template>

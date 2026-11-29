@@ -9,17 +9,15 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
-  EmptyTitle,
 } from '@/components/ui/empty';
 </script>
 
 <template>
-  <PageHeader :crumbs="[{ label: 'Not found' }]" />
+  <PageHeader :crumbs="[{ label: 'Not found' }]" title="Page not found" />
   <PageBody>
     <Empty class="py-24">
       <EmptyHeader>
         <EmptyMedia variant="icon"><Compass /></EmptyMedia>
-        <EmptyTitle class="text-lg">This page doesn’t exist</EmptyTitle>
         <EmptyDescription
           >The link may be old, or the experiment or run may have been removed.</EmptyDescription
         >

@@ -36,7 +36,42 @@ HighLevel's take-home for a "Full Stack Builder" asks for an **agent evals platf
 - A lean UI plus a config form.
 - No paid model call until the platform is built, reviewed and walked through (the spend gate).
 
-## 2. What was built
+## 2. How a reviewer can verify the requirements
+
+| HighLevel requirement                                          | Evidence to open                                                                                                                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Define tasks and scoring                                       | **Tasks → Add task** saves a prompt, optional input and a required check. Select an existing suite or create one within the form. The phone number task shows the prompt, starting CSV, reference output and grader.     |
+| Define agent configurations                                    | **Agents** shows Haiku 5.5 and Sonnet 5.5 in their standard configurations, plus Haiku with the agency playbook and Haiku with client memory. Each exposes its settings.                                                 |
+| Run tasks under both configurations                            | **Plan experiment → Test client memory** fills an editable plan. Ten tasks with three trials per setup give 60 isolated runs. The final **Start experiment** confirmation queues them when a provider key is configured. |
+| Show which configuration is better and how confident we can be | In the E2 report the pass rate rises by about 57 points with a 95% interval of roughly 23 to 90. The E3 report shows an equally important outcome when both models reach 100% and the candidate costs more.              |
+| Explain why an individual run passed or failed                 | Open an E2 candidate trial on booking conflicts. The grader shows which IDs were missed. The trace, workspace and paired baseline provide the evidence.                                                                  |
+
+For the **operator**, the useful starting point is a visible prompt, file and check, followed by a plan that clearly names the change and quotes a budget. For an **engineering reviewer**, the proof comes from frozen inputs, the same task on both sides, actual Hermes runs, deterministic checks and a paired analysis. For the **hiring review**, the README and one-command startup make the same saved evidence accessible with no provider key. The video is a separate deliverable in the brief.
+
+The 30 bundled tasks are authored examples of agency work. **CRM data & scheduling** covers general work like contact cleanup, pipeline calculations and calendars. **Agency rules & writing** tests whether the model uses the playbook for tasks like SMS follow-ups, campaign naming and CRM tagging. **Client facts & preferences** tests whether the model applies current client facts to bookings, fees and replies. The input data is synthetic. These groups were designed to measure distinct behaviors, and the files and pass rules were frozen before the registered comparisons.
+
+### Why these suites exist
+
+Anyone using this single-user local workspace can create a suite. Use **Tasks → Add task** when
+you already know what to test. Choose an existing suite, or use **Create suite** in the form
+to save a new group without losing the task draft. To name the group first, use **Tasks → Task suites
+→ Create suite**. The primary action takes you to Add task with the new group selected. An empty
+suite can be saved for later and needs a task before an experiment can use it.
+
+HighLevel asked for a sample task set and gave model, skill and memory changes as motivating
+examples. We chose the CRM setting, the three groups and all 30 task definitions. Those are
+product and evaluation choices for this submission.
+
+A **suite** selects related tasks and provides a default task timeout and optional starting memory.
+A **task** supplies one prompt, its input files and the checks that determine a pass. The **agent
+setup** chooses the model, tools, skills and whether memory is enabled. For every trial, the
+worker prepares a fresh Hermes home and workspace from the experiment snapshot. It copies the task's
+starting files into that workspace, installs the selected skills and loads the suite's saved memory
+into Hermes's `MEMORY.md` (and `USER.md` when supplied) for memory-enabled runs.
+After Hermes returns, the platform scores the reply and files with the saved checks. Each trial
+starts again from the snapshot, with a fresh workspace and the same saved starting facts.
+
+## What was built
 
 An experiment runs one **suite** of tasks under two **configs** (baseline and candidate), several **trials** per task. Every run is scored by the task's **checks** and fully traced. The report pairs results task by task and gives a verdict with a 95% confidence interval.
 
@@ -97,7 +132,7 @@ The new-experiment form ([NewExperimentView.vue](../apps/web/src/views/NewExperi
 
 ### 3.4 The worker claims a run
 
-[scheduler.service.ts](../apps/api/src/worker/scheduler.service.ts) fills free slots. `claim()` in [run-store.ts](../apps/api/src/worker/run-store.ts) takes the next queued run in one SQL statement with `FOR UPDATE SKIP LOCKED`. It sets a fresh lease token, and only claims a run if the budget can cover it plus the runs already in flight.
+[scheduler.service.ts](../apps/api/src/worker/scheduler.service.ts) fills free slots. `claim()` in [run-store.ts](../apps/api/src/worker/run-store.ts) locks the next eligible experiment with `FOR UPDATE SKIP LOCKED` and rechecks the available budget before claiming a run. The reservation adds the new run’s own setup estimate to recorded spend and the estimates of runs already in flight. Each claim receives a fresh lease token.
 
 - **Fencing:** every later write checks that lease token, so a worker that lost its lease cannot overwrite the new owner's work.
 - **Heartbeat:** every 5 seconds the worker extends the lease, and the heartbeat also brings back any cancel request.
@@ -182,7 +217,7 @@ The reviews were run as separate AI agent sessions, each given the code (or scre
 docker compose up --build     # first build takes several minutes; then open http://localhost:8080
 ```
 
-Without an `.env`, everything works on the free mock configs. Real models need `ANTHROPIC_API_KEY` in `.env` (or `OPENROUTER_API_KEY` for OpenRouter configs), and the spend gate blocks paid experiments until it exists.
+Without an `.env`, the saved paid results are still available to explore. Real models need `ANTHROPIC_API_KEY` in `.env` (or `OPENROUTER_API_KEY` for OpenRouter configs), and the spend gate blocks paid experiments until it exists.
 
 **To watch a run end to end:**
 
@@ -222,39 +257,32 @@ The simulated runner plays the mock model's scripts without Hermes.
 
 ## 7. How the demo goes
 
-About seven minutes. It follows the five requirements in order, then the real result.
+> Two helpers get the same worksheets. One helper gets a notebook of client facts. The
+> grader checks their work with the same answer key. We can see who got more right and
+> open any worksheet to see the mistake.
 
-1. **The question** (30 s). "We changed the agent. Did it get better, and how sure are we?" Start on the Overview: its five-step strip is the brief's five requirements, the Results chart shows every experiment's verdict on one scale, and Next steps shows where a newcomer goes first.
-2. **Tasks and scoring** (60 s), requirement 1.
-   - Tasks: "What a task is" takes one real task apart: instructions, starting files, checks, and how checks become a pass.
-   - Open it, _De-duplicate a merged contacts export_, to show the check script and the reference solution.
-   - Below, every suite lists its tasks with what each one measures; the "Adding a task" guide shows tasks are plain files.
-3. **Configs** (60 s), requirement 2.
-   - Configs → _Haiku baseline_ → Duplicate and edit.
-   - Add the agency-playbook skill.
-   - The side panel shows the single change from the original config.
-4. **Plan and run** (60 s), requirement 3.
-   - New experiment, mock careful vs sloppy.
-   - The estimate shows runs, cost ("Free"), time and the detectable difference, including the power warning.
-   - Write the hypothesis and start.
-   - The progress bar and task squares fill in live.
-5. **The verdict** (90 s), requirement 4.
-   - The verdict sentence, the interval chart and the hatched band of effects too small to detect.
-   - The explanation, then cost beside quality in the metrics table.
-   - Open the A/A check to show the platform does not invent differences.
-6. **Why a run failed** (90 s), requirement 5.
-   - Tasks tab → filter Improved → a red square → the run page.
-   - The failed check's evidence first ("contacts_clean.csv was not written").
-   - The trace (no write call), the final reply that claims success, and the files diff.
-   - "Same trial on candidate" shows the passing run. J/K steps through runs.
-7. **The real experiment** (60 s). Haiku vs Sonnet on real tasks, after the paid run is approved: the verdict, the cost difference, and one run that explains it.
-8. **Close** (30 s). The architecture diagram above, and the known limits.
+Open the app after running `docker compose up --build`. The saved comparisons load on
+first start, so this tour works without a model key. Aim for about four minutes.
 
-## 8. What is not done yet
+| Time | Open                                                                         | Say                                                                                                                                                                                                                                                   |
+| ---- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00 | **Overview**                                                                 | “I built a way to compare two Hermes setups using the same work and the same grader. Here’s a real result. Turning on client memory raised the pass rate from 0 to 56.7% on this sample.”                                                             |
+| 0:25 | **Open a CSV task → Inputs → Expected output**                               | “A task is the prompt, the starting data and the checks. This fictional CSV is stored in the repo and copied into every attempt. The agent writes a new file, and deterministic checks verify it.”                                                    |
+| 0:55 | **Tasks → Add task**, open the suite picker                                  | “I can reuse a group of tasks or create one right here. A suite is the group I can pick in an experiment. HighLevel asked for sample tasks. I chose these three agency scenarios.”                                                                    |
+| 1:15 | **Agents → Haiku 5.5 · Client memory**                                       | “An agent setup is a recipe for Hermes. Relative to Standard, this uses the same model and changes the memory setting. Hermes loads the suite’s facts into a fresh session for each trial.”                                                           |
+| 1:45 | **Overview → Try the memory experiment plan**                                | “Here’s what will change, which tasks both setups get and what it will cost. Ten tasks times three attempts times two setups equals 60 runs.” Show the run estimate. With a provider key configured, you can open **Review run plan** and dismiss it. |
+| 2:20 | **Overview → Open memory report**                                            | “The increase was about 57 percentage points. The 95% interval goes from roughly 23 to 90 points. That is a wide range for ten tasks, so I’d treat it as evidence on this benchmark.”                                                                 |
+| 2:55 | **Open task evidence → Baseline (Failed) → Same trial on candidate → Files** | “On this booking task, Standard never produced assignments.csv. Here’s the failed check. The memory-enabled setup produced the CSV and passed the same trial. I can show the tool trace, the conversation and the exact file.”                        |
+| 3:30 | **Experiments → E3**                                                         | “Both models passed every trial on this suite and Sonnet cost 16.3 times as much per run. This benchmark hit a ceiling. I’d keep Haiku for the work shown here and test harder tasks before making a broader decision.”                               |
 
-- **Verification:** the full Docker run with real Hermes on the mock model, and the Playwright smoke test against it.
-- **Phase 3, the paid experiments:** pilot, then E0–E3 under the $20 cap, on the Claude API.
-- **Phase 4, the write-up:** the README, `docs/LIMITS.md`, `docs/COSTS.md`, the pre-registration in `docs/EXPERIMENT.md` and a CI workflow are written. Still to come: the results in `docs/EXPERIMENT.md`, measured costs, the bundled results in `results/`, and the video.
+The included CSV is an example of task anatomy. E2 tested the separate **Client facts &
+preferences** suite. For the exact E2 input, select a row under **Task results** and open its
+task definition. To explain the implementation, point to the experiment snapshot, the clean
+Hermes workspace, the deterministic grader and the task-level paired comparison.
+
+## 8. Remaining deliverables
+
+- Record the video of the working system.
 - **Planned, not built** (listed in [DESIGN.md](DESIGN.md) §19):
   - the `pnpm rescore` command;
   - OpenAPI docs;

@@ -3,16 +3,22 @@
  * runner in place of Hermes. Run with `pnpm --filter @agent-evals/api test:e2e` while the
  * development database is up.
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../src/app-setup.js';
 import { AppModule } from '../src/app.module.js';
+import { CatalogService } from '../src/catalog/catalog.service.js';
+import { contentHash } from '../src/catalog/file-map.js';
+import { DATABASE, type Database } from '../src/database/database.module.js';
+import { experiments, runs as runRows } from '../src/database/schema.js';
 import { ModelsService } from '../src/models/models.service.js';
+import { ResultsImportService } from '../src/reports/results-import.service.js';
 import { AGENT_RUNNER } from '../src/worker/agent-runner.js';
 import { WorkerModule } from '../src/worker/worker.module.js';
 import { createFakeRunner, type FakeBehaviour } from './support/fake-runner.js';
@@ -43,6 +49,7 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
   let dropDatabase: () => Promise<void>;
   let catalogDir: string;
   let dataDir: string;
+  let fake: ReturnType<typeof createFakeRunner>;
 
   beforeAll(async () => {
     const database = await createTestDatabase();
@@ -69,13 +76,18 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     behaviours.set('crash-once', (n, attempt) =>
       n === 2 && attempt === 1 ? { crash: true } : { files: { 'answer.txt': `${n}\n` } },
     );
+    behaviours.set('unpaired', (n, _attempt, model) =>
+      n === 2 && model === 'mock/good'
+        ? { crash: true }
+        : { files: { 'answer.txt': n === 2 ? 'wrong\n' : `${n}\n` } },
+    );
     behaviours.set('slow', () => ({ delayMs: 60_000 }));
     behaviours.set('leaky', (n) => ({
       files: { 'answer.txt': `${n}\n` },
       toolOutput: `config dump: OPENROUTER_API_KEY=${PLANTED_KEY}`,
     }));
 
-    const fake = createFakeRunner((spec) => {
+    fake = createFakeRunner((spec) => {
       const make = behaviours.get(currentScenario)!;
       return make(taskNumber(spec.prompt), spec.attempt, spec.model.id);
     });
@@ -138,6 +150,7 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
   it('imports the catalog from disk at start-up', async () => {
     const suites = await http().get('/api/suites').expect(200);
     expect(suites.body.map((suite: { id: string }) => suite.id)).toEqual(['numbers']);
+    expect(suites.body[0]).toMatchObject({ source: 'file' });
     expect(suites.body[0]).not.toHaveProperty('sourcePath');
     const suite = await http().get('/api/suites/numbers').expect(200);
     expect(suite.body.tasks).toHaveLength(TASK_COUNT);
@@ -147,6 +160,7 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       'contentHash',
       'id',
       'slug',
+      'source',
       'suiteId',
       'suiteName',
       'tags',
@@ -169,6 +183,7 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       finished: TASK_COUNT * 4,
       errored: 0,
     });
+    expect(finished.usesRealModel).toBe(false);
 
     const { body: report } = await http().get(`/api/experiments/${id}/report`).expect(200);
     expect(report.configChanges).toEqual([
@@ -247,6 +262,84 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     for (const run of retried) expect(run).toMatchObject({ attempt: 2, outcome: 'passed' });
   }, 90_000);
 
+  it('retries only errored runs whose setup fits the remaining budget', async () => {
+    const id = await launch('default', {
+      taskIds: ['numbers/number-1'],
+      trialsPerTask: 1,
+      budgetUsd: 1.5,
+    });
+    await waitFor(id, ['completed']);
+    const db = api.get<Database>(DATABASE);
+    // Prepare the result of two infrastructure failures with different model estimates.
+    // Keep mock configs and the fake runner so even a successful retry stays offline.
+    await db.transaction(async (tx) => {
+      await tx
+        .update(experiments)
+        .set({
+          spentUsd: 0.25,
+          estimatedRunCostUsd: 1.125,
+          estimatedBaselineRunCostUsd: 0.25,
+          estimatedCandidateRunCostUsd: 2,
+        })
+        .where(eq(experiments.id, id));
+      await tx
+        .update(runRows)
+        .set({ outcome: 'errored', score: null })
+        .where(eq(runRows.experimentId, id));
+    });
+
+    await http().post(`/api/experiments/${id}/retry-errored`).expect(200);
+    await waitFor(id, ['completed']);
+    const { body: runs } = await http().get(`/api/experiments/${id}/runs`).expect(200);
+    expect(runs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ arm: 'baseline', outcome: 'passed', attempt: 2 }),
+        expect.objectContaining({ arm: 'candidate', outcome: 'errored', attempt: 1 }),
+      ]),
+    );
+    await http().post(`/api/experiments/${id}/retry-errored`).expect(409);
+  }, 30_000);
+
+  it('reports both pass rates on the tasks with a judged result from each setup', async () => {
+    const id = await launch('unpaired', { trialsPerTask: 1 });
+    const finished = await waitFor(id, ['completed']);
+    expect(finished.progress.errored).toBe(1);
+
+    const { body: report } = await http().get(`/api/experiments/${id}/report`).expect(200);
+    expect(report.comparison.passRate).toMatchObject({ n: TASK_COUNT - 1, meanDifference: 0 });
+    expect(report.arms.baseline.passRate).toMatchObject({ n: TASK_COUNT - 1, mean: 1 });
+    expect(report.arms.candidate.passRate).toMatchObject({ n: TASK_COUNT - 1, mean: 1 });
+    expect(report.arms.baseline.runs.judged).toBe(TASK_COUNT);
+    expect(report.arms.candidate.runs.errored).toBe(1);
+  }, 90_000);
+
+  it('imports a missing paid result into a populated workspace only once', async () => {
+    const localId = await launch('default', {
+      taskIds: ['numbers/number-1'],
+      trialsPerTask: 1,
+    });
+    await waitFor(localId, ['completed']);
+    const resultDir = path.join(catalogDir, 'results');
+    await mkdir(resultDir);
+    await copyFile(
+      new URL('../../../results/e2-memory.json', import.meta.url),
+      path.join(resultDir, 'e2-memory.json'),
+    );
+
+    const importer = api.get(ResultsImportService);
+    expect(await importer.importBundled()).toBe(1);
+    expect(await importer.importBundled()).toBe(0);
+    const { body: imported } = await http()
+      .get('/api/experiments/94feae33-a3c5-4d90-8dfb-b84a2e739708/report')
+      .expect(200);
+    expect(imported.experiment).toMatchObject({
+      usesRealModel: true,
+      progress: { finished: 60 },
+    });
+    expect(imported.comparison.passRate.meanDifference).toBeCloseTo(0.567);
+    await http().get(`/api/experiments/${localId}`).expect(200);
+  }, 60_000);
+
   it('cancels running and queued runs on request', async () => {
     const id = await launch('slow');
     const deadline = Date.now() + 15_000;
@@ -308,4 +401,178 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
       expect.arrayContaining(['name', 'trialsPerTask', 'suiteId']),
     );
   });
+
+  it('preserves a browser-authored setup when a repository file uses its ID', async () => {
+    const definition = {
+      id: 'local-setup',
+      name: 'Local setup',
+      model: { provider: 'mock', id: 'mock/good', reasoning: { enabled: false } },
+      toolsets: ['file'],
+    };
+    const results = await Promise.all(
+      [1, 2].map(() => http().post('/api/configs').send(definition)),
+    );
+    expect(
+      results.map(({ status }) => status).sort((a, b) => a - b),
+      JSON.stringify(results.map(({ body }) => body)),
+    ).toEqual([201, 409]);
+    await writeFile(
+      path.join(catalogDir, 'configs', 'local-setup.yaml'),
+      JSON.stringify({ ...definition, name: 'Repository setup' }),
+    );
+    await api.get(CatalogService).syncFromDisk();
+    await http()
+      .get('/api/configs/local-setup')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ name: definition.name, source: 'ui' });
+      });
+  });
+
+  it('keeps a browser-authored task through catalog sync and grades its frozen output', async () => {
+    const draft = {
+      suiteId: 'numbers',
+      id: 'custom-count',
+      title: 'Count imported rows',
+      prompt: 'Write number 2 to answer.txt, followed by a newline.',
+      input: { name: 'sample.csv', content: 'source,count\nsearch,2\n' },
+      check: { type: 'file-text', path: 'answer.txt', expected: '2\n' },
+    };
+    await http()
+      .post('/api/tasks')
+      .send({ ...draft, input: { ...draft.input, name: '../sample.csv' } })
+      .expect(422);
+    await http()
+      .post('/api/tasks')
+      .send({ ...draft, check: { ...draft.check, path: 'sample.csv' } })
+      .expect(422);
+
+    const creates = await Promise.all([1, 2].map(() => http().post('/api/tasks').send(draft)));
+    expect(creates.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 409]);
+    await api.get(CatalogService).syncFromDisk();
+    const taskId = 'numbers/custom-count';
+    const { body: task } = await http().get(`/api/tasks/${taskId}`).expect(200);
+    expect(task).toMatchObject({
+      id: taskId,
+      source: 'ui',
+      files: { fixtures: { 'sample.csv': { encoding: 'utf8', content: draft.input.content } } },
+    });
+
+    const id = await launch('default', { taskIds: [taskId], trialsPerTask: 1 });
+    await waitFor(id, ['completed']);
+    const { body: runs } = await http().get(`/api/experiments/${id}/runs`).expect(200);
+    expect(runs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ taskId, arm: 'baseline', outcome: 'failed' }),
+        expect.objectContaining({ taskId, arm: 'candidate', outcome: 'passed' }),
+      ]),
+    );
+    const { body: snapshot } = await http()
+      .get(`/api/experiments/${id}/tasks/${taskId}`)
+      .expect(200);
+    expect(snapshot).toMatchObject({
+      definition: task.definition,
+      files: task.files,
+      contentHash: task.contentHash,
+    });
+    expect(snapshot).not.toHaveProperty('source');
+  }, 90_000);
+
+  it('keeps a browser-authored suite and freezes its Hermes memory for each run', async () => {
+    const draft = {
+      id: 'client-numbers',
+      name: 'Client numbers',
+      description: 'Check a client-specific number.',
+      memory: ['Acme reports two active seats.'],
+    };
+    await http()
+      .post('/api/suites')
+      .send({ ...draft, id: 'new-task' })
+      .expect(422);
+    await http()
+      .post('/api/suites')
+      .send({ ...draft, memory: ['a'.repeat(1100), 'b'.repeat(1100)] })
+      .expect(422);
+    const creations = await Promise.all([1, 2].map(() => http().post('/api/suites').send(draft)));
+    expect(creations.map(({ status }) => status).sort((a, b) => a - b)).toEqual([201, 409]);
+    const created = creations.find(({ status }) => status === 201)!.body;
+    expect(created).toMatchObject({
+      id: draft.id,
+      source: 'ui',
+      taskCount: 0,
+      definition: {
+        defaults: { timeoutSeconds: 300 },
+        scenario: { memory: draft.memory, userProfile: [] },
+      },
+    });
+    await api.get(CatalogService).syncFromDisk();
+    await http()
+      .get(`/api/suites/${draft.id}`)
+      .expect(200)
+      .expect({ ...created, tasks: [] });
+
+    const taskId = 'number-2';
+    const task = await http()
+      .post('/api/tasks')
+      .send({
+        suiteId: draft.id,
+        id: taskId,
+        title: 'Count client seats',
+        prompt: 'Write number 2 to answer.txt.',
+        check: { type: 'file-text', path: 'answer.txt', expected: '2\n' },
+      })
+      .expect(201);
+    const diskSuite = path.join(catalogDir, 'suites', draft.id);
+    const diskTask = path.join(diskSuite, 'tasks', 'file-only');
+    await mkdir(diskTask, { recursive: true });
+    await writeFile(
+      path.join(diskSuite, 'suite.yaml'),
+      JSON.stringify({ id: draft.id, name: 'From disk', description: 'Conflicting suite.' }),
+    );
+    await writeFile(
+      path.join(diskTask, 'task.yaml'),
+      JSON.stringify({ ...task.body.definition, id: 'file-only' }),
+    );
+    await api.get(CatalogService).syncFromDisk();
+    const { body: suite } = await http().get(`/api/suites/${draft.id}`).expect(200);
+    expect(suite).toMatchObject({ ...created, taskCount: 1 });
+    expect(suite.tasks.map((task: { id: string }) => task.id)).toEqual([`${draft.id}/${taskId}`]);
+
+    const { body: config } = await http().get('/api/configs/fake-good').expect(200);
+    const memoryConfigId = 'fake-good-memory';
+    await http()
+      .post('/api/configs')
+      .send({ ...config.definition, id: memoryConfigId, memory: 'on' })
+      .expect(201);
+    const previousRuns = fake.started.length;
+    const experimentId = await launch('default', {
+      suiteId: draft.id,
+      candidateConfigId: memoryConfigId,
+      trialsPerTask: 1,
+    });
+    const finished = await waitFor(experimentId, ['completed']);
+    expect(finished.progress).toMatchObject({ total: 2, finished: 2, passed: 1, failed: 1 });
+    const { body: definition } = await http()
+      .get(`/api/experiments/${experimentId}/definition`)
+      .expect(200);
+    expect(definition.suite).toEqual({
+      definition: created.definition,
+      contentHash: contentHash({
+        definition: created.definition,
+        tasks: [task.body.contentHash],
+      }),
+    });
+    expect(fake.started.slice(previousRuns)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          memoryEnabled: false,
+          treatment: expect.objectContaining({ memorySnippets: [] }),
+        }),
+        expect.objectContaining({
+          memoryEnabled: true,
+          treatment: expect.objectContaining({ memorySnippets: draft.memory }),
+        }),
+      ]),
+    );
+  }, 90_000);
 });

@@ -62,8 +62,8 @@ export interface ArmReport {
   runs: { judged: number; errored: number; cancelled: number; erroredRate: number };
   costUsd: Distribution;
   /**
-   * What one passed run costs: the spend of every finished run (errored and failed included)
-   * divided by the runs that passed. Null with no passes, or while any run's cost is unknown.
+   * Recorded final-attempt costs of finished runs divided by passes. Null with no passes or
+   * when any included run's cost is unknown. Experiment spend also includes earlier attempts.
    */
   costPerPassUsd: number | null;
   durationSeconds: Distribution;
@@ -162,6 +162,7 @@ export interface SuiteRow {
   id: string;
   name: string;
   description: string;
+  source: 'file' | 'ui';
   definition: SuiteDefinition;
   contentHash: string;
   updatedAt: string;
@@ -179,6 +180,10 @@ export interface TaskRow {
   contentHash: string;
 }
 
+export interface CatalogTaskRow extends TaskRow {
+  source: 'file' | 'ui';
+}
+
 /** A task's identity and labels, for lists that only need names (search, run tables). */
 export interface TaskSummary {
   id: string;
@@ -187,12 +192,13 @@ export interface TaskSummary {
   slug: string;
   title: string;
   tags: string[];
+  source: CatalogTaskRow['source'];
   /** Compared with an experiment's snapshot to tell whether the task changed since. */
   contentHash: string;
 }
 
 export interface SuiteWithTasks extends SuiteRow {
-  tasks: TaskRow[];
+  tasks: CatalogTaskRow[];
 }
 
 export interface SkillRow {

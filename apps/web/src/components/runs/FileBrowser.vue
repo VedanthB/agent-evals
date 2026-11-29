@@ -96,131 +96,134 @@ const statusStyle: Record<Exclude<Status, null>, { label: string; class: string 
   >
     {{ emptyText ?? 'No files.' }}
   </p>
-  <div
-    v-else
-    class="grid min-h-80 overflow-hidden rounded-lg border lg:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)] bg-card"
-  >
-    <ul
-      class="max-h-[32rem] overflow-y-auto border-b bg-subtle p-1.5 lg:border-r lg:border-b-0"
-      aria-label="Files"
-    >
-      <li v-for="entry in entries" :key="entry.path">
-        <button
-          type="button"
-          :aria-current="entry.path === selected ? 'true' : undefined"
-          :class="
-            cn(
-              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-sidebar-accent',
-              entry.path === selected && 'bg-background shadow-xs ring-1 ring-border',
-            )
-          "
-          @click="selected = entry.path"
-        >
-          <FileText class="size-3.5 shrink-0 text-muted-foreground" />
-          <span
-            :class="
-              cn('min-w-0 flex-1 truncate font-mono', entry.status === 'deleted' && 'line-through')
-            "
-            >{{ entry.path }}</span
-          >
-          <span
-            v-if="entry.status && entry.status !== 'unchanged'"
-            :class="cn('shrink-0 text-[11px] font-medium', statusStyle[entry.status].class)"
-          >
-            {{ statusStyle[entry.status].label }}
-          </span>
-        </button>
-      </li>
-    </ul>
-
-    <div v-if="current" class="min-w-0 space-y-3 p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="min-w-0 truncate font-mono text-[13px] font-medium">
-          {{ current.path }}
-          <span class="ml-2 font-sans text-xs font-normal text-muted-foreground">
-            {{ count(current.bytes) }} bytes<template v-if="current.status">
-              · {{ statusStyle[current.status].label.toLowerCase() }}</template
-            >
-          </span>
-        </p>
-        <div class="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            :aria-pressed="wrap"
-            class="text-muted-foreground"
-            @click="wrap = !wrap"
-          >
-            {{ wrap ? 'No wrap' : 'Wrap lines' }}
-          </Button>
-          <ToggleGroup
-            v-if="diff"
-            :model-value="view"
-            type="single"
-            variant="outline"
-            size="sm"
-            @update:model-value="(value) => value && (view = value as 'changes' | 'file')"
-          >
-            <ToggleGroupItem value="changes" class="px-2.5">Changes</ToggleGroupItem>
-            <ToggleGroupItem value="file" class="px-2.5">File</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-      </div>
-
-      <p v-if="current.file.encoding === 'base64'" class="text-sm text-muted-foreground">
-        Binary file; its contents are not shown.
-      </p>
-      <div
-        v-else-if="diff && view === 'changes'"
-        class="max-h-[32rem] overflow-auto rounded-md border font-mono text-xs leading-5"
-        role="table"
-        aria-label="Line changes"
+  <div v-else class="@container overflow-hidden rounded-lg border bg-card">
+    <div class="grid min-h-64 @2xl:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)]">
+      <ul
+        class="max-h-40 overflow-y-auto border-b bg-subtle p-1.5 @2xl:max-h-[32rem] @2xl:border-r @2xl:border-b-0"
+        aria-label="Files"
       >
-        <div
-          v-for="(line, index) in diff"
-          :key="index"
-          role="row"
-          :class="
-            cn(
-              'flex',
-              wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre',
-              line.kind === 'added' && 'bg-success-soft',
-              line.kind === 'removed' && 'bg-danger-soft',
-            )
-          "
-        >
-          <span class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none">{{
-            line.oldLine ?? ''
-          }}</span>
-          <span class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none">{{
-            line.newLine ?? ''
-          }}</span>
-          <span
+        <li v-for="entry in entries" :key="entry.path">
+          <button
+            type="button"
+            :aria-current="entry.path === selected ? 'true' : undefined"
+            :title="entry.path"
             :class="
               cn(
-                'w-5 shrink-0 text-center select-none',
-                line.kind === 'added'
-                  ? 'text-success-foreground'
-                  : line.kind === 'removed'
-                    ? 'text-danger-foreground'
-                    : 'text-muted-foreground/50',
+                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-sidebar-accent',
+                entry.path === selected && 'bg-background shadow-xs ring-1 ring-border',
               )
             "
-            :aria-label="
-              line.kind === 'added' ? 'added' : line.kind === 'removed' ? 'removed' : undefined
-            "
-            >{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : '' }}</span
+            @click="selected = entry.path"
           >
-          <span class="pr-4">{{ line.text || ' ' }}</span>
+            <FileText class="size-3.5 shrink-0 text-muted-foreground" />
+            <span
+              :class="
+                cn(
+                  'min-w-0 flex-1 truncate font-mono',
+                  entry.status === 'deleted' && 'line-through',
+                )
+              "
+              >{{ entry.path }}</span
+            >
+            <span
+              v-if="entry.status && entry.status !== 'unchanged'"
+              :class="cn('shrink-0 text-[11px] font-medium', statusStyle[entry.status].class)"
+            >
+              {{ statusStyle[entry.status].label }}
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <div v-if="current" class="min-w-0 space-y-3 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="min-w-0 font-mono text-[13px] font-medium wrap-anywhere">
+            {{ current.path }}
+            <span class="ml-2 font-sans text-xs font-normal text-muted-foreground">
+              {{ count(current.bytes) }} bytes<template v-if="current.status">
+                · {{ statusStyle[current.status].label.toLowerCase() }}</template
+              >
+            </span>
+          </p>
+          <div class="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              :aria-pressed="wrap"
+              class="text-muted-foreground"
+              @click="wrap = !wrap"
+            >
+              {{ wrap ? 'No wrap' : 'Wrap lines' }}
+            </Button>
+            <ToggleGroup
+              v-if="diff"
+              :model-value="view"
+              type="single"
+              variant="outline"
+              size="sm"
+              @update:model-value="(value) => value && (view = value as 'changes' | 'file')"
+            >
+              <ToggleGroupItem value="changes" class="px-2.5">Changes</ToggleGroupItem>
+              <ToggleGroupItem value="file" class="px-2.5">File</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
         </div>
+
+        <p v-if="current.file.encoding === 'base64'" class="text-sm text-muted-foreground">
+          Binary file; its contents are not shown.
+        </p>
+        <div
+          v-else-if="diff && view === 'changes'"
+          class="max-h-[32rem] overflow-auto rounded-md border font-mono text-xs leading-5"
+          role="table"
+          aria-label="Line changes"
+        >
+          <div
+            v-for="(line, index) in diff"
+            :key="index"
+            role="row"
+            :class="
+              cn(
+                'flex',
+                wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre',
+                line.kind === 'added' && 'bg-success-soft',
+                line.kind === 'removed' && 'bg-danger-soft',
+              )
+            "
+          >
+            <span class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none">{{
+              line.oldLine ?? ''
+            }}</span>
+            <span class="w-10 shrink-0 pr-2 text-right text-muted-foreground/70 select-none">{{
+              line.newLine ?? ''
+            }}</span>
+            <span
+              :class="
+                cn(
+                  'w-5 shrink-0 text-center select-none',
+                  line.kind === 'added'
+                    ? 'text-success-foreground'
+                    : line.kind === 'removed'
+                      ? 'text-danger-foreground'
+                      : 'text-muted-foreground/50',
+                )
+              "
+              :aria-label="
+                line.kind === 'added' ? 'added' : line.kind === 'removed' ? 'removed' : undefined
+              "
+              >{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : '' }}</span
+            >
+            <span class="pr-4">{{ line.text || ' ' }}</span>
+          </div>
+        </div>
+        <CodeBlock
+          v-else
+          :code="decode(current.file) ?? ''"
+          line-numbers
+          :wrap="wrap"
+          class="max-h-[32rem]"
+        />
       </div>
-      <CodeBlock
-        v-else
-        :code="decode(current.file) ?? ''"
-        line-numbers
-        :wrap="wrap"
-        class="max-h-[32rem]"
-      />
     </div>
   </div>
 </template>

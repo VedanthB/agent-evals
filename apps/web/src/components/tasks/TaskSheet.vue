@@ -34,7 +34,7 @@ const task = useExperimentTask(
     >
       <SheetHeader class="border-b px-6 py-5">
         <SheetTitle class="pr-8 text-lg">{{ task.data.value?.title ?? 'Task' }}</SheetTitle>
-        <SheetDescription class="font-mono text-xs">{{ taskId }}</SheetDescription>
+        <SheetDescription>The prompt and scoring used in this experiment.</SheetDescription>
       </SheetHeader>
       <div class="space-y-6 px-6 py-6">
         <ErrorState
@@ -48,12 +48,14 @@ const task = useExperimentTask(
           <Skeleton class="h-48 w-full" />
         </div>
         <template v-else-if="task.data.value">
-          <TaskDetails :definition="task.data.value.definition" compact />
           <Button variant="outline" as-child>
-            <RouterLink :to="taskPath(taskId ?? '')">
-              <ExternalLink /> Open the task page, with its files
+            <RouterLink
+              :to="{ path: taskPath(task.data.value.id), query: { experiment: experimentId } }"
+            >
+              <ExternalLink /> Inspect inputs and expected output
             </RouterLink>
           </Button>
+          <TaskDetails :definition="task.data.value.definition" compact />
         </template>
       </div>
     </SheetContent>

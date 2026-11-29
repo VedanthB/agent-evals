@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import SectionHeading from '@/components/common/SectionHeading.vue';
+import { agentDisplayName } from '@/lib/display-names';
 import { count, percent, points, seconds, tokens, usd, usdDelta } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -68,23 +69,23 @@ const rows = computed<Row[]>(() => {
   const result: Row[] = [
     {
       label: 'Pass rate',
-      hint: 'Mean over tasks of the share of trials that passed every required check. Errored runs are excluded.',
-      baseline: percent(baseline.passRate.mean),
-      candidate: percent(candidate.passRate.mean),
+      hint: 'Share of judged trials that passed every required check, averaged over tasks with judged results from both setups.',
+      baseline: percent(baseline.passRate.n ? baseline.passRate.mean : null),
+      candidate: percent(candidate.passRate.n ? candidate.passRate.mean : null),
       baselineDetail: armRange(baseline.passRate.ci),
       candidateDetail: armRange(candidate.passRate.ci),
-      difference: points(c.passRate.meanDifference),
+      difference: points(c.passRate.n ? c.passRate.meanDifference : null),
       differenceDetail: interval(c.passRate, (v) => points(v, 0, false)),
       tone: toneOf(c.passRate, true),
     },
     {
       label: 'Score',
-      hint: 'Mean over tasks of the weighted check score, which gives partial credit.',
-      baseline: percent(baseline.score.mean),
-      candidate: percent(candidate.score.mean),
+      hint: 'Weighted check score, averaged over tasks with judged results from both setups. A failed run can earn partial credit.',
+      baseline: percent(baseline.score.n ? baseline.score.mean : null),
+      candidate: percent(candidate.score.n ? candidate.score.mean : null),
       baselineDetail: armRange(baseline.score.ci),
       candidateDetail: armRange(candidate.score.ci),
-      difference: points(c.score.meanDifference),
+      difference: points(c.score.n ? c.score.meanDifference : null),
       differenceDetail: interval(c.score, (v) => points(v, 0, false)),
       tone: toneOf(c.score, true),
     },
@@ -125,7 +126,7 @@ const rows = computed<Row[]>(() => {
             baseline.costUsd.p90 !== null ? `p90 ${usd(baseline.costUsd.p90)}` : undefined,
           candidateDetail:
             candidate.costUsd.p90 !== null ? `p90 ${usd(candidate.costUsd.p90)}` : undefined,
-          difference: usdDelta(c.secondary.costUsd.meanDifference),
+          difference: usdDelta(c.secondary.costUsd.n ? c.secondary.costUsd.meanDifference : null),
           differenceDetail: interval(c.secondary.costUsd, usdDelta),
           tone: toneOf(c.secondary.costUsd, false),
         },
@@ -154,7 +155,9 @@ const rows = computed<Row[]>(() => {
         candidate.durationSeconds.p90 !== null
           ? `p90 ${seconds(candidate.durationSeconds.p90)}`
           : undefined,
-      difference: signedSeconds(c.secondary.durationSeconds.meanDifference),
+      difference: signedSeconds(
+        c.secondary.durationSeconds.n ? c.secondary.durationSeconds.meanDifference : null,
+      ),
       differenceDetail: interval(c.secondary.durationSeconds, signedSeconds),
       tone: toneOf(c.secondary.durationSeconds, false),
     },
@@ -163,7 +166,7 @@ const rows = computed<Row[]>(() => {
       hint: 'Mean number of model calls in a judged run.',
       baseline: count(baseline.turns.mean, 1),
       candidate: count(candidate.turns.mean, 1),
-      difference: signed(c.secondary.turns.meanDifference, 1),
+      difference: signed(c.secondary.turns.n ? c.secondary.turns.meanDifference : null, 1),
       differenceDetail: interval(c.secondary.turns, (v) => signed(v, 1)),
       // More turns is a cost signal, not a quality one; cost and duration carry the colour.
       tone: 'neutral',
@@ -186,7 +189,7 @@ const rows = computed<Row[]>(() => {
     },
     {
       label: 'Errored runs',
-      hint: 'Runs that could not be judged because of a provider or platform problem. They are excluded from every number above.',
+      hint: 'Provider or platform errors leave the run unjudged. Their final-attempt costs still count toward cost per pass.',
       baseline: `${baseline.runs.errored} of ${baseline.runs.judged + baseline.runs.errored}`,
       candidate: `${candidate.runs.errored} of ${candidate.runs.judged + candidate.runs.errored}`,
       difference: withUnit(signed(candidate.runs.errored - baseline.runs.errored), 'run'),
@@ -256,7 +259,7 @@ const toneWord = { good: ' (better)', bad: ' (worse)', neutral: '' };
     <SectionHeading
       id="comparison-heading"
       title="Metrics"
-      description="Ranges are 95% intervals and differences are candidate minus baseline. Pass rate, score, cost and duration are coloured when their interval excludes zero; turns, tool calls and tokens never are, since more of them is neither better nor worse on its own."
+      description="Differences are candidate minus baseline. Cost per run, duration and turns show overall means for each setup and differences computed on paired tasks. Ranges show 95% intervals."
     />
     <div class="overflow-hidden rounded-lg border bg-card">
       <Table>
@@ -266,13 +269,13 @@ const toneWord = { good: ' (better)', bad: ' (worse)', neutral: '' };
             <TableHead class="w-[24%]">
               <ArmLabel arm="baseline" />
               <span class="mt-0.5 block truncate font-normal">{{
-                report.arms.baseline.configName
+                agentDisplayName(report.arms.baseline.configId, report.arms.baseline.configName)
               }}</span>
             </TableHead>
             <TableHead class="w-[24%]">
               <ArmLabel arm="candidate" />
               <span class="mt-0.5 block truncate font-normal">{{
-                report.arms.candidate.configName
+                agentDisplayName(report.arms.candidate.configId, report.arms.candidate.configName)
               }}</span>
             </TableHead>
             <TableHead>Difference</TableHead>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { TaskRow } from '@agent-evals/contracts';
+import { ChevronRight } from '@lucide/vue';
+import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -10,54 +11,60 @@ import {
 } from '@/components/ui/table';
 import { taskPath } from '@/lib/paths';
 import { useRowLink } from '@/lib/row-link';
+import type { TaskCatalogEntry } from './task-catalog';
 
-/** A suite's tasks: what each one measures and how many checks grade it. */
-defineProps<{ tasks: TaskRow[] }>();
+defineProps<{ tasks: TaskCatalogEntry[]; compact?: boolean }>();
 const openRow = useRowLink();
-
-function checkSummary(checks: { required: boolean }[]) {
-  const required = checks.filter((check) => check.required).length;
-  const optional = checks.length - required;
-  return optional ? `${required} required · ${optional} optional` : `${required} required`;
-}
 </script>
 
 <template>
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead class="w-[36%] pl-5">Task</TableHead>
-        <TableHead>What it measures</TableHead>
-        <TableHead class="w-44 pr-5">Checks</TableHead>
+        <TableHead class="pl-5">Task</TableHead>
+        <TableHead v-if="!compact" class="hidden sm:table-cell">Tags</TableHead>
+        <TableHead class="w-10"><span class="sr-only">Open task</span></TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
       <TableRow
         v-for="task in tasks"
         :key="task.id"
-        class="cursor-pointer"
+        class="group cursor-pointer"
         @click="openRow($event, taskPath(task.id))"
       >
-        <TableCell class="max-w-0 pl-5 whitespace-normal">
-          <RouterLink :to="taskPath(task.id)" class="font-medium hover:underline">{{
-            task.title
-          }}</RouterLink>
-          <div class="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            <span class="font-mono">{{ task.slug }}</span>
-            <span v-if="task.tags.length">{{ task.tags.join(' · ') }}</span>
-            <span v-if="task.definition.limits.maxTurns" class="tabular-nums"
-              >up to {{ task.definition.limits.maxTurns }} turns</span
+        <TableCell class="pl-5 whitespace-normal">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <RouterLink
+              :to="taskPath(task.id)"
+              class="inline-flex min-h-6 items-center font-medium group-hover:text-primary-strong hover:underline"
+            >
+              {{ task.title }}
+            </RouterLink>
+            <Badge v-if="task.source === 'ui'" variant="secondary" class="px-1.5">Local task</Badge>
+            <Badge v-else-if="task.source === 'snapshot'" variant="outline" class="px-1.5"
+              >Archived</Badge
             >
           </div>
-        </TableCell>
-        <TableCell class="whitespace-normal text-muted-foreground">
-          <p class="line-clamp-2 text-pretty" :title="task.definition.notes">
-            {{ task.definition.notes ?? '—' }}
+          <p
+            v-if="!compact && task.tags.length"
+            class="mt-0.5 text-xs text-muted-foreground sm:hidden"
+          >
+            {{ task.tags.join(' · ') }}
           </p>
         </TableCell>
-        <TableCell class="pr-5 text-muted-foreground tabular-nums">{{
-          checkSummary(task.definition.checks)
-        }}</TableCell>
+        <TableCell
+          v-if="!compact"
+          class="hidden text-xs whitespace-normal text-muted-foreground sm:table-cell"
+        >
+          {{ task.tags.join(' · ') }}
+        </TableCell>
+        <TableCell class="pr-5">
+          <ChevronRight
+            class="size-4 text-muted-foreground group-hover:text-primary-strong"
+            aria-hidden="true"
+          />
+        </TableCell>
       </TableRow>
     </TableBody>
   </Table>

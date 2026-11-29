@@ -213,18 +213,15 @@ to the current ones, Haiku applies its memory imperfectly.
 
 ### E3: is Sonnet worth it?
 
-**Not on this work.** Both models passed every one of their 30 runs, so the pass-rate
-difference is zero with no spread. Sonnet cost $0.0301 a run against Haiku's $0.0018, 16.7
-times as much, for the same result; per passed run the figures are the same. Under the
-pre-registered rule (Δpass × $2 > Δcost), Sonnet would have to pass 1.4 more points of tasks to
-pay for itself, and the observed difference is zero: **not worth it**.
+**The observed cost favors Haiku for this suite.** Both models passed all 30 of their runs.
+Sonnet cost $0.030084 per run and Haiku cost $0.001847, a ratio of 16.3. With a passed task
+valued at $2, Sonnet needed about 1.4 additional percentage points of pass rate to break even.
+The observed improvement was zero.
 
-What this does not show: agency-core turned out to be within Haiku's reach (the pilot said so,
-and as pre-registered the suite was not made harder after seeing it). Thirty passes in thirty
-runs bound each model's failure rate on these tasks below about 10% (the rule of three), so a
-small Sonnet edge is not ruled out, but there is no evidence of one, and the decision rule
-answers the question that was asked. Where Sonnet pulls ahead needs harder tasks, which would
-be a new, exploratory experiment.
+**The preregistered statistical cost decision is inconclusive.** It requires a usable 95%
+interval for the improvement. Haiku and Sonnet were at the ceiling and every per-task
+difference was zero. The frozen suite can establish the observed cost difference, while a
+comparison designed to distinguish the models needs tasks with room for improvement.
 
 ### Spend
 

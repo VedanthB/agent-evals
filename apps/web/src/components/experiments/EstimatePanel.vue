@@ -26,7 +26,7 @@ const minutes = computed(() => {
 
 <template>
   <section aria-labelledby="estimate-heading" class="space-y-4">
-    <h2 id="estimate-heading" class="text-sm">Estimate</h2>
+    <h2 id="estimate-heading" class="text-base">Run estimate</h2>
 
     <p v-if="incomplete" class="text-sm text-muted-foreground">{{ incomplete }}</p>
     <p v-else-if="error" class="text-sm text-danger-foreground">{{ error }}</p>
@@ -44,14 +44,15 @@ const minutes = computed(() => {
         <dt class="text-muted-foreground">Runs</dt>
         <dd class="text-right font-medium tabular-nums">{{ count(estimate.runs) }}</dd>
         <dd class="col-span-2 -mt-1.5 text-xs text-muted-foreground tabular-nums">
-          {{ estimate.tasks }} tasks × {{ trialsPerTask }} trials × 2 configs
+          {{ estimate.tasks }} {{ estimate.tasks === 1 ? 'task' : 'tasks' }} × {{ trialsPerTask }}
+          {{ trialsPerTask === 1 ? 'trial' : 'trials' }} × 2 setups
         </dd>
 
         <dt class="flex items-center gap-1 text-muted-foreground">
           Cost
           <InfoTip
             label="About the cost estimate"
-            text="The model's list price times a typical run's tokens (about 120K in, 3K out), with no cache savings. Real runs vary; the budget is the hard limit."
+            text="We multiply the model’s list price by a typical run’s tokens (120K in, 3K out), before any cache savings. Active runs may cost more than forecast."
           />
         </dt>
         <dd class="text-right font-medium tabular-nums">

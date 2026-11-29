@@ -4,10 +4,11 @@
  * token it was given at claim time. A worker whose lease expired (paused, partitioned,
  * slow) therefore cannot overwrite the attempt that replaced it (DESIGN.md §7).
  */
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { RunOutcome, TreatmentCheck, Usage } from '@agent-evals/contracts';
 import type { Database } from '../database/database.module.js';
 import { checkResults, experiments, runArtifacts, runEvents, runs } from '../database/schema.js';
+import { fitsRunBudget, runEstimate } from '../experiments/run-budget.js';
 import type { CheckOutcome } from '../scoring/checks.js';
 
 export const MAX_ATTEMPTS = 3;
@@ -24,7 +25,7 @@ export class LeaseLostError extends Error {
   }
 }
 
-export interface ClaimedRun {
+export type ClaimedRun = {
   id: string;
   experimentId: string;
   arm: 'baseline' | 'candidate';
@@ -32,7 +33,7 @@ export interface ClaimedRun {
   trial: number;
   attempt: number;
   leaseToken: string;
-}
+};
 
 export interface StoredEvent {
   seq: number;
@@ -62,69 +63,95 @@ export interface RunCompletion {
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
+const activeExperiment = sql`${experiments.status} IN ('queued', 'running')`;
+const readyRun = sql`
+  r.experiment_id = ${experiments.id} AND r.status = 'queued'
+  AND (r.not_before IS NULL OR r.not_before <= now())
+`;
+const reservedCost = sql`(
+  SELECT coalesce(sum(${runEstimate(sql`inflight.arm`)}), 0)
+  FROM runs inflight
+  WHERE inflight.experiment_id = ${experiments.id} AND inflight.status = 'running'
+)`;
+const affordableReadyRun = sql`${readyRun} AND ${fitsRunBudget(sql`r.arm`, reservedCost)}`;
+const hasQueuedRuns = sql`EXISTS (
+  SELECT 1 FROM runs r WHERE r.experiment_id = ${experiments.id} AND r.status = 'queued'
+)`;
+const readyToFinish = sql`
+  ${activeExperiment}
+  AND NOT EXISTS (
+    SELECT 1 FROM runs r WHERE r.experiment_id = ${experiments.id} AND r.status = 'running'
+  )
+  AND (
+    NOT ${hasQueuedRuns}
+    OR (
+      ${experiments.cancelRequestedAt} IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM runs r
+        WHERE r.experiment_id = ${experiments.id} AND r.status = 'queued'
+          AND ${fitsRunBudget(sql`r.arm`)}
+      )
+    )
+  )
+`;
+
 export class RunStore {
   constructor(private readonly db: Database) {}
 
   /**
-   * Claims the next runnable run. Experiments run in creation order; budget is reserved
-   * for runs in flight so parallel runs cannot overshoot the cap.
+   * Claims the next ready run whose estimate fits. Reserve the estimates of attempts in
+   * flight before admitting new ones. Actual spend is charged when attempts finish.
    */
   async claim(workerId: string): Promise<ClaimedRun | null> {
-    const result = await this.db.execute<{
-      id: string;
-      experiment_id: string;
-      arm: 'baseline' | 'candidate';
-      task_id: string;
-      trial: number;
-      attempt: number;
-      lease_token: string;
-    }>(sql`
-      WITH candidate AS (
-        SELECT r.id
-        FROM runs r
-        JOIN experiments e ON e.id = r.experiment_id
-        WHERE r.status = 'queued'
-          AND (r.not_before IS NULL OR r.not_before <= now())
-          AND e.cancel_requested_at IS NULL
-          AND e.status IN ('queued', 'running')
-          AND e.spent_usd + e.estimated_run_cost_usd * (
-                1 + (SELECT count(*) FROM runs inflight
-                     WHERE inflight.experiment_id = e.id AND inflight.status = 'running')
-              ) <= e.budget_usd
-        ORDER BY e.created_at, r.queue_order
+    return this.db.transaction(async (tx) => {
+      const {
+        rows: [selected],
+      } = await tx.execute<{ id: string }>(sql`
+        SELECT ${experiments.id} FROM experiments
+        WHERE ${activeExperiment} AND ${experiments.cancelRequestedAt} IS NULL
+          AND EXISTS (SELECT 1 FROM runs r WHERE ${affordableReadyRun})
+        ORDER BY ${experiments.createdAt}
         LIMIT 1
-        -- Locking the experiment too serialises claims per experiment across workers, so two
-        -- workers can't both count the same runs in flight and start one too many.
-        FOR UPDATE OF r, e SKIP LOCKED
-      )
-      UPDATE runs
-      SET status = 'running',
-          attempt = runs.attempt + 1,
-          lease_token = gen_random_uuid(),
-          lease_expires_at = now() + make_interval(secs => ${LEASE_SECONDS}),
-          worker_id = ${workerId},
-          started_at = now(),
-          finished_at = NULL,
-          not_before = NULL
-      FROM candidate
-      WHERE runs.id = candidate.id
-      RETURNING runs.id, runs.experiment_id, runs.arm, runs.task_id, runs.trial, runs.attempt, runs.lease_token
-    `);
-    const row = result.rows[0];
-    if (!row) return null;
-    await this.db
-      .update(experiments)
-      .set({ status: 'running', startedAt: sql`coalesce(${experiments.startedAt}, now())` })
-      .where(and(eq(experiments.id, row.experiment_id), eq(experiments.status, 'queued')));
-    return {
-      id: row.id,
-      experimentId: row.experiment_id,
-      arm: row.arm,
-      taskId: row.task_id,
-      trial: row.trial,
-      attempt: row.attempt,
-      leaseToken: row.lease_token,
-    };
+        FOR UPDATE SKIP LOCKED
+      `);
+      if (!selected) return null;
+
+      // Use a fresh statement snapshot after locking the experiment so concurrent claims
+      // and completed charges are visible before we calculate the reservation.
+      const {
+        rows: [row],
+      } = await tx.execute<ClaimedRun>(sql`
+        WITH candidate AS (
+          SELECT r.id FROM runs r
+          JOIN experiments ON ${experiments.id} = r.experiment_id
+          WHERE ${experiments.id} = ${selected.id}
+            AND ${activeExperiment} AND ${experiments.cancelRequestedAt} IS NULL
+            AND ${affordableReadyRun}
+          ORDER BY r.queue_order
+          LIMIT 1
+          FOR UPDATE OF r SKIP LOCKED
+        )
+        UPDATE runs
+        SET status = 'running',
+            attempt = runs.attempt + 1,
+            lease_token = gen_random_uuid(),
+            lease_expires_at = now() + make_interval(secs => ${LEASE_SECONDS}),
+            worker_id = ${workerId},
+            started_at = now(),
+            finished_at = NULL,
+            not_before = NULL
+        FROM candidate
+        WHERE runs.id = candidate.id
+        RETURNING runs.id, runs.experiment_id AS "experimentId", runs.arm, runs.task_id AS "taskId",
+                  runs.trial, runs.attempt, runs.lease_token AS "leaseToken"
+      `);
+      if (!row) return null;
+      await tx
+        .update(experiments)
+        .set({ status: 'running', startedAt: sql`coalesce(${experiments.startedAt}, now())` })
+        .where(and(eq(experiments.id, row.experimentId), eq(experiments.status, 'queued')));
+      return row;
+    });
   }
 
   /** Locks the run if, and only if, this worker still holds its lease. */
@@ -327,27 +354,37 @@ export class RunStore {
       FROM experiments e
       WHERE runs.experiment_id = e.id AND e.cancel_requested_at IS NOT NULL AND runs.status = 'queued'
     `);
-    await this.db.execute(sql`
-      WITH stopped AS (
-        UPDATE experiments e SET status = 'stopped_budget', finished_at = now()
-        WHERE e.status IN ('queued', 'running') AND e.cancel_requested_at IS NULL
-          AND e.spent_usd + e.estimated_run_cost_usd > e.budget_usd
-          AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.experiment_id = e.id AND r.status = 'running')
-          AND EXISTS (SELECT 1 FROM runs r WHERE r.experiment_id = e.id AND r.status = 'queued')
-        RETURNING e.id
-      )
-      UPDATE runs SET status = 'finished', outcome = 'cancelled', error_kind = 'budget',
-             error_message = 'Not run: the experiment reached its budget', finished_at = now()
-      FROM stopped WHERE runs.experiment_id = stopped.id AND runs.status = 'queued'
-    `);
-    await this.db.execute(sql`
-      UPDATE experiments e
-      SET status = CASE WHEN e.cancel_requested_at IS NOT NULL THEN 'cancelled'::experiment_status
-                        ELSE 'completed'::experiment_status END,
-          finished_at = now()
-      WHERE e.status IN ('queued', 'running')
-        AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.experiment_id = e.id AND r.status IN ('queued', 'running'))
-    `);
+    await this.db.transaction(async (tx) => {
+      const finishing = await tx
+        .select({ id: experiments.id })
+        .from(experiments)
+        .where(readyToFinish)
+        .for('update', { skipLocked: true });
+      if (!finishing.length) return;
+
+      // Check again after acquiring the same lock claims and manual retries use. A backed-off
+      // run that still fits the budget keeps its experiment open until it can be claimed.
+      await tx.execute(sql`
+        WITH finished AS (
+          UPDATE experiments
+          SET status = CASE WHEN ${experiments.cancelRequestedAt} IS NOT NULL THEN 'cancelled'::experiment_status
+                            WHEN ${hasQueuedRuns} THEN 'stopped_budget'::experiment_status
+                            ELSE 'completed'::experiment_status END,
+              finished_at = now()
+          WHERE ${inArray(
+            experiments.id,
+            finishing.map(({ id }) => id),
+          )}
+            AND ${readyToFinish}
+          RETURNING ${experiments.id}, ${experiments.status}
+        )
+        UPDATE runs SET status = 'finished', outcome = 'cancelled', error_kind = 'budget',
+               error_message = 'Not run: the experiment reached its budget', finished_at = now()
+        FROM finished
+        WHERE runs.experiment_id = finished.id AND runs.status = 'queued'
+          AND finished.status = 'stopped_budget'
+      `);
+    });
   }
 
   async experimentSnapshot(experimentId: string) {

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Equal, TrendingDown, TrendingUp } from '@lucide/vue';
-import type { Arm, ExperimentReport, MatrixTask } from '@agent-evals/contracts';
+import { ArrowUpRight, Equal, TrendingDown, TrendingUp } from '@lucide/vue';
+import type { Arm, ExperimentReport, MatrixTask, MatrixTrial } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import InfoTip from '@/components/common/InfoTip.vue';
+import OutcomeBadge from '@/components/common/OutcomeBadge.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
+import SectionHeading from '@/components/common/SectionHeading.vue';
 import TaskSheet from '@/components/tasks/TaskSheet.vue';
+import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import {
   Select,
@@ -24,13 +27,23 @@ import {
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { points, taskSlug } from '@/lib/format';
+import { armStyle, outcomeKey, runOutcome } from '@/lib/labels';
 import OutcomeCell from './OutcomeCell.vue';
 import OutcomeLegend from './OutcomeLegend.vue';
 
 export type TaskFilter = 'all' | 'improved' | 'regressed' | 'unchanged' | 'incomplete';
+export interface TaskExample {
+  task: MatrixTask;
+  baseline: MatrixTrial;
+  candidate: MatrixTrial;
+}
 type Sort = 'suite' | 'change' | 'regressed';
 
-const props = defineProps<{ report: ExperimentReport }>();
+const props = defineProps<{
+  report: ExperimentReport;
+  example?: TaskExample;
+  selectedTaskId?: string;
+}>();
 const filter = defineModel<TaskFilter>('filter', { default: 'all' });
 
 const search = ref('');
@@ -89,11 +102,11 @@ const visible = computed(() => {
 });
 
 const arms: Arm[] = ['baseline', 'candidate'];
+const trialLabel = (arm: Arm, trial: MatrixTrial) =>
+  `${armStyle[arm].label} trial ${trial.trial}, ${runOutcome[outcomeKey(trial.status, trial.outcome)].label}`;
 
-/** Per-task changes are descriptive, one trial can flip them, so only the icon carries colour. */
 /**
- * One task's change in passed trials, such as "+1 of 3". Deliberately uncoloured: with a few
- * trials a single run moves it a lot, so it is a pointer to runs worth opening, not a result.
+ * One task's change in passed trials, such as "+1 of 3". A single run can move it substantially.
  */
 function trialChange(task: MatrixTask) {
   const { baseline, candidate } = task.arms;
@@ -105,12 +118,45 @@ function trialChange(task: MatrixTask) {
 </script>
 
 <template>
-  <section class="space-y-4" aria-label="Tasks">
+  <section id="task-results" class="space-y-4" aria-labelledby="task-results-heading">
+    <SectionHeading
+      id="task-results-heading"
+      title="Task results"
+      description="Compare the same tasks across both setups. A trial square opens the run. A task name opens its saved prompt and grading rules."
+    />
+
+    <section
+      v-if="example"
+      aria-labelledby="task-example-heading"
+      class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border bg-subtle px-4 py-3.5 sm:px-5"
+    >
+      <div class="min-w-0 flex-1 basis-52">
+        <h3 id="task-example-heading" class="text-sm font-semibold">{{ example.task.title }}</h3>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          Trial {{ example.baseline.trial }} on both setups
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button v-for="arm in arms" :key="arm" variant="outline" class="h-9" as-child>
+          <RouterLink
+            :to="`/runs/${example[arm].runId}`"
+            :aria-label="trialLabel(arm, example[arm])"
+          >
+            <ArmLabel :arm="arm" />
+            <OutcomeBadge :status="example[arm].status" :outcome="example[arm].outcome" />
+            <ArrowUpRight aria-hidden="true" class="text-muted-foreground" />
+          </RouterLink>
+        </Button>
+      </div>
+    </section>
+
     <div class="flex flex-wrap items-center justify-between gap-3">
       <ToggleGroup
         :model-value="filter"
         type="single"
         variant="outline"
+        :spacing="1"
+        class="max-w-full flex-wrap"
         aria-label="Filter tasks by change"
         @update:model-value="(value) => (filter = (value as TaskFilter | undefined) || 'all')"
       >
@@ -126,7 +172,7 @@ function trialChange(task: MatrixTask) {
           }}</span>
         </ToggleGroupItem>
       </ToggleGroup>
-      <div class="flex items-center gap-2">
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
         <SearchInput v-model="search" label="Search tasks" placeholder="Search tasks" />
         <Select v-model="sort">
           <SelectTrigger class="w-44" aria-label="Sort tasks">
@@ -144,8 +190,7 @@ function trialChange(task: MatrixTask) {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <OutcomeLegend />
       <p class="text-xs text-muted-foreground">
-        Each square is one run; select it to see why it passed or failed. Select a task to read its
-        prompt and checks.
+        Showing {{ visible.length }} of {{ counts.all }} tasks
       </p>
     </div>
     <div class="overflow-hidden rounded-lg border bg-card">
@@ -158,19 +203,22 @@ function trialChange(task: MatrixTask) {
             </TableHead>
             <TableHead class="w-32 text-right">
               <span class="inline-flex items-center gap-1">
-                Trials passed
+                Change in passes
                 <InfoTip label="About the change per task">
-                  The candidate's passed trials minus the baseline's, for this task alone. One run
-                  moves it a lot, so a single task says little; the verdict, across all tasks,
-                  carries the interval.
+                  The candidate’s passed trials minus the baseline’s for this task. If the setups
+                  have different numbers of scored trials, the change uses percentage points.
                 </InfoTip>
               </span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody v-auto-animate>
-          <TableRow v-for="task in visible" :key="task.taskId">
-            <TableCell class="max-w-0 whitespace-normal">
+          <TableRow
+            v-for="task in visible"
+            :key="task.taskId"
+            :class="task.taskId === selectedTaskId && 'bg-primary-soft/45 hover:bg-primary-soft/65'"
+          >
+            <TableCell class="min-w-36 whitespace-normal lg:max-w-0">
               <button
                 type="button"
                 class="text-left font-medium hover:underline"
@@ -185,7 +233,7 @@ function trialChange(task: MatrixTask) {
               </div>
             </TableCell>
             <TableCell v-for="arm in arms" :key="arm">
-              <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <div class="flex flex-wrap gap-1">
                   <OutcomeCell
                     v-for="trial in task.arms[arm].trials"

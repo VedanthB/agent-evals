@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { costPerPass } from './reports.service.js';
+import { costPerPass } from './build-report.js';
 
 describe('costPerPass', () => {
   it('divides the spend of every finished run, failures included, by the passes', () => {

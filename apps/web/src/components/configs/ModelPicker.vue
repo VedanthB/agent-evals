@@ -71,7 +71,10 @@ function choose(id: string) {
         <ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-60" />
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="w-(--reka-popover-trigger-width) min-w-96 p-0" align="start">
+    <PopoverContent
+      class="w-(--reka-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0"
+      align="start"
+    >
       <Command>
         <CommandInput placeholder="Search models" />
         <CommandList class="max-h-80">

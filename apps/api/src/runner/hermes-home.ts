@@ -6,10 +6,8 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { HERMES_MEMORY_ENTRY_DELIMITER } from '@agent-evals/contracts';
 import { stringify } from 'yaml';
-
-/** Hermes separates memory entries with this line (tools/memory_tool_store.py). */
-export const MEMORY_ENTRY_DELIMITER = '\n§\n';
 
 export interface SkillFiles {
   /** Folder under `skills/`, e.g. `agency`. */
@@ -97,12 +95,12 @@ export async function writeHermesHome(homeDir: string, input: HermesHomeInput): 
     await mkdir(memoryDir, { recursive: true });
     await writeFile(
       path.join(memoryDir, 'MEMORY.md'),
-      input.memory.agent.join(MEMORY_ENTRY_DELIMITER),
+      input.memory.agent.join(HERMES_MEMORY_ENTRY_DELIMITER),
       'utf8',
     );
     await writeFile(
       path.join(memoryDir, 'USER.md'),
-      input.memory.user.join(MEMORY_ENTRY_DELIMITER),
+      input.memory.user.join(HERMES_MEMORY_ENTRY_DELIMITER),
       'utf8',
     );
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agentDisplayName, suiteDisplayName } from '@/lib/display-names';
 import { computed } from 'vue';
 import type { ExperimentSummary } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
@@ -25,11 +26,11 @@ const suites = useSuites();
 
 const configName = computed(() => {
   const names = new Map(configs.data.value?.map((config) => [config.id, config.name]));
-  return (id: string) => names.get(id) ?? id;
+  return (id: string) => agentDisplayName(id, names.get(id) ?? id);
 });
 const suiteName = computed(() => {
   const names = new Map(suites.data.value?.map((suite) => [suite.id, suite.name]));
-  return (id: string) => names.get(id) ?? id;
+  return (id: string) => suiteDisplayName(id, names.get(id) ?? id);
 });
 
 const live = (experiment: ExperimentSummary) =>

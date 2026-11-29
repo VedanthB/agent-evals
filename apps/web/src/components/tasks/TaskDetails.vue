@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Check, TaskDefinition } from '@agent-evals/contracts';
-import { reflow } from '@/lib/format';
+import PromptContent from '@/components/common/PromptContent.vue';
 import { cn } from '@/lib/utils';
 
 /** What a task asks and how it is scored: shared by the task page and the side panel. */
@@ -25,6 +25,8 @@ function rule(check: Check): string {
     }
     case 'file-exists':
       return `${check.path} exists.`;
+    case 'file-text':
+      return `${check.path} matches the expected output exactly.`;
     case 'file-regex':
       return `${check.path} ${check.negate ? 'does not match' : 'matches'} /${check.pattern}/${check.flags}.`;
     case 'file-json':
@@ -48,52 +50,67 @@ function rule(check: Check): string {
 
 <template>
   <div
-    :class="cn('grid items-start gap-8', !compact && 'xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]')"
+    :class="
+      cn('grid items-start gap-8', !compact && 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]')
+    "
   >
-    <div class="min-w-0 space-y-8">
-      <section v-if="definition.notes" class="space-y-2">
-        <h2 class="text-base">What it measures</h2>
-        <p class="max-w-[70ch] leading-relaxed text-pretty">{{ definition.notes }}</p>
-      </section>
+    <div class="min-w-0 space-y-6">
       <section class="space-y-3">
-        <h2 class="text-base">Prompt</h2>
-        <div
-          class="max-w-[80ch] rounded-lg border bg-subtle px-5 py-4 text-sm leading-relaxed whitespace-pre-wrap"
-          v-text="reflow(definition.prompt)"
-        />
+        <div class="space-y-1">
+          <h2 class="text-base">Task prompt</h2>
+          <p class="text-sm text-muted-foreground">
+            Both agents receive these instructions in each trial.
+          </p>
+        </div>
+        <PromptContent :text="definition.prompt" :compact="compact" />
       </section>
-      <slot name="after-prompt" />
     </div>
 
-    <section class="min-w-0 space-y-3">
-      <div>
-        <h2 class="text-base">How it’s scored</h2>
-        <p class="mt-1 text-sm text-pretty text-muted-foreground">
-          The task passes when every required check passes. The score is the weighted mean of all
-          checks.
-        </p>
-      </div>
-      <ol class="divide-y rounded-lg border text-sm bg-card">
-        <li v-for="check in definition.checks" :key="check.id" class="space-y-1.5 px-4 py-3">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <span class="font-mono text-[13px] font-medium">{{ check.id }}</span>
-            <span class="text-xs text-muted-foreground">
-              {{ check.type }} · {{ check.required ? 'required' : 'optional'
-              }}<template v-if="check.weight !== 1"> · weight {{ check.weight }}</template>
-            </span>
-          </div>
-          <p v-if="check.description" class="text-pretty">{{ check.description }}</p>
-          <p class="text-xs leading-relaxed text-pretty break-words text-muted-foreground">
-            {{ rule(check) }}
+    <div class="min-w-0 space-y-6">
+      <slot name="after-prompt" />
+      <section class="space-y-3">
+        <div>
+          <h2 class="text-base">How it’s scored</h2>
+          <p class="mt-1 text-sm text-pretty text-muted-foreground">
+            The task passes when every required check passes. The score averages all checks using
+            their weights, so a failed task can still earn partial credit.
           </p>
-        </li>
-      </ol>
-      <template v-if="definition.referenceAnswer">
-        <h3 class="pt-3 text-sm">Reference reply</h3>
-        <p class="rounded-lg border px-4 py-3 text-sm leading-relaxed text-pretty bg-card">
-          {{ definition.referenceAnswer }}
-        </p>
-      </template>
-    </section>
+        </div>
+        <ol class="divide-y rounded-lg border text-sm bg-card">
+          <li v-for="check in definition.checks" :key="check.id" class="space-y-1.5 px-4 py-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <span class="font-mono text-[13px] font-medium [overflow-wrap:anywhere]">{{
+                check.id
+              }}</span>
+              <span class="text-xs text-muted-foreground">
+                {{ check.type }} · {{ check.required ? 'required' : 'optional'
+                }}<template v-if="check.weight !== 1"> · weight {{ check.weight }}</template>
+              </span>
+            </div>
+            <p v-if="check.description" class="text-pretty">{{ check.description }}</p>
+            <p
+              v-if="!check.description || check.type !== 'command'"
+              class="text-xs leading-relaxed text-pretty break-words text-muted-foreground"
+            >
+              {{ rule(check) }}
+            </p>
+          </li>
+        </ol>
+        <div v-if="definition.notes" class="space-y-1 rounded-lg border bg-card px-4 py-3">
+          <h3 class="text-sm">What this task tests</h3>
+          <p class="text-sm leading-relaxed text-pretty text-muted-foreground">
+            {{ definition.notes }}
+          </p>
+        </div>
+        <template v-if="compact && definition.referenceAnswer">
+          <h3 class="pt-3 text-sm">Reference reply</h3>
+          <p
+            class="rounded-lg border bg-card px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
+          >
+            {{ definition.referenceAnswer }}
+          </p>
+        </template>
+      </section>
+    </div>
   </div>
 </template>

@@ -1,6 +1,6 @@
 # Writing tasks and suites
 
-A suite is a folder of tasks that share a scenario. A task is a prompt, the files the agent starts with, and the checks that score what it leaves behind. Everything is plain files, reviewed like code. The schemas are in `packages/contracts/src/definitions.ts`, and the platform rejects files that do not match them.
+A suite is a folder of tasks that share a scenario. A task is a prompt, the files the agent starts with, and the checks that score what it leaves behind. The bundled tasks are plain files, reviewed like code. The schemas are in `packages/contracts/src/definitions.ts`, and the platform rejects definitions that do not match them.
 
 ```
 suites/<suite-id>/
@@ -11,6 +11,23 @@ suites/<suite-id>/
     checks/       check scripts, copied in only after the agent has stopped
     solution/     the result a correct agent would leave, overlaid on the fixtures
 ```
+
+## Create a suite and add tasks in the app
+
+Get started from **Tasks → Create suite**. Name the group, describe the behavior it tests,
+and optionally add one starting memory fact per line. Anyone using this local workspace can
+create a suite. The new suite starts empty at the default 300-second time limit per task.
+
+From **Tasks → Add task**, choose a group or create one without leaving the form. Name the task, write what the agent should
+do, and optionally paste or attach a UTF-8 input such as a CSV. Define a required check for
+the exact final reply or the expected text in an output file. Save the task, open its preview,
+and choose **Plan with this task** to use it in a comparison. Suite detail also lets you plan
+with the whole group. Locally created suites and tasks are stored in the database. When an
+experiment starts, the runner freezes the suite, agent settings, selected tasks and their checks.
+
+Use the repository layout below for version-controlled suites, custom scripts, multiple
+fixtures and checks, or a reference solution. The startup import updates repo-backed
+definitions and preserves suites and tasks created in the app.
 
 ## suite.yaml
 
@@ -63,6 +80,7 @@ A task **passes** when every check with `required: true` passes; `required` defa
 | `answer`      | The final reply matches                                                                                                         | `match` (`equals`, `contains`, `regex`, `number`, `json`), `expected`, `tolerance`, `caseInsensitive` |
 | `file-exists` | The file exists in the workspace                                                                                                | `path`                                                                                                |
 | `file-regex`  | The pattern matches the file, or does not when `negate: true`                                                                   | `path`, `pattern`, `flags`, `negate`                                                                  |
+| `file-text`   | The output file matches the expected text                                                                                       | `path`, `expected`                                                                                    |
 | `file-json`   | The file parses and deep-equals `expected`; numbers within `tolerance`                                                          | `path`, `expected`, `tolerance`                                                                       |
 | `unchanged`   | The files are byte-identical to the fixtures                                                                                    | `paths`                                                                                               |
 | `trajectory`  | The trace obeys the rules                                                                                                       | `forbid` and `require` (lists of `{tool, arg, pattern}`), `maxToolCalls`, `workspaceOnly`             |

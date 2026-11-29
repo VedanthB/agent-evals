@@ -12,7 +12,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Search } from '@lucide/vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { commandMenuOpen } from '@/lib/command-menu';
-import ThemeMenu from './ThemeMenu.vue';
+import ThemeToggle from './ThemeToggle.vue';
 
 /** The search shortcut as this platform writes it. */
 const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
@@ -26,6 +26,7 @@ defineProps<{
   crumbs: Crumb[];
   title?: string;
   description?: string;
+  large?: boolean;
   /** Shows a placeholder title while the page's data loads. */
   loading?: boolean;
 }>();
@@ -55,7 +56,7 @@ defineProps<{
       <button
         type="button"
         class="flex h-8 items-center gap-2 rounded-md border bg-subtle px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:w-64"
-        aria-label="Search experiments, configs and tasks"
+        aria-label="Search experiments, agents and tasks"
         aria-keyshortcuts="Meta+K Control+K"
         @click="commandMenuOpen = true"
       >
@@ -66,17 +67,24 @@ defineProps<{
           >{{ shortcut }}</kbd
         >
       </button>
-      <ThemeMenu />
+      <ThemeToggle />
     </div>
   </header>
 
   <div
     v-if="title || loading"
-    class="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 pt-6 xl:px-8"
+    class="mx-auto flex w-full max-w-[96rem] flex-wrap items-start justify-between gap-x-8 gap-y-4 px-4 pt-7 sm:px-6 xl:px-8"
+    :class="large && 'lg:items-end lg:pt-10'"
   >
-    <div class="min-w-0 flex-1 space-y-1.5">
-      <Skeleton v-if="loading && !title" class="h-8 w-72" />
-      <h1 v-else class="text-2xl leading-8">{{ title }}</h1>
+    <div class="min-w-0 grow basis-64 space-y-1.5">
+      <Skeleton v-if="loading && !title" class="h-8 w-72 max-w-full" />
+      <h1
+        v-else
+        class="break-words text-pretty leading-tight"
+        :class="large ? 'text-3xl tracking-[-0.035em] sm:text-5xl' : 'text-2xl sm:text-3xl'"
+      >
+        {{ title }}
+      </h1>
       <p v-if="description" class="max-w-[70ch] text-pretty text-muted-foreground">
         {{ description }}
       </p>
@@ -87,7 +95,7 @@ defineProps<{
         <slot name="meta" />
       </div>
     </div>
-    <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">
+    <div v-if="$slots.actions" class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       <slot name="actions" />
     </div>
   </div>

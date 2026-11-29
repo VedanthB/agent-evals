@@ -36,7 +36,7 @@ What none of them leads with, and this product does: a verdict sentence with its
 
 All colours are CSS variables in `src/styles/globals.css` (OKLCH), mapped into Tailwind with `@theme inline`, with a light set on `:root` and a dark set on `.dark`. Every text pairing is checked for WCAG AA on the surface it sits on, in both themes; the ratios are in the stylesheet's comments.
 
-**Themes.** Light, dark, or the system's setting (the default), chosen from the top bar and kept per browser. A script in `index.html` sets the `dark` class before the first paint, so the page never flashes the wrong theme; `src/lib/theme.ts` owns the setting after that. Dark mode keeps light mode's layering: the canvas is darkest, cards sit above it and popovers above those. Fills that carry white text (primary buttons, the destructive button at 60%) keep their light-mode strength; text and icon colours step lighter.
+**Themes.** The system appearance sets the first visit. A single top-bar button then switches between light and dark and persists the choice. A 950 ms circular reveal starts at the button when view transitions are supported and reduced motion is off. A script in `index.html` sets the `dark` class before the first paint, so the page never flashes the wrong theme; `src/lib/theme.ts` owns the setting after that. Dark mode keeps light mode's layering: the canvas is darkest, cards sit above it and popovers above those. Fills that carry white text (primary buttons, the destructive button at 60%) keep their light-mode strength; text and icon colours step lighter.
 
 ### Neutrals and brand
 
@@ -114,27 +114,28 @@ Product components (`src/components`), each a single responsibility:
 | `ChecksList`                                 | Checks with evidence, failed ones first                                                         |
 | `WorkspaceFiles`                             | The files the agent left, as a tree with a viewer                                               |
 | `InfoTip`                                    | One-sentence explanations on hover, focus, click and tap, each with a specific accessible name  |
-| `TaskDetails`, `TaskSheet`                   | A task's prompt and checks, on its page or in a side panel beside the report                    |
+| `TaskDetails`, `TaskSheet`                   | The prompt and scoring criteria from a paid experiment's saved task definition                  |
 | `SearchInput`                                | Search field with a clear button and Escape to clear                                            |
 | `SectionHeading`                             | A section title with its explanation underneath and an optional summary or actions on the right |
-| `ThemeMenu`                                  | Light, dark or system, from the top bar                                                         |
+| `ThemeToggle`                                | Light or dark, with a circular reveal from the top-bar button                                   |
 | `TabNav`                                     | Line tabs whose underline slides to the selected tab; one `id` per tab bar                      |
 | `CommandMenu`                                | ⌘K / Ctrl+K palette: actions, pages, experiments, configs and tasks, matched on name or id      |
-| `TaskAnatomy`                                | A real task taken apart: instructions, starting files, checks, and how checks become a result   |
-| `SuiteSection`                               | One suite: what it tests, its shared memory, and each task with what it measures and its checks |
+| `TaskFilePreview`                            | A sample of CSV rows with a disclosure for browsing the complete starting or expected files     |
+| `SuiteSection`                               | A task suite with its purpose, its paid tasks and a link to suite details                       |
 
 ## Layout
 
-- **App shell:** a sidebar (240px, collapses to icons) with an outlined "New experiment" button (so it never competes with a page's own primary action), navigation in two groups (Evaluate: Overview, Experiments; Define: Configs, Tasks) with counts, and system status in its footer. Menu items are 32px with a 4px gap, so a hovered item's background never touches the active one; hover is a lighter tint than active, and the active item's icon takes the primary colour. The content sits on the canvas, in cards, under a header bar with breadcrumb, page actions, a search field that opens the ⌘K menu, and the theme menu.
-- **Tasks page:** leads with "What a task is", one real task taken apart (instructions, starting files, checks, result), then each suite as a section listing its tasks with what each measures and its checks, then the guide to adding a task.
-- **Overview (home):** the five-step "How it works" strip (one step per requirement of the brief, dismissible), a summary row of four numbers with context, a forest plot of every experiment's result on one scale, recent failures to inspect, what is running, and next steps ticked off from what has actually happened.
+- **App shell:** a sidebar (240px, collapses to icons) with an outlined "Plan experiment" button (so it never competes with a page's own primary action), navigation in two groups (Evaluate: Overview, Experiments; Define: Agents, Tasks) with counts, and system status in its footer. Menu items are 32px with a 4px gap, so a hovered item's background never touches the active one; hover is a lighter tint than active, and the active item's icon takes the primary colour. The content sits on the canvas, in cards, under a header bar with breadcrumb, page actions, a search field that opens the ⌘K menu, and the theme toggle.
+- **Tasks page:** links to a worked example and groups searchable tasks by suite. The current catalog includes app-authored suites and tasks. Create suite is available from the library and inside the Add task form. Suite details connect to paid experiments and expose any shared memory used by memory-enabled runs.
+- **Task details:** shows a formatted prompt with raw text and copy controls, scoring criteria, provenance and previews of starting files, expected outputs and check scripts. The page links back to each experiment that ran the task. If the task definition changed, readers can open the version used in each comparison.
+- **Overview (home):** opens with task creation, agent setup and run evidence. The four paid comparisons sit alongside the E3 model decision. The experiment list groups paid pilot and smoke checks below the comparisons.
 - **Experiment page:** a header with title, configs, status and actions, then tabs:
-  - **Overview:** verdict, comparison table, what changed.
+  - **Overview:** the question, the changed settings and shared task plan, followed by the verdict and metrics.
   - **Tasks:** the matrix.
   - **Runs:** the table of all runs.
   - **Setup:** hypothesis, suite, snapshot details.
 - **Run inspector:** header metrics, checks on the left, and on the right a trace with Files and Log tabs. A link opens the other config's run for the same task and trial.
-- **Widths:** laptop and tablet (1024px and up). Below 1280px the sidebar starts collapsed to icons and the experiments list folds spend and date into the name's subline. Below 1280px the run inspector stacks as checks, then trace, then reply and prompt.
+- **Widths:** desktop, tablet and phone. Tables scroll inside their cards on narrow screens. Below 1280px the sidebar starts collapsed to icons and the experiments list folds spend and date into the name's subline. Below 1280px the run inspector stacks as checks, then trace, then reply and prompt.
 - **State in the URL:** tabs and filters (experiment tab, task filter, run filters, run inspector tab) live in the query string, so any view can be linked and survives a reload.
 - **Keyboard:** a skip link leads to the content; ⌘K or Ctrl+K opens the search menu; J and K step through runs in the inspector.
 
@@ -142,9 +143,9 @@ Product components (`src/components`), each a single responsibility:
 
 These come from the product's anti-goals and the craft floor:
 
-- stat-tile "hero metrics" (the Overview's summary row is the one exception: four numbers, each with context and a link, never a headline on its own);
-- grids of identical cards as page structure, and nested cards (step strips use borderless tinted tiles inside one panel);
-- labels or eyebrows above headings;
+- stat tiles without comparison context;
+- repeated cards for content that reads more clearly as a list or table;
+- ornamental labels that repeat the heading;
 - gradient text and decorative charts;
 - thick coloured side borders on callouts;
 - emoji;

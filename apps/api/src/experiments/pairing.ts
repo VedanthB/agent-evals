@@ -1,10 +1,30 @@
-import type { Arm, RunOutcome } from '@agent-evals/contracts';
+import type { Arm, ExperimentStatus, RunOutcome } from '@agent-evals/contracts';
 import type { TaskPair } from '@agent-evals/stats';
 
 export interface OutcomeRow {
   taskId: string;
   arm: Arm;
   outcome: RunOutcome | null;
+}
+
+/**
+ * An early stop can leave the last round uneven. A round belongs to the analysis once
+ * both arms have finished that trial for every selected task. Provider errors finish a
+ * round, but passRatePairs still excludes their outcomes from the primary pass rate.
+ */
+export function analysisRows<T extends OutcomeRow & { trial: number }>(
+  rows: T[],
+  status: ExperimentStatus,
+  taskCount: number,
+): T[] {
+  if (status !== 'cancelled' && status !== 'stopped_budget') return rows;
+
+  const finished = rows.filter(
+    (row) => row.outcome === 'passed' || row.outcome === 'failed' || row.outcome === 'errored',
+  );
+  const counts = new Map<number, number>();
+  for (const { trial } of finished) counts.set(trial, (counts.get(trial) ?? 0) + 1);
+  return finished.filter(({ trial }) => counts.get(trial) === taskCount * 2);
 }
 
 /**

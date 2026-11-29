@@ -17,7 +17,7 @@ const routes: RouteRecordRaw[] = [
     path: '/experiments/new',
     name: 'experiment-new',
     component: () => import('@/views/NewExperimentView.vue'),
-    meta: { title: 'New experiment' },
+    meta: { title: 'Plan experiment' },
   },
   {
     path: '/experiments/:id',
@@ -37,26 +37,38 @@ const routes: RouteRecordRaw[] = [
     path: '/configs',
     name: 'configs',
     component: () => import('@/views/ConfigsView.vue'),
-    meta: { title: 'Configs' },
+    meta: { title: 'Agents' },
   },
   {
     path: '/configs/new',
     name: 'config-new',
     component: () => import('@/views/NewConfigView.vue'),
-    meta: { title: 'New config' },
+    meta: { title: 'New agent setup' },
   },
   {
     path: '/configs/:id',
     name: 'config',
     component: () => import('@/views/ConfigView.vue'),
     props: true,
-    meta: { title: 'Config' },
+    meta: { title: 'Agent setup' },
   },
   {
     path: '/suites',
     name: 'suites',
     component: () => import('@/views/SuitesView.vue'),
     meta: { title: 'Tasks' },
+  },
+  {
+    path: '/suites/new-task',
+    name: 'task-new',
+    component: () => import('@/views/NewTaskView.vue'),
+    meta: { title: 'Add task' },
+  },
+  {
+    path: '/suites/create/suite',
+    name: 'suite-new',
+    component: () => import('@/views/NewSuiteView.vue'),
+    meta: { title: 'Create suite' },
   },
   {
     path: '/suites/:id',
@@ -85,6 +97,7 @@ const router = createRouter({
   routes,
   scrollBehavior: (to, from, saved) => {
     if (saved) return saved;
+    if (to.hash) return { el: to.hash };
     // Switching tabs or filters on the same page keeps the scroll position.
     if (to.path === from.path) return false;
     return { top: 0 };

@@ -1,12 +1,12 @@
 /**
  * Exports an experiment with its runs, traces, checks and artifacts as one JSON bundle,
- * and loads bundles from `results/` when the database has no experiments yet. That is how
+ * and loads missing finished experiments from `results/`. That is how
  * the real experiments ship with the repository and open without a key or any spend.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DATABASE, type Database } from '../database/database.module.js';
 import { checkResults, experiments, runArtifacts, runEvents, runs } from '../database/schema.js';
@@ -41,29 +41,25 @@ export class ResultsImportService {
     if (!experiment) return null;
     const runRows = await this.db.select().from(runs).where(eq(runs.experimentId, experimentId));
     const runIds = runRows.map((row) => row.id);
-    const inRuns = <T extends { runId: unknown }>(table: T) =>
-      runIds.length ? inArray(table.runId as never, runIds) : sql`false`;
     return {
       format: BUNDLE_FORMAT,
       exportedAt: new Date().toISOString(),
       experiment,
       runs: runRows,
-      events: runIds.length ? await this.db.select().from(runEvents).where(inRuns(runEvents)) : [],
+      events: runIds.length
+        ? await this.db.select().from(runEvents).where(inArray(runEvents.runId, runIds))
+        : [],
       checks: runIds.length
-        ? await this.db.select().from(checkResults).where(inRuns(checkResults))
+        ? await this.db.select().from(checkResults).where(inArray(checkResults.runId, runIds))
         : [],
       artifacts: runIds.length
-        ? await this.db.select().from(runArtifacts).where(inRuns(runArtifacts))
+        ? await this.db.select().from(runArtifacts).where(inArray(runArtifacts.runId, runIds))
         : [],
     };
   }
 
-  /** Loads `results/*.json` once, into an empty database. Returns how many were loaded. */
-  async importBundledIfEmpty(): Promise<number> {
-    const [existing] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(experiments);
-    if ((existing?.count ?? 0) > 0) return 0;
+  /** Each bundle is atomic and can be skipped independently on the next startup. */
+  async importBundled(): Promise<number> {
     const dir = path.join(this.config.CATALOG_DIR, 'results');
     let files: string[];
     try {
@@ -86,10 +82,22 @@ export class ResultsImportService {
           this.logger.warn(`Skipping ${file}: unknown format ${bundle.format}`);
           continue;
         }
-        await this.db.transaction(async (tx) => {
-          await tx
+        if (
+          !['completed', 'cancelled', 'stopped_budget'].includes(
+            String(bundle.experiment.status),
+          ) ||
+          bundle.runs.some((run) => run.status !== 'finished')
+        ) {
+          this.logger.warn(`Skipping ${file}: result bundles must contain only finished runs`);
+          continue;
+        }
+        const inserted = await this.db.transaction(async (tx) => {
+          const [experiment] = await tx
             .insert(experiments)
-            .values(revive(bundle.experiment, EXPERIMENT_DATES) as typeof experiments.$inferInsert);
+            .values(revive(bundle.experiment, EXPERIMENT_DATES) as typeof experiments.$inferInsert)
+            .onConflictDoNothing({ target: experiments.id })
+            .returning({ id: experiments.id });
+          if (!experiment) return false;
           if (bundle.runs.length) {
             await tx
               .insert(runs)
@@ -111,8 +119,9 @@ export class ResultsImportService {
               if (chunk.length) await tx.insert(table).values(chunk as never);
             }
           }
+          return true;
         });
-        imported += 1;
+        if (inserted) imported += 1;
       } catch (error) {
         this.logger.error(`Could not load ${file}: ${String(error)}`);
       }

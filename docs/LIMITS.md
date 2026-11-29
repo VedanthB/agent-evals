@@ -61,9 +61,9 @@ What this version does not do, or does only partly, and why. DESIGN.md §19 has 
 - **Calls are priced per step.** A step is usually one model call; when Hermes retries inside
   a step, its calls are judged by their average prompt length for Haiku 5.5's long-context
   rate, so a step mixing one long and one short call can be priced at the wrong card.
-- **The budget stops new runs, not runs in progress.** The worker starts no run once the next
-  one would pass the budget, but a run already going finishes. If runs cost more than
-  estimated, spending can end slightly above the budget.
+- **The budget reserves expected costs before each claim.** The worker uses the estimate
+  for the run’s own setup and reserves estimates for runs in progress. Those runs can
+  finish above their forecasts, taking final spend above the budget.
 - **Models and sampling.** The paid configs call the Claude API directly, so every call is
   served by Anthropic. The 5.5 models reject temperature and the other sampling settings, so
   none is set; their sampling is whatever Anthropic serves. Comparing models from other
@@ -96,14 +96,13 @@ What this version does not do, or does only partly, and why. DESIGN.md §19 has 
 
 Found in the independent review ([reviews](reviews/)) and not fixed yet:
 
-- Most API read models are typed with the shared contracts (catalog, tasks, trace pages), but
-  the report and run detail endpoints still return inferred types, so a renamed field there
-  would not fail the build.
+- Catalog, task, trace, and report responses use shared contracts. The run detail response is
+  still inferred.
 - Trace event payloads reach the web app as `unknown` and are narrowed by hand, although the
   runner's events have a schema.
-- The web forms repeat some of the zod validation rules instead of using the shared schemas.
-- Two views are larger than the rest: the new-experiment form (about 520 lines) and the run
-  inspector (about 420 lines).
+- The agent setup form still repeats some schema rules for inline validation.
+- The run inspector remains the largest combined evidence view and would benefit from dedicated
+  trace and file sections if those features grow.
 - The sandbox (per-slot users, `/app` unreadable, checks absent during the run) is built into
   the image. `scripts/compose-smoke.sh`, run in CI, proves runs work as slot users; it took a
   real smoke test to find that they didn't (the runs folder was root-only). Nothing yet tests

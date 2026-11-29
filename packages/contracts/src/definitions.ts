@@ -70,6 +70,13 @@ export const FileExistsCheckSchema = z.object({
   path: RelativePathSchema,
 });
 
+export const FileTextCheckSchema = z.object({
+  ...checkBase,
+  type: z.literal('file-text'),
+  path: RelativePathSchema,
+  expected: z.string(),
+});
+
 export const FileRegexCheckSchema = z.object({
   ...checkBase,
   type: z.literal('file-regex'),
@@ -124,6 +131,7 @@ export const CheckSchema = z.discriminatedUnion('type', [
   CommandCheckSchema,
   AnswerCheckSchema,
   FileExistsCheckSchema,
+  FileTextCheckSchema,
   FileRegexCheckSchema,
   FileJsonCheckSchema,
   UnchangedCheckSchema,
@@ -152,6 +160,10 @@ export const TaskDefinitionSchema = z.object({
   notes: z.string().optional(),
 });
 export type TaskDefinition = z.infer<typeof TaskDefinitionSchema>;
+
+/** Hermes applies this limit to the complete MEMORY.md, including separators. */
+export const HERMES_MEMORY_CHARACTER_LIMIT = 2200;
+export const HERMES_MEMORY_ENTRY_DELIMITER = '\n§\n';
 
 export const ScenarioSchema = z.object({
   /** Entries for Hermes MEMORY.md; loaded only when a config turns memory on. */

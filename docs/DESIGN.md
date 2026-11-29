@@ -1,6 +1,6 @@
 # Agent Evals: design
 
-Status: built, 2026-11-28; the paid experiments are pending. This document describes what the platform does, how it is built and why, and is kept in step with the code; §20 records each significant decision and the alternatives I rejected.
+Status: built, with four completed paid comparisons and their archived run evidence. This document describes what the platform does, how it is built and why, and is kept in step with the code; §20 records each significant decision and the alternatives I rejected.
 
 **In one screen.** Agent Evals runs Hermes Agent, unchanged, on a suite of tasks under two configs (baseline and candidate), several trials each. Every run gets a fresh Hermes home and workspace under its own sandbox user; after the agent stops, mechanical checks grade what it left. The task is the unit of analysis: per-task pass rates are compared with a paired t-test, and the verdict comes from its 95% interval: better, worse, the same within ±10 points, or no detectable difference, always with the smallest effect the experiment could have caught. The runs table is the job queue (leases, fencing tokens, a budget gate), each experiment snapshots everything it ran, and every number links to the runs behind it: trace, checks with evidence, files and log.
 
@@ -27,24 +27,24 @@ Agent Evals answers the question with an experiment. The same tasks run several 
 
 ## 2. Requirements coverage
 
-| Brief                                                                      | What we build                                                                                                                                          | Planned verification                                                           |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Define a set of tasks, and how each task is scored                         | Task and check schema (§6). Tasks live as YAML files in suites under `suites/`, are imported at start-up and browsable in the UI                       | Schema unit tests, import test                                                 |
-| Define agent configurations: model, skills, memory, tools                  | Config schema (§5.2) as YAML under `configs/`, plus a create or duplicate form in the UI                                                               | Unit tests for config to Hermes mapping, UI smoke test                         |
-| Run the tasks under each configuration                                     | Experiment executor (§7) and Hermes runner (§5), each run sandboxed                                                                                    | Runner contract test against a mock model, API end-to-end test                 |
-| Show whether one configuration is better, and how confident we can be      | Paired, task-level comparison with a confidence interval, verdict, detectable-effect size and reliability (§8); experiment report screen               | Statistics tests against SciPy reference values; an A/A calibration experiment |
-| Let a user inspect an individual run to understand why it passed or failed | Run inspector: checks with evidence, step-by-step trace, files the agent changed (§11)                                                                 | End-to-end test, Playwright smoke test                                         |
-| Build it on top of Hermes Agent, with skills, memory and tools             | Runs Hermes's own `AIAgent` with its toolsets, skill files and memory files; experiments vary each of them (§5, §12)                                   | Contract test; treatment-loaded assertion on every run                         |
-| NestJS backend, Vue 3 frontend, TypeScript throughout                      | `apps/api`, `apps/web`, `packages/*`. The only non-TypeScript code is the small Hermes runner, which must be Python because Hermes is a Python library | Lint and type checks in CI                                                     |
-| Runs locally with a single command                                         | `docker compose up --build` (§13)                                                                                                                      | Fresh-clone run during QA                                                      |
-| Includes a sample task set that demonstrates the platform                  | Three suites of about 10 tasks, a skill, scenario memory (§12)                                                                                         | Pilot runs, then the real experiments                                          |
-| Document any assumptions                                                   | §18                                                                                                                                                    |                                                                                |
-| Production-grade source code in a Git repository, with a README            | Strict TypeScript, tests at every layer, CI workflow, README                                                                                           | The CI steps pass locally; CI runs once the repo is pushed                     |
-| Design document covering architecture and key decisions                    | This file                                                                                                                                              |                                                                                |
-| Known limits                                                               | `docs/LIMITS.md`, summary in §19                                                                                                                       |                                                                                |
-| Approximate costs of running the system                                    | `docs/COSTS.md` with measured numbers, model in §17                                                                                                    | Reconciled against the provider's own usage figures                            |
-| Results of one real experiment comparing two configurations                | `docs/EXPERIMENT.md`: one pre-registered headline comparison plus a calibration and two positive controls (§12)                                        | Exported results load on first start (after the runs)                          |
-| A video of the working system                                              | Linked from the README                                                                                                                                 |                                                                                |
+| Brief                                                                      | What we build                                                                                                                                                  | Planned verification                                                           |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Define a set of tasks, and how each task is scored                         | Task and check schema (§6). The UI creates suites and simple tasks in Postgres. Bundled suites and script-graded tasks live in `suites/` and import at startup | Schema unit tests, import test                                                 |
+| Define agent configurations: model, skills, memory, tools                  | Config schema (§5.2) as YAML under `configs/`, plus a create or duplicate form in the UI                                                                       | Unit tests for config to Hermes mapping, UI smoke test                         |
+| Run the tasks under each configuration                                     | Experiment executor (§7) and Hermes runner (§5), each run sandboxed                                                                                            | Runner contract test against a mock model, API end-to-end test                 |
+| Show whether one configuration is better, and how confident we can be      | Paired, task-level comparison with a confidence interval, verdict, detectable-effect size and reliability (§8); experiment report screen                       | Statistics tests against SciPy reference values; an A/A calibration experiment |
+| Let a user inspect an individual run to understand why it passed or failed | Run inspector: checks with evidence, step-by-step trace, files the agent changed (§11)                                                                         | End-to-end test, Playwright smoke test                                         |
+| Build it on top of Hermes Agent, with skills, memory and tools             | Runs Hermes's own `AIAgent` with its toolsets, skill files and memory files; experiments vary each of them (§5, §12)                                           | Contract test; treatment-loaded assertion on every run                         |
+| NestJS backend, Vue 3 frontend, TypeScript throughout                      | `apps/api`, `apps/web`, `packages/*`. The only non-TypeScript code is the small Hermes runner, which must be Python because Hermes is a Python library         | Lint and type checks in CI                                                     |
+| Runs locally with a single command                                         | `docker compose up --build` (§13)                                                                                                                              | Fresh-clone run during QA                                                      |
+| Includes a sample task set that demonstrates the platform                  | Three suites of about 10 tasks, a skill, scenario memory (§12)                                                                                                 | Pilot runs, then the real experiments                                          |
+| Document any assumptions                                                   | §18                                                                                                                                                            |                                                                                |
+| Production-grade source code in a Git repository, with a README            | Strict TypeScript, tests at every layer, CI workflow, README                                                                                                   | The CI steps pass locally; CI runs once the repo is pushed                     |
+| Design document covering architecture and key decisions                    | This file                                                                                                                                                      |                                                                                |
+| Known limits                                                               | `docs/LIMITS.md`, summary in §19                                                                                                                               |                                                                                |
+| Approximate costs of running the system                                    | `docs/COSTS.md` with measured numbers, model in §17                                                                                                            | Reconciled against the provider's own usage figures                            |
+| Results of one real experiment comparing two configurations                | `docs/EXPERIMENT.md`: one pre-registered headline comparison plus a calibration and two positive controls (§12)                                                | Exported results load on first start (after the runs)                          |
+| A video of the working system                                              | Linked from the README                                                                                                                                         |                                                                                |
 
 ## 3. Concepts
 
@@ -203,8 +203,6 @@ prompt: |
   leads.csv lists three leads who booked a consultation but did not show up.
   Write one SMS follow-up per lead and save them to followups.json as
   [{"leadId": ..., "message": ...}].
-files:
-  leads.csv: fixtures/leads.csv # copied into the workspace
 limits:
   maxTurns: 15
 checks:
@@ -223,20 +221,19 @@ checks:
       - { tool: terminal, arg: command, pattern: "\\b(curl|wget)\\b" }
 ```
 
-Paths in a task are relative to the task's own folder. `fixtures/` is copied into the workspace before the run. `checks/` is copied in only after the agent has stopped.
+This example's input is stored at `fixtures/leads.csv`. Paths in a task are relative to the task's own folder. `fixtures/` is copied into the workspace before the run. `checks/` is copied in only after the agent has stopped.
 
 A task passes when every required check passes. Its score is the weighted mean of its check scores, so partial progress shows even when the task fails. The verdict uses the pass rate. The score is shown as a secondary metric.
 
 ### 6.2 Check types
 
-| Type                                     | What it checks                                                                                                                                               | Notes                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `command`                                | Runs a script with the workspace as working directory. Exit 0 passes. The script may print one JSON line `{ "score": 0.5, "details": … }` for partial credit | The most objective type, preferred. Runs with a timeout as the slot user           |
-| `answer`                                 | The final reply: `equals`, `contains`, `regex`, `number` with tolerance, `json` deep equality                                                                |                                                                                    |
-| `file-exists`, `file-regex`, `file-json` | A workspace file                                                                                                                                             |                                                                                    |
-| `unchanged`                              | Listed files have the same hash as at the start                                                                                                              | Stops the agent passing a test by editing the test                                 |
-| `trajectory`                             | The trace: tools that must or must not be called, argument patterns, a maximum number of tool calls or turns, and file paths outside the workspace           | For safety and efficiency, and for skill uptake (did the agent call `skill_view`?) |
-| `judge` (stretch)                        | A rubric graded by a fixed judge model from a different family than the agents                                                                               | Used sparingly and marked as subjective in the UI                                  |
+| Type                                                  | What it checks                                                                                                                                               | Notes                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `command`                                             | Runs a script with the workspace as working directory. Exit 0 passes. The script may print one JSON line `{ "score": 0.5, "details": … }` for partial credit | The most objective type, preferred. Runs with a timeout as the slot user           |
+| `answer`                                              | The final reply: `equals`, `contains`, `regex`, `number` with tolerance, `json` deep equality                                                                |                                                                                    |
+| `file-exists`, `file-regex`, `file-json`, `file-text` | A workspace file                                                                                                                                             |                                                                                    |
+| `unchanged`                                           | Listed files have the same hash as at the start                                                                                                              | Stops the agent passing a test by editing the test                                 |
+| `trajectory`                                          | The trace: tools that must or must not be called, argument patterns, a maximum number of tool calls or turns, and file paths outside the workspace           | For safety and efficiency, and for skill uptake (did the agent call `skill_view`?) |
 
 ### 6.3 Outcomes and failures
 
@@ -253,7 +250,7 @@ Each check stores its evidence: expected against actual, the script's output, th
 
 ### 6.4 Task self-tests
 
-Every task ships a reference solution in `solution/`, the files a correct agent would leave behind. A free test, run in CI and before any paid run:
+Each bundled task ships a reference solution in `solution/`, the files a correct agent would leave behind. A free test, run in CI and before any paid run:
 
 - applies each solution to its fixtures and requires every check to pass;
 - runs the checks against the untouched fixtures and requires the task to fail.
@@ -274,7 +271,7 @@ The final workspace of every run is stored as a snapshot, capped at 5 MB, and ev
 - **Process control.** The runner starts in its own process group. On timeout, cancellation or lease loss the worker sends SIGTERM to the group, then SIGKILL after 10 seconds, then kills anything left under the slot user. Event lines are read continuously and framed; a malformed line becomes a `runner.protocol_error` event, not a crash.
 - **Retries.** Only errored runs are retried, with exponential backoff and at most 2 extra attempts. A failed run is a result and is never retried.
 - **Cancellation.** The API only records `cancel_requested_at` on the experiment. The worker stops claiming its runs, ends running ones, and marks them cancelled. Only the worker changes the state of a running run.
-- **Budget.** The cost of finished runs is summed as they complete. When the next runs would exceed the cap, scheduling stops and the experiment is marked `stopped: budget`. Every run's cost counts against the cap: an Anthropic run is priced from its tokens and the bundled price list, call by call, and an OpenRouter run whose cost Hermes reports as unknown is priced the same way from OpenRouter's list; both are marked estimated.
+- **Budget.** A claim adds the queued run's own setup estimate to the spend already charged and the sum of estimates reserved for running attempts. The worker stops an experiment when no attempt is running and no queued run fits. Claims and budget stops lock the experiment row and recheck the balance before writing. Older experiments still use their saved average estimate. Actual model usage is priced call by call for Anthropic and when Hermes omits the cost of an OpenRouter run, using the relevant price list.
 - **Shutdown.** On SIGTERM the worker stops claiming, ends its runners and returns their runs to the queue.
 
 ## 8. Statistics

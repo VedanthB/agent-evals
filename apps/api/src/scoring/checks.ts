@@ -240,6 +240,20 @@ async function evaluate(
         evidence: { path: check.path, exists: bytes !== null },
       };
     }
+    case 'file-text': {
+      const bytes = await readWorkspaceFile(input.workspaceDir, check.path);
+      if (!bytes) return { passed: false, score: 0, evidence: { path: check.path, exists: false } };
+      const passed = bytes.equals(Buffer.from(check.expected, 'utf8'));
+      return {
+        passed,
+        score: passed ? 1 : 0,
+        evidence: {
+          path: check.path,
+          expected: check.expected.slice(0, 4000),
+          actual: bytes.toString('utf8').slice(0, 4000),
+        },
+      };
+    }
     case 'file-regex': {
       const bytes = await readWorkspaceFile(input.workspaceDir, check.path);
       if (!bytes) return { passed: false, score: 0, evidence: { path: check.path, exists: false } };

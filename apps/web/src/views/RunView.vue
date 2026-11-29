@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { agentDisplayName } from '@/lib/display-names';
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { onKeyStroke } from '@vueuse/core';
-import { ArrowLeftRight, ChevronLeft, ChevronRight } from '@lucide/vue';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, CircleX, Files } from '@lucide/vue';
 import type { Arm, FileMap, TreatmentCheck } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import CodeBlock from '@/components/common/CodeBlock.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
+import PromptContent from '@/components/common/PromptContent.vue';
 import OutcomeBadge from '@/components/common/OutcomeBadge.vue';
+import SectionHeading from '@/components/common/SectionHeading.vue';
 import TabNav from '@/components/common/TabNav.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -21,8 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { reflow, taskSlug } from '@/lib/format';
-import { markInspectedRun } from '@/lib/journey';
+import { taskSlug } from '@/lib/format';
 import { useQueryParam } from '@/lib/route-state';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -63,17 +65,17 @@ const tab = useQueryParam<'trace' | 'conversation' | 'files' | 'log'>('tab', 'tr
 const workspace = useRunArtifact<FileMap>(
   () => props.id,
   'workspace',
-  () => tab.value === 'files' && !live.value,
+  () => !!data.value && tab.value === 'files' && !live.value,
 );
 const messages = useRunArtifact<Record<string, unknown>[]>(
   () => props.id,
   'messages',
-  () => tab.value === 'conversation' && !live.value,
+  () => !!data.value && tab.value === 'conversation' && !live.value,
 );
 const log = useRunArtifact<string>(
   () => props.id,
   'log',
-  () => tab.value === 'log' && !live.value,
+  () => !!data.value && tab.value === 'log' && !live.value,
 );
 
 const otherArm = computed<Arm>(() => (data.value?.arm === 'baseline' ? 'candidate' : 'baseline'));
@@ -115,18 +117,22 @@ onKeyStroke(['j', 'k'], (event) => {
   step(event.key === 'j' ? nextRun.value : previousRun.value);
 });
 
-watch(
-  () => data.value?.outcome,
-  (outcome) => {
-    if (outcome === 'failed') markInspectedRun();
-  },
-  { immediate: true },
-);
-
-const configName = (arm: Arm) => definition.data.value?.configs[arm].definition.name;
+const configName = (arm: Arm) => {
+  const config = definition.data.value?.configs[arm].definition;
+  return config ? agentDisplayName(config.id, config.name) : undefined;
+};
 const taskTitle = computed(
   () => task.data.value?.title ?? (data.value ? taskSlug(data.value.taskId) : 'Run'),
 );
+const taskResultsPath = computed(() => {
+  if (!data.value) return undefined;
+  const params = new URLSearchParams({
+    tab: 'tasks',
+    focusTask: data.value.taskId,
+    focusTrial: String(data.value.trial),
+  });
+  return `/experiments/${data.value.experimentId}?${params}`;
+});
 const treatment = computed(() => (data.value?.treatment ?? null) as TreatmentCheck | null);
 const showTreatment = computed(
   () =>
@@ -137,16 +143,16 @@ const showTreatment = computed(
 const failure = computed(() => {
   const failed = data.value?.checks.find((check) => !check.passed && check.required);
   if (!failed) return null;
-  const details = failed.evidence.details;
+  const { details, exists, path } = failed.evidence;
   const expected = task.data.value?.definition.checks.find(
     (check) => check.id === failed.checkId,
   )?.description;
   const text =
     typeof details === 'string' && details.trim()
-      ? details
-      : expected
-        ? `Expected: ${expected}`
-        : 'A required check failed; its evidence is below.';
+      ? details.trim()
+      : exists === false && typeof path === 'string'
+        ? `The grader could not find ${path} in the workspace.`
+        : (expected ?? 'See what the grader expected and found under Checks.');
   return { checkId: failed.checkId, text };
 });
 
@@ -162,9 +168,10 @@ const changedSinceRun = computed(() => {
       { label: 'Experiments', to: '/experiments' },
       {
         label: experiment.data.value?.name ?? 'Experiment',
-        to: experimentId ? `/experiments/${experimentId}?tab=tasks` : undefined,
+        to: experimentId ? `/experiments/${experimentId}` : undefined,
       },
-      { label: data ? `${taskSlug(data.taskId)} · trial ${data.trial}` : 'Run' },
+      ...(data ? [{ label: 'Task results', to: taskResultsPath }] : []),
+      { label: data ? `Trial ${data.trial}` : 'Run' },
     ]"
     :title="data ? taskTitle : undefined"
     :loading="run.isPending.value"
@@ -213,6 +220,11 @@ const changedSinceRun = computed(() => {
           <TooltipContent>Next run <kbd class="ml-1 font-mono">J</kbd></TooltipContent>
         </Tooltip>
       </div>
+      <Button v-if="task.data.value && experiment.data.value?.spentUsd" variant="outline" as-child>
+        <RouterLink :to="{ path: taskPath(data.taskId), query: { experiment: experimentId } }">
+          <Files aria-hidden="true" /> Task snapshot
+        </RouterLink>
+      </Button>
       <Button v-if="counterpart" variant="outline" as-child>
         <RouterLink :to="`/runs/${counterpart.id}`">
           <ArrowLeftRight />
@@ -237,31 +249,35 @@ const changedSinceRun = computed(() => {
 
     <template v-else-if="run.isPending.value">
       <Skeleton class="h-16 w-full" />
-      <div class="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Skeleton class="h-96 w-full" />
         <Skeleton class="h-96 w-full" />
       </div>
     </template>
 
     <template v-else-if="data">
-      <RunFacts :run="data" />
-
       <Alert v-if="data.outcome === 'errored'" class="border-warning/40 bg-warning-soft">
-        <AlertTitle>Errored: {{ data.errorKind ?? 'unknown error' }}</AlertTitle>
+        <AlertTitle>The run could not be judged</AlertTitle>
         <AlertDescription>
-          <p>{{ data.errorMessage ?? 'The run could not be judged.' }}</p>
-          <p class="mt-1">Errored runs are excluded from the experiment’s statistics.</p>
+          <p>{{ data.errorMessage ?? data.errorKind ?? 'Unknown error' }}</p>
+          <p>Errored runs are excluded from the experiment’s statistics.</p>
         </AlertDescription>
       </Alert>
-      <Alert
+      <section
         v-else-if="data.outcome === 'failed' && failure"
-        class="border-danger/40 bg-danger-soft"
+        aria-labelledby="run-failure-heading"
+        class="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3.5 sm:px-5"
       >
-        <AlertTitle
-          >Failed on <span class="font-mono">{{ failure.checkId }}</span></AlertTitle
-        >
-        <AlertDescription>{{ failure.text }}</AlertDescription>
-      </Alert>
+        <CircleX class="mt-0.5 size-4 shrink-0 text-danger-foreground" aria-hidden="true" />
+        <div class="min-w-0">
+          <h2 id="run-failure-heading" class="text-sm font-semibold">
+            First failed required check
+          </h2>
+          <p class="mt-1 text-sm wrap-anywhere">
+            <code class="font-mono text-xs">{{ failure.checkId }}</code> · {{ failure.text }}
+          </p>
+        </div>
+      </section>
       <Alert v-else-if="live">
         <AlertTitle>{{ data.status === 'queued' ? 'Waiting for a worker' : 'Running' }}</AlertTitle>
         <AlertDescription
@@ -269,17 +285,25 @@ const changedSinceRun = computed(() => {
         >
       </Alert>
 
-      <!-- Below xl the trace follows the checks directly; reply and prompt come after. -->
+      <RunFacts :run="data" />
+
+      <!-- On phones the trace follows the checks directly; reply and prompt come after. -->
       <div
-        class="grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:grid-rows-[auto_1fr]"
+        class="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr]"
       >
         <ChecksList
-          class="min-w-0 xl:col-start-1 xl:row-start-1"
+          class="min-w-0 lg:col-start-1 lg:row-start-1"
           :checks="data.checks"
           :definitions="task.data.value?.definition.checks"
+          :live="live"
         />
 
-        <Tabs v-model="tab" class="min-w-0 gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <Tabs
+          v-model="tab"
+          aria-labelledby="run-evidence-heading"
+          class="min-w-0 gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        >
+          <SectionHeading id="run-evidence-heading" title="What the agent did" />
           <TabNav
             id="run-tabs"
             :tabs="[
@@ -289,7 +313,10 @@ const changedSinceRun = computed(() => {
               { value: 'log', label: 'Log' },
             ]"
           />
-          <TabsContent value="trace">
+          <TabsContent value="trace" class="space-y-3">
+            <p class="text-sm text-muted-foreground">
+              Hermes recorded these model calls and tool actions in order.
+            </p>
             <Skeleton v-if="trace.isPending.value" class="h-64 w-full" />
             <ErrorState
               v-else-if="trace.isError.value"
@@ -357,14 +384,10 @@ const changedSinceRun = computed(() => {
           </TabsContent>
         </Tabs>
 
-        <div class="min-w-0 space-y-6 xl:col-start-1 xl:row-start-2">
+        <div class="min-w-0 space-y-6 lg:col-start-1 lg:row-start-2">
           <section aria-labelledby="reply-heading" class="space-y-3">
             <h2 id="reply-heading" class="text-base">Final reply</h2>
-            <div
-              v-if="data.finalResponse"
-              class="rounded-lg border px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap bg-card"
-              v-text="data.finalResponse"
-            />
+            <PromptContent v-if="data.finalResponse" :text="data.finalResponse" />
             <p
               v-else
               class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
@@ -378,7 +401,7 @@ const changedSinceRun = computed(() => {
             aria-labelledby="treatment-heading"
             class="space-y-3"
           >
-            <h2 id="treatment-heading" class="text-base">Treatment</h2>
+            <h2 id="treatment-heading" class="text-base">Skill and memory loaded</h2>
             <ul class="divide-y rounded-lg border text-sm bg-card">
               <li
                 v-for="(installed, skill) in treatment.skills"
@@ -419,7 +442,7 @@ const changedSinceRun = computed(() => {
               <CollapsibleTrigger
                 class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
               >
-                <span class="text-sm font-medium">Task prompt</span>
+                <span class="text-sm font-medium">Saved task prompt</span>
                 <ChevronRight
                   :class="
                     cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90')
@@ -428,18 +451,9 @@ const changedSinceRun = computed(() => {
               </CollapsibleTrigger>
               <CollapsibleContent class="space-y-2 px-4 pb-4">
                 <p v-if="changedSinceRun" class="text-xs text-warning-foreground">
-                  The task has changed since this run; this is the version the run saw.
+                  The current task has changed. This prompt is from the experiment snapshot.
                 </p>
-                <div
-                  class="max-h-96 overflow-y-auto rounded-md border bg-subtle px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
-                  v-text="reflow(task.data.value.definition.prompt)"
-                />
-                <RouterLink
-                  :to="taskPath(task.data.value.id)"
-                  class="text-sm text-primary-strong hover:underline"
-                >
-                  {{ changedSinceRun ? 'Open the current task' : 'Open the task' }}
-                </RouterLink>
+                <PromptContent :text="task.data.value.definition.prompt" />
               </CollapsibleContent>
             </section>
           </Collapsible>

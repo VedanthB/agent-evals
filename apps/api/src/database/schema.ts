@@ -38,7 +38,8 @@ export const suites = pgTable('suites', {
   description: text('description').notNull(),
   definition: jsonb('definition').$type<SuiteDefinition>().notNull(),
   contentHash: text('content_hash').notNull(),
-  sourcePath: text('source_path').notNull(),
+  source: text('source').$type<'file' | 'ui'>().notNull().default('file'),
+  sourcePath: text('source_path'),
   updatedAt: updatedAt(),
 });
 
@@ -55,6 +56,7 @@ export const tasks = pgTable(
     tags: text('tags').array().notNull(),
     definition: jsonb('definition').$type<TaskDefinition>().notNull(),
     files: jsonb('files').$type<TaskFiles>().notNull(),
+    source: text('source').$type<'file' | 'ui'>().notNull().default('file'),
     contentHash: text('content_hash').notNull(),
     updatedAt: updatedAt(),
   },
@@ -103,8 +105,10 @@ export const experiments = pgTable(
     trialsPerTask: integer('trials_per_task').notNull(),
     budgetUsd: doublePrecision('budget_usd').notNull(),
     spentUsd: doublePrecision('spent_usd').notNull().default(0),
-    /** Planning cost of one run, used to reserve budget for runs in flight (DESIGN.md §7). */
+    /** Historical average used by experiments created before per-arm reservations. */
     estimatedRunCostUsd: doublePrecision('estimated_run_cost_usd').notNull().default(0),
+    estimatedBaselineRunCostUsd: doublePrecision('estimated_baseline_run_cost_usd'),
+    estimatedCandidateRunCostUsd: doublePrecision('estimated_candidate_run_cost_usd'),
     status: experimentStatus('status').notNull().default('queued'),
     snapshot: jsonb('snapshot').$type<ExperimentSnapshot>().notNull(),
     /** Set by the API; only the worker acts on it (DESIGN.md §7, cancellation). */

@@ -14,7 +14,7 @@ const shortLabels: Record<Verdict, string> = {
   better: 'Better',
   worse: 'Worse',
   equivalent: 'Same',
-  no_difference: 'No difference',
+  no_difference: 'Inconclusive',
   insufficient_data: 'Not enough data',
 };
 

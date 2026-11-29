@@ -9,7 +9,7 @@ const props = defineProps<{ check: CheckResultRow }>();
 
 const e = computed(() => props.check.evidence);
 const text = (value: unknown) =>
-  typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  typeof value === 'string' ? value : (JSON.stringify(value, null, 2) ?? '');
 const has = (key: string) =>
   e.value[key] !== undefined && e.value[key] !== null && e.value[key] !== '';
 
@@ -47,7 +47,7 @@ function describeViolation(v: Violation) {
 </script>
 
 <template>
-  <div class="space-y-3 text-sm">
+  <div class="@container space-y-3 text-sm wrap-anywhere">
     <template v-if="check.type === 'command'">
       <p v-if="has('details')" class="text-pretty">{{ text(e.details) }}</p>
       <p class="text-xs text-muted-foreground">
@@ -94,7 +94,7 @@ function describeViolation(v: Violation) {
       </p>
     </template>
 
-    <template v-else-if="check.type === 'file-json'">
+    <template v-else-if="check.type === 'file-json' || check.type === 'file-text'">
       <p v-if="e.exists === false">
         <span class="font-mono text-[13px]">{{ e.path }}</span> was not found.
       </p>
@@ -102,7 +102,7 @@ function describeViolation(v: Violation) {
         <span class="font-mono text-[13px]">{{ e.path }}</span> is not valid JSON:
         {{ e.parseError }}
       </p>
-      <div v-else class="grid gap-3 lg:grid-cols-2">
+      <div v-else class="grid gap-3 @md:grid-cols-2">
         <div class="min-w-0 space-y-1">
           <p class="text-xs font-medium text-muted-foreground">Expected</p>
           <CodeBlock :code="text(e.expected)" class="max-h-64" />

@@ -11,17 +11,17 @@ behind it.
 
 ![The report of E2, a real experiment: memory took Claude Haiku 5.5 from 0% to 57% of tasks passed, with the 95% interval drawn against the band of differences the experiment could miss](docs/images/report.jpg)
 
-| Every run of every task, per config                                                                     | Why one run failed                                                                                                      |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| ![E2's task matrix: memory fixed seven tasks; two pass only one trial in three](docs/images/matrix.jpg) | ![A failed run: the fees were right, but every row was keyed by line number instead of booking ID](docs/images/run.jpg) |
+| Every run of every task, per config                                                                     | Why one run failed                                                                                          |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| ![E2's task matrix: memory fixed seven tasks; two pass only one trial in three](docs/images/matrix.jpg) | ![A failed E2 run: the required booking check found that the agent missed K14 and K15](docs/images/run.jpg) |
 
-> **The real experiment** ([docs/EXPERIMENT.md](docs/EXPERIMENT.md#results), pre-registered):
-> on the agency-core suite, Claude Sonnet 5.5 passed no more tasks than Claude Haiku 5.5 (both
-> 100%) at 17 times the cost per run, so by the pre-registered rule it is **not worth it** for
-> this work. The controls show the platform detects real effects: the agency playbook skill
-> took Haiku from 0% to 100%, and memory from 0% to 57%, with every failure explained run by
-> run. 302 paid runs cost $1.54 in all. The four experiments ship in `results/` and load on
-> first start.
+> **The real experiment** ([results](docs/EXPERIMENT.md#results)). Haiku 5.5 and Sonnet 5.5
+> both passed every trial on the CRM and scheduling suite. Sonnet cost 16.3 times as much per
+> run, making Haiku the practical choice for the observed work. The preregistered statistical
+> cost decision is inconclusive because both setups reached the ceiling. The playbook and
+> memory controls improved Haiku's pass rate, with evidence available for every run. The four
+> registered comparisons ship in `results/` and load on first start. The 302 paid runs,
+> including setup checks, used about $1.535 in model tokens.
 
 ## Run it
 
@@ -29,8 +29,8 @@ behind it.
 docker compose up --build      # then open http://localhost:8080
 ```
 
-- **No key needed to try it.** The two mock configs drive real Hermes against a scripted
-  offline model, so an experiment runs end to end for free.
+- **No key needed to explore the results.** The four paid comparisons load from saved
+  bundles on first start. The mock configs are available to the development smoke tests.
 - **Real models** need `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`): the sample
   configs call Claude Haiku 5.5 and Sonnet 5.5 directly on the Claude API. Configs with
   `provider: openrouter` reach other vendors' models with `OPENROUTER_API_KEY`. A paid
@@ -41,25 +41,28 @@ docker compose up --build      # then open http://localhost:8080
 
 ### A ten-minute tour
 
-1. **Overview** (`/`): the five steps of the product, then every experiment's result on one
-   scale. Start the free comparison from "Next steps": two scripted mock agents, one careful and
-   one sloppy, on the ten agency-core tasks. Sixty runs take about a minute.
-2. **Tasks**: "What a task is" takes one real task apart: instructions, starting files, checks,
-   and how checks become a pass.
-3. **The report** fills in live. The verdict leads: better, worse, the same within ±10 points,
-   or no detectable difference, with its interval and the smallest difference the experiment
-   could have caught.
-4. **Tasks tab**: each square is one run. Open a red one: the failed check and its evidence come
-   first, then the agent's full trace, the files it changed and the log. "Same trial on
-   candidate" opens the run it is paired with.
-5. **Configs**: duplicate one and change a single setting, such as adding the playbook skill;
-   the side panel shows exactly what differs.
+1. **Overview** (`/`) opens with the E2 memory comparison and charts the four registered
+   paid experiments. The Experiments page also lists paid smoke and pilot runs when available.
+2. **Tasks** shows the prompt, starting files, check and example output. Open _Normalise
+   phone numbers to E.164_ for a synthetic CSV. **Add task** lets you pick a suite or create
+   one while writing the task. Use **Create suite** from the list to name a group first.
+3. **Agents** shows the four setups used in paid runs. Open one to see its settings and
+   reports, or duplicate it to draft another comparison.
+4. **Plan experiment** starts with an editable example or a blank form. Write your
+   hypothesis, choose two setups and the tasks, set trials and a budget, then select
+   **Review run plan**. **Start experiment** in the confirmation queues the work and
+   adds it to **In progress** on the Experiments page.
+5. **Experiment report** shows what changed, each setup’s pass rate and cost, and the
+   estimate of uncertainty. Setup shows the frozen versions.
+6. **Run inspector** opens from any square in an experiment’s Tasks tab. Follow the checks,
+   trace, conversation and files, and use the paired-run link to compare the same trial
+   under the other setup.
 
 ## How it works
 
 | Step              | What happens                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Tasks**      | A task is a folder: a prompt, starting files, check scripts and a reference solution. A self-test proves the solution passes and the untouched files fail. There are 30 sample tasks in three suites.                                                                  |
+| **1. Tasks**      | A task has a prompt, starting files and grading rules. The app can save a text or CSV task with an exact reply or file check. The 30 shipped tasks are versioned files with reference solutions and self-tests.                                                        |
 | **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Configs are YAML files, or you create them in the UI by duplicating one and changing a setting.                                                                                             |
 | **3. Experiment** | One suite, a baseline and a candidate config, and N trials per task. Each run is a fresh Hermes process with its own Hermes home and workspace, under its own sandbox user.                                                                                            |
 | **4. Grading**    | After the agent stops, checks run against what it left: files, its final reply and its tool calls. Checks are scripts and rules, never a model's opinion. A run passes when every required check passes.                                                               |
@@ -81,17 +84,18 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 
 ## What was asked, and where it is
 
-| The brief asks for                        | Where                                                                                              |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                         |
-| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                       |
-| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)         |
-| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                        |
-| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                      |
-| A single local command                    | `docker compose up --build`                                                                        |
-| Sample tasks and documented assumptions   | 30 tasks in `suites/`; assumptions in [docs/DESIGN.md §18](docs/DESIGN.md#18-assumptions)          |
-| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md) |
-| One real experiment                       | [docs/EXPERIMENT.md](docs/EXPERIMENT.md): pre-registered before any paid run; results next         |
+| The brief asks for                        | Where                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                          |
+| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                        |
+| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                          |
+| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                         |
+| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                       |
+| A single local command                    | `docker compose up --build`                                                                                         |
+| Sample tasks and documented assumptions   | 30 tasks in `suites/`; assumptions in [docs/DESIGN.md §18](docs/DESIGN.md#18-assumptions)                           |
+| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                  |
+| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results) |
+| Video of the working system | Shared separately. |
 
 ## Architecture
 
@@ -102,8 +106,8 @@ browser ── Vue 3 app ──▶ NestJS API ──▶ PostgreSQL ◀── Nes
 ```
 
 - **The runs table is the queue.** Workers claim runs with `SKIP LOCKED`, hold a lease they
-  renew every 5 seconds, and fence every write with a lease token. A crashed worker's runs go
-  back to the queue, and the budget gate stops new runs before spending passes the budget.
+  renew every 5 seconds, and fence every write with a lease token. The budget gate reserves
+  the estimate for each setup. In-flight runs can finish above their forecasts.
 - **Experiments are reproducible.** Creating one snapshots the suite, tasks, configs, skills and
   Hermes version. Later edits to the catalog never change what an experiment ran or how its
   runs are shown.
@@ -128,6 +132,15 @@ pnpm build:packages
 pnpm test                                                     # unit tests
 pnpm --filter @agent-evals/api test:e2e                       # API and worker against real Postgres
 pnpm --filter @agent-evals/api test:suites                    # every task's self-test
+```
+
+With the Compose app running, you can run the browser regression checks without model keys.
+They launch an offline comparison and check its report and task snapshot. The active real
+experiment check uses a fixture and does not launch a provider run.
+
+```bash
+pnpm --filter @agent-evals/web exec playwright install --only-shell chromium
+pnpm --filter @agent-evals/web test:e2e
 ```
 
 For UI work without the Hermes image, run the API and worker natively, the worker with

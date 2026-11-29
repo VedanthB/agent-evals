@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agentDisplayName } from '@/lib/display-names';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { ArrowRight, Copy, FlaskConical } from '@lucide/vue';
@@ -23,25 +24,23 @@ import {
 import { configFields, isIdentifier } from '@/lib/config-diff';
 import { dateTime, timeAgo } from '@/lib/format';
 import { toYaml } from '@/lib/yaml';
-import { useConfigs, useExperiments } from '@/lib/queries';
+import { sortStudy, usePaidStudy } from '@/lib/paid-study';
 
 const props = defineProps<{ id: string }>();
 // The config list is small and already cached for the sidebar, so the page reads from it
 // rather than fetching one config, and finds the source of a duplicate there too.
-const configs = useConfigs();
-const experiments = useExperiments();
+const { configs, experiments, paidExperiments } = usePaidStudy();
 
-const config = computed(() => configs.data.value?.find((c) => c.id === props.id));
-const fields = computed(() =>
-  configFields.filter(
-    (field) => field.key !== 'mockErrorRate' || config.value?.definition.model.provider === 'mock',
-  ),
+const config = computed(() =>
+  configs.data.value?.find((c) => c.id === props.id && c.definition.model.provider !== 'mock'),
 );
-const usedIn = computed(
-  () =>
-    experiments.data.value?.filter(
+const fields = computed(() => configFields.filter((field) => field.key !== 'mockErrorRate'));
+const usedIn = computed(() =>
+  sortStudy(
+    paidExperiments.value.filter(
       (e) => e.baselineConfigId === props.id || e.candidateConfigId === props.id,
-    ) ?? [],
+    ),
+  ),
 );
 const definitionYaml = computed(() => (config.value ? toYaml(config.value.definition) : ''));
 
@@ -49,15 +48,20 @@ const definitionYaml = computed(() => (config.value ? toYaml(config.value.defini
 const route = useRoute();
 const source = computed(() =>
   typeof route.query.from === 'string'
-    ? configs.data.value?.find((c) => c.id === route.query.from)
+    ? configs.data.value?.find(
+        (c) => c.id === route.query.from && c.definition.model.provider !== 'mock',
+      )
     : undefined,
 );
 </script>
 
 <template>
   <PageHeader
-    :crumbs="[{ label: 'Configs', to: '/configs' }, { label: config?.name ?? id }]"
-    :title="config?.name"
+    :crumbs="[
+      { label: 'Agents', to: '/configs' },
+      { label: config ? agentDisplayName(config.id, config.name) : id },
+    ]"
+    :title="config ? agentDisplayName(config.id, config.name) : undefined"
     :description="config?.description || undefined"
     :loading="configs.isPending.value"
   >
@@ -82,7 +86,7 @@ const source = computed(() =>
       </Button>
       <Button as-child>
         <RouterLink :to="`/experiments/new?baseline=${config.id}`"
-          ><FlaskConical /> Use in an experiment</RouterLink
+          ><FlaskConical /> Plan with this setup</RouterLink
         >
       </Button>
     </template>
@@ -91,36 +95,39 @@ const source = computed(() =>
   <PageBody>
     <ErrorState
       v-if="configs.isError.value"
-      what="this config"
+      what="this agent setup"
       :error="configs.error.value"
       @retry="configs.refetch()"
     />
     <Skeleton v-else-if="configs.isPending.value" class="h-80 w-full max-w-3xl" />
     <ErrorState
       v-else-if="!config"
-      what="this config"
-      :error="new Error(`No config has the ID “${id}”.`)"
+      what="this agent setup"
+      :error="new Error(`No agent setup has the ID “${id}”.`)"
     />
     <template v-else>
       <Alert v-if="source" class="border-primary/30 bg-primary-soft/50">
-        <AlertTitle>{{ config.name }} is ready</AlertTitle>
+        <AlertTitle>{{ agentDisplayName(config.id, config.name) }} is ready</AlertTitle>
         <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
-          <span>Next, measure what your change does: run it against {{ source.name }}.</span>
+          <span
+            >Next, measure what your change does: run it against
+            {{ agentDisplayName(source.id, source.name) }}.</span
+          >
           <Button size="sm" as-child>
             <RouterLink :to="`/experiments/new?baseline=${source.id}&candidate=${config.id}`">
-              Compare with {{ source.name }} <ArrowRight />
+              Compare with {{ agentDisplayName(source.id, source.name) }} <ArrowRight />
             </RouterLink>
           </Button>
         </AlertDescription>
       </Alert>
-      <div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
         <section aria-labelledby="settings-heading" class="space-y-3">
           <h2 id="settings-heading" class="text-base">Settings</h2>
           <dl class="divide-y rounded-lg border text-sm bg-card">
             <div
               v-for="field in fields"
               :key="field.key"
-              class="grid grid-cols-[12rem_1fr] items-baseline gap-4 px-4 py-3"
+              class="grid grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)] sm:grid-cols-[12rem_minmax(0,1fr)] items-baseline gap-4 px-4 py-3"
             >
               <dt class="flex items-center gap-1.5 text-muted-foreground">
                 {{ field.label }} <InfoTip :text="field.hint" :label="`About ${field.label}`" />
@@ -149,12 +156,19 @@ const source = computed(() =>
       </div>
 
       <section aria-labelledby="used-heading" class="space-y-3">
-        <h2 id="used-heading" class="text-base">Experiments using this config</h2>
+        <h2 id="used-heading" class="text-base">Paid experiments using this setup</h2>
+        <ErrorState
+          v-if="experiments.isError.value"
+          what="paid experiments"
+          :error="experiments.error.value"
+          @retry="experiments.refetch()"
+        />
+        <Skeleton v-else-if="experiments.isPending.value" class="h-24 w-full" />
         <p
-          v-if="usedIn.length === 0"
+          v-else-if="usedIn.length === 0"
           class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
         >
-          Not used in any experiment yet.
+          This setup is ready to add to a paid experiment.
         </p>
         <div v-else class="overflow-hidden rounded-lg border bg-card">
           <Table>

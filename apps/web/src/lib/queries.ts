@@ -6,8 +6,11 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import type {
   AgentConfigDefinition,
+  CatalogTaskRow,
   ConfigRow,
   CreateExperiment,
+  CreateTask,
+  CreateSuite,
   ExperimentDefinitionView,
   ExperimentEstimate,
   ExperimentReport,
@@ -237,8 +240,33 @@ export function useExperimentTask(
 export function useTask(id: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => queryKeys.task(toValue(id))),
-    queryFn: () => api.get<TaskRow>(`/tasks/${toValue(id)}`),
+    queryFn: () => api.get<CatalogTaskRow>(`/tasks/${toValue(id)}`),
     enabled: computed(() => toValue(id) !== ''),
+  });
+}
+
+export function useCreateSuite() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateSuite) => api.post<SuiteRow>('/suites', input),
+    onSuccess: (suite) => {
+      client.setQueryData<SuiteWithTasks>(queryKeys.suite(suite.id), { ...suite, tasks: [] });
+      return client.invalidateQueries({ queryKey: queryKeys.suites, exact: true });
+    },
+  });
+}
+
+export function useCreateTask() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (draft: CreateTask) => api.post<CatalogTaskRow>('/tasks', draft),
+    onSuccess: (task) => {
+      client.setQueryData(queryKeys.task(task.id), task);
+      return Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.tasks, exact: true }),
+        client.invalidateQueries({ queryKey: queryKeys.suites }),
+      ]);
+    },
   });
 }
 

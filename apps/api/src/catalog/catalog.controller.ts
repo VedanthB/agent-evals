@@ -1,8 +1,15 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { AgentConfigDefinitionSchema, type AgentConfigDefinition } from '@agent-evals/contracts';
+import {
+  AgentConfigDefinitionSchema,
+  CreateSuiteSchema,
+  CreateTaskSchema,
+  type AgentConfigDefinition,
+  type CreateSuite,
+  type CreateTask,
+} from '@agent-evals/contracts';
 import { CatalogService } from './catalog.service.js';
 
-/** Read access to suites, tasks and skills, and create access for agent configs. */
+/** Browse suites and skills, and manage the local task and agent catalogs. */
 @Controller()
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
@@ -10,6 +17,11 @@ export class CatalogController {
   @Get('suites')
   listSuites() {
     return this.catalog.listSuites();
+  }
+
+  @Post('suites')
+  createSuite(@Body({ schema: CreateSuiteSchema }) draft: CreateSuite) {
+    return this.catalog.createSuite(draft);
   }
 
   @Get('suites/:id')
@@ -20,6 +32,11 @@ export class CatalogController {
   @Get('tasks')
   listTasks() {
     return this.catalog.listTasks();
+  }
+
+  @Post('tasks')
+  createTask(@Body({ schema: CreateTaskSchema }) draft: CreateTask) {
+    return this.catalog.createTask(draft);
   }
 
   /** Task ids contain a slash (`<suite>/<task>`), so the id is split across two segments. */

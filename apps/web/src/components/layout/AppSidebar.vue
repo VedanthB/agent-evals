@@ -16,24 +16,15 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar';
-import { useConfigs, useExperiments, useSuites } from '@/lib/queries';
+import { usePaidStudy } from '@/lib/paid-study';
+import { useTaskIndex } from '@/lib/queries';
 import { spring } from '@/lib/motion';
 import BrandMark from './BrandMark.vue';
 import SystemStatus from './SystemStatus.vue';
 
 const route = useRoute();
-const experiments = useExperiments();
-const configs = useConfigs();
-const suites = useSuites();
-
-const running = computed(
-  () =>
-    experiments.data.value?.filter((e) => e.status === 'running' || e.status === 'queued').length ??
-    0,
-);
-const taskCount = computed(() =>
-  suites.data.value?.reduce((sum, suite) => sum + suite.taskCount, 0),
-);
+const { experiments, configs, activeExperiments, paidHistory, paidConfigs } = usePaidStudy();
+const taskIndex = useTaskIndex();
 
 interface NavItem {
   to: string;
@@ -52,8 +43,10 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
         to: '/experiments',
         label: 'Experiments',
         icon: FlaskConical,
-        count: experiments.data.value?.length,
-        running: running.value,
+        count: experiments.data.value
+          ? paidHistory.value.length + activeExperiments.value.length
+          : undefined,
+        running: activeExperiments.value.length,
       },
     ],
   },
@@ -62,11 +55,16 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
     items: [
       {
         to: '/configs',
-        label: 'Configs',
+        label: 'Agents',
         icon: SlidersHorizontal,
-        count: configs.data.value?.length,
+        count: configs.data.value ? paidConfigs.value.length : undefined,
       },
-      { to: '/suites', label: 'Tasks', icon: ListChecks, count: taskCount.value },
+      {
+        to: '/suites',
+        label: 'Tasks',
+        icon: ListChecks,
+        count: taskIndex.data.value?.length,
+      },
     ],
   },
 ]);
@@ -101,12 +99,12 @@ const isActive = (to: string) => {
             <SidebarMenuButton
               as-child
               variant="outline"
-              tooltip="New experiment"
+              tooltip="Plan experiment"
               class="font-medium"
             >
               <RouterLink to="/experiments/new">
                 <Plus class="text-primary-strong" />
-                <span>New experiment</span>
+                <span>Plan experiment</span>
               </RouterLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -147,7 +145,7 @@ const isActive = (to: string) => {
                 class="size-1.5 rounded-full bg-primary motion-safe:animate-pulse"
                 aria-hidden="true"
               />
-              <span v-if="item.running" class="sr-only">{{ item.running }} running,</span>
+              <span v-if="item.running" class="sr-only">{{ item.running }} in progress,</span>
               {{ item.count }}
             </SidebarMenuBadge>
           </SidebarMenuItem>

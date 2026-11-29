@@ -22,7 +22,7 @@ export class StartupService implements OnApplicationBootstrap {
     await runMigrations(this.pool);
     await this.catalog.syncFromDisk();
     if (this.config.IMPORT_BUNDLED_RESULTS) {
-      const imported = await this.results.importBundledIfEmpty();
+      const imported = await this.results.importBundled();
       if (imported > 0) this.logger.log(`Loaded ${imported} bundled experiment(s) from results/`);
     }
   }

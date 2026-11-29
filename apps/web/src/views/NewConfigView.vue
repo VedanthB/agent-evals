@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agentDisplayName } from '@/lib/display-names';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
@@ -22,7 +23,11 @@ const skills = useSkills();
 const runtime = useRuntime();
 const create = useCreateConfig();
 
-const source = computed(() => configs.data.value?.find((config) => config.id === route.query.from));
+const source = computed(() =>
+  configs.data.value?.find(
+    (config) => config.id === route.query.from && config.definition.model.provider !== 'mock',
+  ),
+);
 
 const blank = (): AgentConfigDefinition => ({
   id: '',
@@ -46,7 +51,11 @@ watch(
     if (source.value) {
       // A deep copy that drops Vue's reactive proxies (structuredClone can't clone them).
       const copy = JSON.parse(JSON.stringify(source.value.definition)) as AgentConfigDefinition;
-      config.value = { ...copy, id: `${copy.id}-copy`, name: `${copy.name} (copy)` };
+      config.value = {
+        ...copy,
+        id: `${copy.id}-copy`,
+        name: `${agentDisplayName(copy.id, copy.name)} (copy)`,
+      };
     } else {
       config.value = blank();
     }
@@ -102,34 +111,48 @@ function submit() {
 <template>
   <PageHeader
     :crumbs="[
-      { label: 'Configs', to: '/configs' },
-      { label: source ? `Duplicate ${source.name}` : 'New config' },
+      { label: 'Agents', to: '/configs' },
+      {
+        label: source ? `Duplicate ${agentDisplayName(source.id, source.name)}` : 'New agent setup',
+      },
     ]"
-    :title="source ? `Duplicate ${source.name}` : 'New config'"
-    description="A config is everything that defines the agent under test: model, reasoning, toolsets, skills, memory and turn limit."
+    :title="source ? `Duplicate ${agentDisplayName(source.id, source.name)}` : 'New agent setup'"
+    description="Choose how Hermes should run a task. Saving the setup lets you select it when you plan an experiment."
   />
 
   <PageBody>
     <ErrorState
       v-if="configs.isError.value"
-      what="configs"
+      what="agent setups"
       :error="configs.error.value"
       @retry="configs.refetch()"
     />
+    <ErrorState
+      v-else-if="models.isError.value"
+      what="models"
+      :error="models.error.value"
+      @retry="models.refetch()"
+    />
+    <ErrorState
+      v-else-if="skills.isError.value"
+      what="skills"
+      :error="skills.error.value"
+      @retry="skills.refetch()"
+    />
     <div v-else-if="!config || models.isPending.value || skills.isPending.value" class="grid gap-4">
-      <Skeleton class="h-10 w-96" />
+      <Skeleton class="h-10 w-full max-w-96" />
       <Skeleton class="h-64 w-full max-w-3xl" />
     </div>
     <form
       v-else
-      class="grid items-start gap-10 xl:grid-cols-[minmax(0,48rem)_minmax(0,22rem)]"
+      class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.42fr)]"
       novalidate
       @submit.prevent="submit"
     >
-      <div class="space-y-10 rounded-lg border bg-card p-6">
+      <div class="min-w-0 space-y-8 rounded-lg border bg-card p-4 sm:p-6">
         <ConfigForm
           v-model="config"
-          :models="models.data.value ?? []"
+          :models="models.data.value?.filter((model) => model.provider !== 'mock') ?? []"
           :skills="skills.data.value ?? []"
           :toolsets="toolsets"
           :errors="errors"
@@ -137,16 +160,16 @@ function submit() {
         />
         <div class="flex items-center gap-3 border-t pt-6">
           <Button type="submit" :disabled="create.isPending.value">
-            {{ create.isPending.value ? 'Creating…' : 'Create config' }}
+            {{ create.isPending.value ? 'Saving…' : 'Save agent setup' }}
           </Button>
           <Button variant="ghost" as-child><RouterLink to="/configs">Cancel</RouterLink></Button>
           <p v-if="errors.form" class="text-sm text-danger-foreground">{{ errors.form }}</p>
         </div>
       </div>
 
-      <aside class="space-y-4 rounded-lg border p-5 text-sm xl:sticky xl:top-20 bg-card">
+      <aside class="space-y-4 rounded-lg border p-5 text-sm lg:sticky lg:top-20 bg-card">
         <template v-if="source">
-          <h2 class="text-sm">Changes from {{ source.name }}</h2>
+          <h2 class="text-sm">Changes from {{ agentDisplayName(source.id, source.name) }}</h2>
           <ConfigDiff
             :baseline="source.definition"
             :candidate="config"
@@ -164,7 +187,7 @@ function submit() {
             single setting.
           </p>
           <Button variant="outline" size="sm" as-child
-            ><RouterLink to="/configs">Pick a config to duplicate</RouterLink></Button
+            ><RouterLink to="/configs">Pick a setup to duplicate</RouterLink></Button
           >
         </template>
       </aside>

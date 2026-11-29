@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { suiteDisplayName } from '@/lib/display-names';
 import type { ExperimentDefinitionView, ExperimentReport } from '@agent-evals/contracts';
 import {
   Table,
@@ -12,16 +14,20 @@ import { taskSlug, usd } from '@/lib/format';
 import { taskPath } from '@/lib/paths';
 import ConfigDiff from './ConfigDiff.vue';
 
-defineProps<{ report: ExperimentReport; definition: ExperimentDefinitionView }>();
+const props = defineProps<{ report: ExperimentReport; definition: ExperimentDefinitionView }>();
+const memoryCount = computed(() => {
+  const { memory, userProfile } = props.definition.suite.definition.scenario;
+  return memory.length + userProfile.length;
+});
 
 const hash = (value: string) => value.slice(0, 12);
 </script>
 
 <template>
-  <div class="grid gap-8">
+  <div class="grid min-w-0 grid-cols-1 gap-8">
     <section aria-labelledby="setup-configs" class="space-y-3">
       <div>
-        <h2 id="setup-configs" class="text-base">Configs</h2>
+        <h2 id="setup-configs" class="text-base">Agent settings</h2>
         <p class="mt-1 text-sm text-muted-foreground">
           Every setting that changes the agent’s behaviour, as it was when the experiment started.
         </p>
@@ -37,18 +43,24 @@ const hash = (value: string) => value.slice(0, 12);
       <div class="space-y-3">
         <h2 id="setup-plan" class="text-base">Plan</h2>
         <dl class="divide-y rounded-lg border text-sm bg-card">
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Hypothesis</dt>
             <dd class="text-pretty">{{ report.hypothesis }}</dd>
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Suite</dt>
             <dd>
               <RouterLink
                 :to="`/suites/${definition.suite.definition.id}`"
                 class="font-medium hover:underline"
               >
-                {{ definition.suite.definition.name }}
+                {{
+                  suiteDisplayName(definition.suite.definition.id, definition.suite.definition.name)
+                }}
               </RouterLink>
               <p
                 class="mt-0.5 line-clamp-3 text-pretty text-muted-foreground"
@@ -58,11 +70,25 @@ const hash = (value: string) => value.slice(0, 12);
               </p>
             </dd>
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] gap-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
+          >
+            <dt class="text-muted-foreground">Starting memory</dt>
+            <dd v-if="memoryCount">
+              {{ memoryCount }} saved {{ memoryCount === 1 ? 'entry' : 'entries' }}. Hermes loads
+              {{ memoryCount === 1 ? 'it' : 'them' }} for each setup with memory on.
+            </dd>
+            <dd v-else>Empty at the start of each trial.</dd>
+          </div>
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Trials per task</dt>
             <dd class="tabular-nums">{{ report.experiment.trialsPerTask }}</dd>
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Budget</dt>
             <dd class="tabular-nums">
               {{ usd(report.experiment.budgetUsd) }}
@@ -78,12 +104,14 @@ const hash = (value: string) => value.slice(0, 12);
         <h2 class="text-base">Snapshot</h2>
         <dl class="divide-y rounded-lg border text-sm bg-card">
           <div class="px-4 py-3 text-pretty text-muted-foreground">
-            Frozen when the experiment was created. Editing a task or config file later never
-            changes what this experiment ran.
+            Saved when the experiment was created. The suite’s starting memory, task prompts, input
+            files, checks and agent settings are all part of this snapshot.
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Hermes Agent</dt>
-            <dd class="font-mono text-xs leading-5">
+            <dd class="font-mono text-xs leading-5 break-all">
               <template v-if="definition.hermes.version === 'unavailable'"
                 ><span class="font-sans text-sm text-muted-foreground"
                   >Not recorded (no Hermes runtime when created)</span
@@ -94,19 +122,27 @@ const hash = (value: string) => value.slice(0, 12);
               >
             </dd>
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Suite hash</dt>
-            <dd class="font-mono text-xs leading-5">{{ hash(definition.suite.contentHash) }}</dd>
+            <dd class="font-mono text-xs leading-5 break-all">
+              {{ hash(definition.suite.contentHash) }}
+            </dd>
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Baseline hash</dt>
-            <dd class="font-mono text-xs leading-5">
+            <dd class="font-mono text-xs leading-5 break-all">
               {{ hash(definition.configs.baseline.contentHash) }}
             </dd>
           </div>
-          <div class="grid grid-cols-[10rem_1fr] gap-4 px-4 py-3">
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
+          >
             <dt class="text-muted-foreground">Candidate hash</dt>
-            <dd class="font-mono text-xs leading-5">
+            <dd class="font-mono text-xs leading-5 break-all">
               {{ hash(definition.configs.candidate.contentHash) }}
             </dd>
           </div>
@@ -130,7 +166,10 @@ const hash = (value: string) => value.slice(0, 12);
           <TableBody>
             <TableRow v-for="task in definition.tasks" :key="task.id">
               <TableCell>
-                <RouterLink :to="taskPath(task.id)" class="font-medium hover:underline">
+                <RouterLink
+                  :to="{ path: taskPath(task.id), query: { experiment: report.experiment.id } }"
+                  class="font-medium hover:underline"
+                >
                   {{ task.title }}
                 </RouterLink>
                 <span class="ml-2 font-mono text-xs text-muted-foreground">{{

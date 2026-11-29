@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { ExperimentDefinitionView, ExperimentSummary } from '@agent-evals/contracts';
 
 /**
  * The main path on the free mock agents: plan an experiment, start it, read the verdict,
@@ -6,7 +7,7 @@ import { expect, test } from '@playwright/test';
  */
 test('plans, runs and inspects a mock experiment', async ({ page }) => {
   await page.goto('/experiments/new?baseline=mock-sloppy&candidate=mock-careful&suite=agency-core');
-  await expect(page.getByRole('heading', { name: 'New experiment' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plan experiment' })).toBeVisible();
 
   // The name is suggested from the plan; the hypothesis must be written by hand.
   await expect(page.getByLabel('Name')).toHaveValue(
@@ -18,7 +19,7 @@ test('plans, runs and inspects a mock experiment', async ({ page }) => {
   await page.getByLabel('Trials per task').fill('1');
   await expect(page.getByText('Free', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Review and start' }).click();
+  await page.getByRole('button', { name: 'Review run plan' }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText('Mock agent (careful)');
   await dialog.getByRole('button', { name: 'Start experiment' }).click();
@@ -40,5 +41,90 @@ test('plans, runs and inspects a mock experiment', async ({ page }) => {
   await page.waitForURL(/\/runs\/[0-9a-f-]{36}/);
   await expect(page.getByRole('heading', { name: 'Checks' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Trace' })).toBeVisible();
-  await expect(page.getByText(/model call/)).toBeVisible();
+  await expect(page.getByText(/model call/).first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'Task snapshot' }).click();
+  await expect(page.getByText('Experiment snapshot', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Task prompt' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open experiment' })).toBeVisible();
+});
+
+test('shows an active real experiment before its first charge and keeps offline runs out of history', async ({
+  page,
+}) => {
+  const queued = {
+    id: '2bdcd67c-7208-4703-8f0f-4393d80f3b31',
+    name: 'Queued real comparison',
+    hypothesis: 'The candidate improves the pass rate.',
+    suiteId: 'agency-core',
+    baselineConfigId: 'haiku-baseline',
+    candidateConfigId: 'haiku-playbook',
+    usesRealModel: true,
+    trialsPerTask: 1,
+    budgetUsd: 1,
+    spentUsd: 0,
+    status: 'queued',
+    createdAt: new Date().toISOString(),
+    startedAt: null,
+    finishedAt: null,
+    progress: {
+      total: 2,
+      queued: 2,
+      running: 0,
+      finished: 0,
+      passed: 0,
+      failed: 0,
+      errored: 0,
+      cancelled: 0,
+    },
+    result: null,
+  } satisfies ExperimentSummary;
+  await page.route('**/api/experiments', async (route) => {
+    const response = await route.fetch();
+    const experiments = (await response.json()) as ExperimentSummary[];
+    await route.fulfill({
+      response,
+      json: [
+        queued,
+        {
+          ...queued,
+          id: '1560919f-feac-4051-8b7c-e3c0490cb070',
+          name: 'Offline QA comparison',
+          usesRealModel: false,
+        },
+        ...experiments,
+      ],
+    });
+  });
+  await page.goto('/experiments');
+  const active = page.getByRole('region', { name: 'In progress' });
+  await expect(active.getByRole('link', { name: queued.name })).toHaveAttribute(
+    'href',
+    `/experiments/${queued.id}`,
+  );
+  await expect(page.getByRole('link', { name: 'Offline QA comparison' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Paid comparisons' })).toBeVisible();
+});
+
+test('waits for the saved task selection before estimating a copied plan', async ({ page }) => {
+  const memoryStudy = '94feae33-a3c5-4d90-8dfb-b84a2e739708';
+  let finishLoading!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finishLoading = resolve;
+  });
+  await page.route(`**/api/experiments/${memoryStudy}/definition`, async (route) => {
+    const response = await route.fetch();
+    const definition = (await response.json()) as ExperimentDefinitionView;
+    await loading;
+    await route.fulfill({ response, json: { ...definition, tasks: definition.tasks.slice(0, 2) } });
+  });
+  await page.goto(`/experiments/new?from=${memoryStudy}`);
+  try {
+    await expect(page.getByText('Loading the saved run plan…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Review run plan' })).toHaveCount(0);
+  } finally {
+    finishLoading();
+  }
+  await expect(page.getByText('2 of 10 tasks selected')).toBeVisible();
+  await expect(page.getByText('2 tasks × 3 trials × 2 setups')).toBeVisible();
 });

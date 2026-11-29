@@ -111,6 +111,8 @@ export const ExperimentSummarySchema = z.object({
   suiteId: z.string(),
   baselineConfigId: z.string(),
   candidateConfigId: z.string(),
+  /** Either frozen setup uses a real provider, even before a charge is recorded. */
+  usesRealModel: z.boolean(),
   trialsPerTask: z.number().int(),
   budgetUsd: z.number(),
   spentUsd: z.number(),

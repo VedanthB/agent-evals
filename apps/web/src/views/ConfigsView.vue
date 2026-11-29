@@ -1,118 +1,131 @@
 <script setup lang="ts">
-import { Copy, Plus } from '@lucide/vue';
+import { agentDisplayName } from '@/lib/display-names';
+import { ArrowRight, Bot, Plus } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
-import TableSkeleton from '@/components/common/TableSkeleton.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
 import { providerLabel } from '@/lib/labels';
-import { useConfigs } from '@/lib/queries';
-import { useRowLink } from '@/lib/row-link';
+import { isSetupExperiment, registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
 
-const openRow = useRowLink();
-const configs = useConfigs();
+const { configs, experiments, paidConfigs, paidExperiments } = usePaidStudy();
+const usedIn = (id: string) =>
+  sortStudy(
+    paidExperiments.value.filter(
+      (e) => !isSetupExperiment(e) && (e.baselineConfigId === id || e.candidateConfigId === id),
+    ),
+  );
 </script>
 
 <template>
   <PageHeader
-    :crumbs="[{ label: 'Configs' }]"
-    title="Configs"
-    description="An agent config fixes the model, reasoning, toolsets, skills, memory and turn limit. Experiments compare two of them."
+    :crumbs="[{ label: 'Agents' }]"
+    title="Agents"
+    description="An agent setup tells Hermes which model, tools, skills and memory to use. These setups have recorded paid runs."
   >
     <template #actions>
-      <Button as-child>
-        <RouterLink to="/configs/new"><Plus /> New config</RouterLink>
-      </Button>
+      <Button as-child
+        ><RouterLink to="/configs/new"><Plus /> New agent setup</RouterLink></Button
+      >
     </template>
   </PageHeader>
 
   <PageBody>
-    <TableSkeleton v-if="configs.isPending.value" :columns="6" />
     <ErrorState
-      v-else-if="configs.isError.value"
-      what="configs"
-      :error="configs.error.value"
-      @retry="configs.refetch()"
+      v-if="configs.isError.value || experiments.isError.value"
+      what="the paid agent setups"
+      :error="configs.error.value ?? experiments.error.value"
+      @retry="
+        () => {
+          configs.refetch();
+          experiments.refetch();
+        }
+      "
     />
-    <div v-else-if="configs.data.value" class="overflow-hidden rounded-lg border bg-card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Config</TableHead>
-            <TableHead>Model</TableHead>
-            <TableHead>Skills</TableHead>
-            <TableHead>Memory</TableHead>
-            <TableHead class="text-right">Max turns</TableHead>
-            <TableHead>Source</TableHead>
-            <TableHead class="w-12"><span class="sr-only">Actions</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow
-            v-for="config in configs.data.value"
-            :key="config.id"
-            class="cursor-pointer"
-            @click="openRow($event, `/configs/${config.id}`)"
-          >
-            <TableCell class="max-w-72">
+    <div v-else-if="configs.isPending.value || experiments.isPending.value" class="space-y-2">
+      <Skeleton v-for="n in 4" :key="n" class="h-24 w-full" />
+    </div>
+    <Empty v-else-if="!paidConfigs.length" class="rounded-lg border border-dashed bg-card py-16">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><Bot /></EmptyMedia>
+        <EmptyTitle>No paid agent setups yet</EmptyTitle>
+        <EmptyDescription
+          >Agent setups appear here when a paid experiment uses them.</EmptyDescription
+        >
+      </EmptyHeader>
+    </Empty>
+    <section v-else aria-label="Agent setups used in paid runs">
+      <ul class="divide-y rounded-xl border bg-card">
+        <li
+          v-for="config in paidConfigs"
+          :key="config.id"
+          class="grid min-w-0 items-start gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(7rem,0.65fr)] lg:gap-6"
+        >
+          <div class="min-w-0">
+            <h2 class="text-base">
               <RouterLink
                 :to="`/configs/${config.id}`"
-                class="block truncate font-medium hover:underline"
-                >{{ config.name }}</RouterLink
+                class="inline-flex items-center gap-2.5 break-words hover:text-primary-strong"
               >
-              <span class="font-mono text-xs text-muted-foreground">{{ config.id }}</span>
-            </TableCell>
-            <TableCell>
-              <span class="font-mono text-[13px]">{{ config.definition.model.id }}</span>
-              <span class="block text-xs text-muted-foreground">
-                {{ providerLabel[config.definition.model.provider] }}
-                <template v-if="config.definition.model.reasoning.enabled">
-                  · reasoning {{ config.definition.model.reasoning.effort ?? 'on' }}</template
+                {{ agentDisplayName(config.id, config.name) }}
+                <ArrowRight class="size-4 shrink-0" aria-hidden="true" />
+              </RouterLink>
+            </h2>
+            <p class="mt-1 max-w-[65ch] text-pretty text-muted-foreground">
+              {{ config.definition.description }}
+            </p>
+          </div>
+          <dl class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+            <dt class="text-muted-foreground">Model</dt>
+            <dd class="min-w-0 break-words font-mono text-xs leading-5">
+              {{ config.definition.model.id }}
+              <span class="sr-only">{{ providerLabel[config.definition.model.provider] }}</span>
+            </dd>
+            <dt class="text-muted-foreground">Skill</dt>
+            <dd class="min-w-0 break-words">{{ config.definition.skills.join(', ') || 'None' }}</dd>
+            <dt class="text-muted-foreground">Memory</dt>
+            <dd>{{ config.definition.memory === 'on' ? 'On' : 'Off' }}</dd>
+          </dl>
+          <div v-if="usedIn(config.id).length" class="min-w-0 space-y-2">
+            <p class="text-sm text-muted-foreground">Comparisons</p>
+            <div class="flex flex-wrap gap-1.5">
+              <Badge
+                v-for="experiment in usedIn(config.id)"
+                :key="experiment.id"
+                variant="outline"
+                class="max-w-full whitespace-normal"
+                as-child
+              >
+                <RouterLink
+                  :to="`/experiments/${experiment.id}`"
+                  :aria-label="experiment.name"
+                  class="min-h-6 break-words hover:bg-primary-soft"
                 >
-              </span>
-            </TableCell>
-            <TableCell class="font-mono text-[13px]">
-              <span v-if="config.definition.skills.length">{{
-                config.definition.skills.join(', ')
-              }}</span>
-              <span v-else class="font-sans text-muted-foreground">None</span>
-            </TableCell>
-            <TableCell :class="config.definition.memory === 'on' ? '' : 'text-muted-foreground'">
-              {{ config.definition.memory === 'on' ? 'On' : 'Off' }}
-            </TableCell>
-            <TableCell class="text-right tabular-nums">{{ config.definition.maxTurns }}</TableCell>
-            <TableCell>
-              <Badge variant="outline" class="font-normal text-muted-foreground">
-                {{ config.source === 'file' ? 'File' : 'Created here' }}
+                  {{ registeredStudy(experiment.id)?.code ?? experiment.name }}
+                </RouterLink>
               </Badge>
-            </TableCell>
-            <TableCell>
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon-sm" as-child>
-                    <RouterLink
-                      :to="`/configs/new?from=${config.id}`"
-                      :aria-label="`Duplicate ${config.name}`"
-                      ><Copy
-                    /></RouterLink>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Duplicate</TooltipContent>
-              </Tooltip>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+    <p
+      v-if="!configs.isPending.value && !configs.isError.value && !experiments.isError.value"
+      class="text-muted-foreground"
+    >
+      Newly saved setups are available when you
+      <RouterLink to="/experiments/new" class="font-medium text-primary-strong hover:underline">
+        plan an experiment</RouterLink
+      >.
+    </p>
   </PageBody>
 </template>
