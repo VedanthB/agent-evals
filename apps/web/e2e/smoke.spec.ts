@@ -51,7 +51,7 @@ test('plans, runs and inspects a mock experiment', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Open experiment' })).toBeVisible();
 });
 
-test('shows active and recorded experiments together and excludes development runs', async ({
+test('keeps real experiments visible after a failure before billing and excludes development runs', async ({
   page,
 }) => {
   const queued = {
@@ -108,6 +108,14 @@ test('shows active and recorded experiments together and excludes development ru
           status: 'completed',
           spentUsd: 0.1,
         },
+        {
+          ...queued,
+          id: '91c5ad2b-70e6-42e1-a6c7-2998d0dca127',
+          name: 'Experiment that failed before billing',
+          status: 'completed',
+          finishedAt: queued.createdAt,
+          progress: { ...queued.progress, queued: 0, finished: 2, errored: 2 },
+        },
         ...experiments,
       ],
     });
@@ -119,6 +127,9 @@ test('shows active and recorded experiments together and excludes development ru
     `/experiments/${queued.id}`,
   );
   await expect(history.getByRole('link', { name: 'Newly completed experiment' })).toBeVisible();
+  await expect(
+    history.getByRole('link', { name: 'Experiment that failed before billing' }),
+  ).toBeVisible();
   await expect(history.getByRole('link', { name: 'Offline QA comparison' })).toHaveCount(0);
   await expect(history.getByRole('link', { name: 'Development validation run' })).toHaveCount(0);
   await expect(history.getByRole('combobox')).toHaveCount(0);

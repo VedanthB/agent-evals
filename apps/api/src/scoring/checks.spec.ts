@@ -112,6 +112,16 @@ describe('answer checks', () => {
     expect(result.passed).toBe(true);
   });
 
+  it.each([
+    [{ records: {} }, '{"records":[]}'],
+    [{ records: [] }, '{"records":{}}'],
+  ] as const)('rejects the wrong JSON container type', async (expected, reply) => {
+    const result = await score([{ id: 'json', type: 'answer', match: 'json', expected }], {
+      finalResponse: reply,
+    });
+    expect(result.passed).toBe(false);
+  });
+
   it('fails when there is no reply', async () => {
     const result = await score([
       { id: 'answer', type: 'answer', match: 'contains', expected: 'x' },

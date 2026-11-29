@@ -59,7 +59,7 @@ the earlier suites.
 4. **Plan experiment** starts with an editable example or a blank form. Write your
    hypothesis, choose two setups and the tasks, set trials and a budget, then select
    **Review run plan**. **Start experiment** in the confirmation queues the work and
-   adds it to **In progress** on the Experiments page.
+   adds it to the **Experiments** list.
 5. **Experiment report** shows what changed, each setup’s pass rate and cost, and the
    estimate of uncertainty. Setup shows the frozen versions.
 6. **Run inspector** opens from any square in an experiment’s Tasks tab. Follow the checks,
@@ -92,20 +92,22 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 
 ## What was asked, and where it is
 
-| The brief asks for                        | Where                                                                                                                                                |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                                                           |
-| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                                                         |
-| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                                                           |
-| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                                                          |
-| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                                                        |
-| A single local command                    | `docker compose up --build`                                                                                                                          |
-| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).                                     |
-| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                                                   |
-| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)                                  |
+| The brief asks for                        | Where                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                                           |
+| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                                         |
+| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                                           |
+| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                                          |
+| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                                        |
+| A single local command                    | `docker compose up --build`                                                                                                          |
+| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).                     |
+| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                                   |
+| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)                  |
 | Video of the working system | Shared separately. |
 
 ## Architecture
+
+[Engineering architecture and diagram](docs/ARCHITECTURE.md)
 
 ```
 browser ── Vue 3 app ──▶ NestJS API ──▶ PostgreSQL ◀── NestJS worker ──▶ hermes_runner.py ──▶ Hermes Agent ──▶ Claude API
@@ -163,12 +165,12 @@ I built it as a team of one, with AI as the force multiplier.
 - **Product and design first.** Before building screens I wrote down who it is for and what it
   must not be ([PRODUCT.md](apps/web/PRODUCT.md)), a design system
   ([apps/web/DESIGN.md](apps/web/DESIGN.md)), and a design doc whose decision log records what
-  I chose and what I cut, with reasons: no task editor (tasks are files, reviewed like code),
-  two configs per experiment rather than many, polling rather than server-sent events, and no
-  LLM judge (checks are mechanical).
+  I chose and why. Each experiment compares two setups. The UI polls for live progress,
+  and code checks each result. The built-in tasks are versioned as files, and the task editor
+  supports adding small text and CSV tasks from the browser.
 - **AI for the breadth.** I defined the problem, the architecture and the acceptance criteria;
-  Claude Code did most of the typing under that bar, and I verified the behaviour in the
-  running app and in tests.
+  Claude Code did most of the implementation. Codex helped audit and simplify the submission.
+  I verified the behaviour in the running app and in tests.
 - **Review as a loop, not a gate.** Each phase was reviewed by separate AI agent sessions that
   saw the code (or screenshots) but not my conclusions: a whole-repo code review, a UI review
   with axe-core and keyboard checks, and a four-role review (hiring panel, staff engineer,

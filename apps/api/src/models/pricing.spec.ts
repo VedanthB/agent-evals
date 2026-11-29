@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModelPricing } from '@agent-evals/contracts';
+import { loadAppConfig } from '../config/app-config.js';
+import { ModelsService } from './models.service.js';
 import { ANTHROPIC_MODELS } from './anthropic-models.js';
 import { rateCardFor, stepUsages, usageCostUsd, type TokenCounts } from './pricing.js';
 
@@ -97,6 +99,32 @@ describe('the Anthropic price table', () => {
       ];
       for (const card of cards)
         expect(card.cacheWritePerMillion).toBeCloseTo(card.inputPerMillion * 1.25, 9);
+    }
+  });
+});
+
+describe('OpenRouter planning prices', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps explicitly free models and excludes models without two valid base rates', async () => {
+    const makeModel = (id: string, pricing: Record<string, string>) => ({
+      id,
+      supported_parameters: ['tools'],
+      pricing,
+    });
+    const upstream = [
+      makeModel('test/free', { prompt: '0', completion: '0' }),
+      makeModel('test/paid', { prompt: '0.000001', completion: '0.000002' }),
+      makeModel('test/missing', { completion: '0.000002' }),
+      makeModel('test/invalid', { prompt: '0', completion: 'unknown' }),
+      makeModel('test/negative', { prompt: '-0.000001', completion: '0' }),
+    ];
+    vi.stubGlobal('fetch', async () => Response.json({ data: upstream }));
+    const models = new ModelsService(loadAppConfig({ DATABASE_URL: 'test-only' }));
+    expect(await models.estimatedRunCostUsd('test/free', 'openrouter')).toBe(0);
+    expect(await models.estimatedRunCostUsd('test/paid', 'openrouter')).toBeCloseTo(0.126, 9);
+    for (const model of ['test/missing', 'test/invalid', 'test/negative']) {
+      expect(await models.estimatedRunCostUsd(model, 'openrouter')).toBeNull();
     }
   });
 });

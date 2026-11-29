@@ -246,7 +246,7 @@ Every run ends in exactly one outcome:
 
 Errored runs are retried automatically, then excluded from the statistics. The report shows the errored rate for each config. It also shows a sensitivity analysis that counts errored runs as failures, and says whether the verdict changes.
 
-Each check stores its evidence: expected against actual, the script's output, the offending tool call with a link to that step of the trace, or the judge's rationale. The run inspector is built from that evidence.
+Each check stores evidence such as expected and actual values, checker output, or a matching tool call. The run inspector shows this evidence alongside the trace and captured files.
 
 ### 6.4 Task self-tests
 

@@ -9,7 +9,6 @@ export { default as CommandInput } from './CommandInput.vue';
 export { default as CommandItem } from './CommandItem.vue';
 export { default as CommandList } from './CommandList.vue';
 export { default as CommandSeparator } from './CommandSeparator.vue';
-export { default as CommandShortcut } from './CommandShortcut.vue';
 
 export const [useCommand, provideCommandContext] = createContext<{
   allItems: Ref<Map<string, string>>;

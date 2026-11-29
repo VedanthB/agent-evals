@@ -77,8 +77,8 @@ always first.
   two pilot trials, and E3's suite is not reworked for difficulty at all, so the pilot can't
   shape the headline. Every change is logged below. Pilot runs are excluded from the analysis.
 - **No separate Sonnet cost check.** It was planned as five Sonnet tasks before E3; the smoke
-  test measured a Sonnet run instead, and every experiment has a hard budget (see the change
-  log).
+  test measured a Sonnet run instead. Each experiment has a scheduler budget that limits
+  new work. Attempts already in flight can exceed their reservations. [Cost limits](COSTS.md)
 - **E3 stays on agency-core.** The skills and memory suites would dilute it: both arms lack the
   skill and the memory by design. More E3 power comes only from new core tasks written and
   hashed before the pilot.

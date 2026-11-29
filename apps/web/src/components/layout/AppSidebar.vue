@@ -24,7 +24,7 @@ import BrandMark from './BrandMark.vue';
 import SystemStatus from './SystemStatus.vue';
 
 const route = useRoute();
-const { experiments, configs, activeExperiments, paidHistory } = usePaidStudy();
+const { experiments, configs, activeExperiments, history } = usePaidStudy();
 const taskIndex = useTaskIndex();
 
 interface NavItem {
@@ -44,9 +44,7 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
         to: '/experiments',
         label: 'Experiments',
         icon: FlaskConical,
-        count: experiments.data.value
-          ? paidHistory.value.length + activeExperiments.value.length
-          : undefined,
+        count: experiments.data.value ? history.value.length : undefined,
         running: activeExperiments.value.length,
       },
     ],

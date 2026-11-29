@@ -7,31 +7,27 @@ export function isPaidExperiment(experiment: ExperimentSummary): boolean {
   return experiment.spentUsd > 0;
 }
 
+function isActive(experiment: ExperimentSummary): boolean {
+  return experiment.status === 'running' || experiment.status === 'queued';
+}
+
 export function usePaidStudy() {
   const experiments = useExperiments();
   const configs = useConfigs();
-  const paidExperiments = computed(() => (experiments.data.value ?? []).filter(isPaidExperiment));
-  const activeExperiments = computed(() =>
-    (experiments.data.value ?? []).filter(
-      (experiment) =>
-        experiment.usesRealModel &&
-        (experiment.status === 'running' || experiment.status === 'queued'),
-    ),
+  const realExperiments = computed(() =>
+    (experiments.data.value ?? []).filter((experiment) => experiment.usesRealModel),
   );
-  const paidHistory = computed(() =>
-    paidExperiments.value.filter(
-      (experiment) => experiment.status !== 'running' && experiment.status !== 'queued',
-    ),
+  const paidExperiments = computed(() => realExperiments.value.filter(isPaidExperiment));
+  const activeExperiments = computed(() => realExperiments.value.filter(isActive));
+  const finishedExperiments = computed(() =>
+    realExperiments.value.filter((experiment) => !isActive(experiment)),
   );
-  const paidConfigs = computed(() => {
-    const ids = new Set(
-      paidExperiments.value.flatMap((e) => [e.baselineConfigId, e.candidateConfigId]),
-    );
-    return (configs.data.value ?? []).filter(
-      (config) => ids.has(config.id) && config.definition.model.provider !== 'mock',
-    );
-  });
-  return { experiments, configs, activeExperiments, paidExperiments, paidHistory, paidConfigs };
+  const paidHistory = computed(() => finishedExperiments.value.filter(isPaidExperiment));
+  const history = computed(() => [
+    ...activeExperiments.value,
+    ...sortStudy(finishedExperiments.value),
+  ]);
+  return { experiments, configs, activeExperiments, paidExperiments, paidHistory, history };
 }
 
 /** These IDs identify the frozen runs documented in docs/EXPERIMENT.md, including on import. */

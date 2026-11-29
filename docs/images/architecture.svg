@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 724" width="1280" height="724" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Evals system architecture</title>
+  <desc id="desc">The Vue frontend calls the NestJS API, which saves experiments and queued runs in PostgreSQL. A separate NestJS worker claims a run, invokes Python and Hermes, and grades the finished workspace. Hermes calls a model provider. The worker saves the run evidence in PostgreSQL, and the API serves the report from it. Startup loads task fixtures and saved results into the local application.</desc>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M1 1l6 3-6 3" fill="none" stroke="#9bb0c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: "Helvetica Neue", Arial, sans-serif; }
+      .heading { fill: #f6f8fe; font-weight: 700; }
+      .copy { fill: #bfcde0; font-size: 17px; }
+      .label { font-weight: 700; font-size: 14px; letter-spacing: 1.4px; }
+      .wire { fill: none; stroke: #9bb0c9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#arrow); }
+      .both { marker-start: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1280" height="724" rx="20" fill="#0d1422"/>
+  <text x="38" y="64" class="heading" font-size="38">Agent Evals</text>
+  <text x="38" y="99" class="copy" font-size="19">From a saved experiment to graded evidence</text>
+
+  <rect x="313" y="134" width="929" height="432" rx="18" fill="#111b2c" stroke="#425269" stroke-dasharray="6 6"/>
+  <text x="333" y="165" class="label" fill="#b4c5dc">LOCAL DOCKER COMPOSE STACK</text>
+
+  <rect x="38" y="188" width="216" height="142" rx="13" fill="#162943" stroke="#537cba"/>
+  <text x="58" y="217" class="label" fill="#a2c5ff">BROWSER</text>
+  <text x="58" y="252" class="heading" font-size="25">Vue 3</text>
+  <text x="58" y="282" class="copy">Plan a comparison</text>
+  <text x="58" y="306" class="copy">Inspect reports and files</text>
+
+  <rect x="333" y="188" width="226" height="142" rx="13" fill="#162943" stroke="#537cba"/>
+  <text x="353" y="217" class="label" fill="#a2c5ff">HTTP SERVICE</text>
+  <text x="353" y="252" class="heading" font-size="25">NestJS API</text>
+  <text x="353" y="282" class="copy">Validate and queue runs</text>
+  <text x="353" y="306" class="copy">Build reports on read</text>
+
+  <rect x="640" y="188" width="229" height="142" rx="13" fill="#292241" stroke="#8d77ba"/>
+  <text x="660" y="217" class="label" fill="#d7c4ff">DURABLE STORAGE</text>
+  <text x="660" y="252" class="heading" font-size="25">PostgreSQL</text>
+  <text x="660" y="282" class="copy">Snapshots and run queue</text>
+  <text x="660" y="306" class="copy">Events, scores, and files</text>
+
+  <rect x="956" y="188" width="266" height="142" rx="13" fill="#133333" stroke="#4c9f93"/>
+  <text x="976" y="217" class="label" fill="#9de4d6">BACKGROUND PROCESS</text>
+  <text x="976" y="252" class="heading" font-size="25">NestJS worker</text>
+  <text x="976" y="282" class="copy">Claim and lease a run</text>
+  <text x="976" y="306" class="copy">Prepare a fresh workspace</text>
+
+  <path d="M262 262h63" class="wire both"/>
+  <path d="M567 262h65" class="wire both"/>
+  <path d="M877 262h71" class="wire both"/>
+
+  <rect x="333" y="406" width="226" height="132" rx="13" fill="#1b283c" stroke="#546780"/>
+  <text x="353" y="435" class="label" fill="#b4c5dc">STARTUP</text>
+  <text x="353" y="469" class="heading" font-size="23">Catalog + archive</text>
+  <text x="353" y="499" class="copy">Tasks, inputs, and setups</text>
+  <text x="353" y="522" class="copy">Bundled paid results</text>
+  <path d="M446 398v-60" class="wire"/>
+
+  <rect x="640" y="406" width="229" height="132" rx="13" fill="#133333" stroke="#4c9f93"/>
+  <text x="660" y="435" class="label" fill="#9de4d6">AFTER HERMES EXITS</text>
+  <text x="660" y="469" class="heading" font-size="23">Task grading</text>
+  <text x="660" y="499" class="copy">Files, reply, and trace</text>
+  <text x="660" y="522" class="copy">Save score and evidence</text>
+  <path d="M754 398v-60" class="wire"/>
+
+  <rect x="956" y="406" width="266" height="132" rx="13" fill="#362a21" stroke="#b78452"/>
+  <text x="976" y="435" class="label" fill="#ffd29d">PYTHON PER ATTEMPT</text>
+  <text x="976" y="469" class="heading" font-size="23">Hermes Agent</text>
+  <text x="976" y="499" class="copy">Model, tools, skill, memory</text>
+  <text x="976" y="522" class="copy">Prompt and tool loop</text>
+  <path d="M1090 338v60" class="wire both"/>
+  <path d="M1008 338v31H852v29" class="wire"/>
+
+  <rect x="956" y="606" width="266" height="90" rx="13" fill="#362a21" stroke="#b78452"/>
+  <text x="976" y="635" class="label" fill="#ffd29d">EXTERNAL INFERENCE</text>
+  <text x="976" y="670" class="heading" font-size="19">Anthropic / OpenRouter</text>
+  <path d="M1090 546v52" class="wire both"/>
+
+  <text x="38" y="630" class="label" fill="#b4c5dc">WHAT THE REVIEWER OPENS</text>
+  <text x="38" y="662" class="copy">Saved reports read scores from Postgres.</text>
+  <text x="38" y="688" class="copy">The run view links the grade to the output and check evidence.</text>
+</svg>

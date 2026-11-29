@@ -48,7 +48,7 @@ ENV NODE_ENV=production \
 RUN mkdir -p /opt/agent-evals-runner /var/lib/agent-evals \
     && cp /app/runner/hermes_runner.py /opt/agent-evals-runner/ \
     && chmod 755 /opt/agent-evals-runner && chmod 644 /opt/agent-evals-runner/hermes_runner.py \
-    && for slot in 0 1 2 3 4 5 6 7; do \
+    && for slot in $(seq 0 15); do \
          useradd --uid $((20000 + slot)) --no-create-home --shell /usr/sbin/nologin "agent-slot-${slot}"; \
        done \
     && chmod 711 /var/lib/agent-evals \

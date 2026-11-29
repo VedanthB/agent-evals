@@ -21,15 +21,17 @@ import {
 } from '@/components/ui/command';
 import { commandMenuOpen } from '@/lib/command-menu';
 import { taskPath } from '@/lib/paths';
-import { registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { registeredStudy, usePaidStudy } from '@/lib/paid-study';
 import { useTaskCatalog } from '@/components/tasks/task-catalog';
 import { computed } from 'vue';
 
 /** ⌘K / Ctrl+K: jump to any page, experiment, agent or task by typing part of its name. */
 const router = useRouter();
-const { activeExperiments, paidHistory, paidConfigs } = usePaidStudy();
+const { configs, history } = usePaidStudy();
 const tasks = useTaskCatalog({ includeHistory: commandMenuOpen }).tasks;
-const experiments = computed(() => [...activeExperiments.value, ...sortStudy(paidHistory.value)]);
+const agentSetups = computed(() =>
+  (configs.data.value ?? []).filter((config) => config.definition.model.provider !== 'mock'),
+);
 
 onKeyStroke('k', (event) => {
   if (!(event.metaKey || event.ctrlKey)) return;
@@ -85,9 +87,9 @@ function go(to: string) {
         </CommandItem>
       </CommandGroup>
       <CommandSeparator />
-      <CommandGroup v-if="experiments.length" heading="Experiments">
+      <CommandGroup v-if="history.length" heading="Experiments">
         <CommandItem
-          v-for="experiment in experiments"
+          v-for="experiment in history"
           :key="experiment.id"
           :value="`experiment ${experiment.name} ${experiment.id}`"
           @select="go(`/experiments/${experiment.id}`)"
@@ -98,9 +100,9 @@ function go(to: string) {
           }}</span>
         </CommandItem>
       </CommandGroup>
-      <CommandGroup v-if="paidConfigs.length" heading="Agents">
+      <CommandGroup v-if="agentSetups.length" heading="Agents">
         <CommandItem
-          v-for="config in paidConfigs"
+          v-for="config in agentSetups"
           :key="config.id"
           :value="`config ${agentDisplayName(config.id, config.name)} ${config.id}`"
           @select="go(`/configs/${config.id}`)"

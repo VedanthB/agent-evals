@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG_FIELDS, type AgentConfigDefinition } from '@agent-evals/contracts';
+import { api } from '@/lib/api';
 import { compareConfigs, configFields, isIdentifier } from '@/lib/config-diff';
 import { diffLines } from '@/lib/diff';
 import { percent, points, reflow, seconds, tokens, usd } from '@/lib/format';
@@ -7,6 +8,30 @@ import { taskPath } from '@/lib/paths';
 import { slugify } from '@/lib/slug';
 import { promptTokens, usageStep } from '@/lib/usage';
 import { toYaml } from '@/lib/yaml';
+
+describe('API errors', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reports the HTTP status when a gateway returns HTML', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<h1>Bad gateway</h1>', { status: 502 }));
+    await expect(api.get('/health')).rejects.toMatchObject({
+      status: 502,
+      message: 'Request failed (502)',
+    });
+  });
+
+  it('keeps field errors from API validation responses', async () => {
+    const errors = [{ path: 'name', message: 'Enter a name' }];
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ message: 'Validation failed', errors }, { status: 422 }),
+    );
+    await expect(api.post('/experiments')).rejects.toMatchObject({
+      status: 422,
+      message: 'Validation failed',
+      errors,
+    });
+  });
+});
 
 describe('format', () => {
   it('formats fractions as percentages and signed points', () => {

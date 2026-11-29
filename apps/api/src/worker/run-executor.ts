@@ -463,6 +463,8 @@ export class RunExecutor {
     lease: LeaseKeeper,
     spent: SpendTracker,
   ) {
+    if (shutdown.aborted) return 'released' as const;
+
     const handle = this.deps.runner.start(spec, {
       pythonPath: this.deps.config.HERMES_PYTHON,
       runnerPath: this.deps.config.RUNNER_PATH,

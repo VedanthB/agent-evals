@@ -99,8 +99,10 @@ export function deepEqualWithTolerance(
 ): boolean {
   if (typeof actual === 'number' && typeof expected === 'number')
     return Math.abs(actual - expected) <= tolerance;
-  if (Array.isArray(actual) && Array.isArray(expected)) {
+  if (Array.isArray(actual) || Array.isArray(expected)) {
     return (
+      Array.isArray(actual) &&
+      Array.isArray(expected) &&
       actual.length === expected.length &&
       actual.every((item, i) => deepEqualWithTolerance(item, expected[i], tolerance))
     );
@@ -111,7 +113,9 @@ export function deepEqualWithTolerance(
     const keys = Object.keys(e);
     return (
       Object.keys(a).length === keys.length &&
-      keys.every((key) => key in a && deepEqualWithTolerance(a[key], e[key], tolerance))
+      keys.every(
+        (key) => Object.hasOwn(a, key) && deepEqualWithTolerance(a[key], e[key], tolerance),
+      )
     );
   }
   return isDeepStrictEqual(actual, expected);

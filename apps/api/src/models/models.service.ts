@@ -45,9 +45,10 @@ const MOCK_MODEL: ModelInfo = {
   },
 };
 
-function perMillion(value: string | undefined): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? Math.round(parsed * 1e6 * 1e6) / 1e6 : 0;
+function perMillion(value: string | undefined): number | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const converted = Number(value) * 1_000_000;
+  return Number.isFinite(converted) && converted >= 0 ? converted : null;
 }
 
 /**
@@ -103,19 +104,26 @@ export class ModelsService {
       const body = (await response.json()) as { data?: OpenRouterModel[] };
       return (body.data ?? [])
         .filter((model) => (model.supported_parameters ?? []).includes('tools'))
-        .map((model) => ({
-          id: model.id,
-          name: model.name ?? model.id,
-          provider: 'openrouter' as const,
-          contextLength: model.context_length ?? 0,
-          supportsTools: true,
-          pricing: {
-            inputPerMillion: perMillion(model.pricing?.prompt),
-            outputPerMillion: perMillion(model.pricing?.completion),
-            cacheReadPerMillion: perMillion(model.pricing?.input_cache_read),
-            cacheWritePerMillion: perMillion(model.pricing?.input_cache_write),
-          },
-        }));
+        .flatMap((model): ModelInfo[] => {
+          const inputPerMillion = perMillion(model.pricing?.prompt);
+          const outputPerMillion = perMillion(model.pricing?.completion);
+          if (inputPerMillion === null || outputPerMillion === null) return [];
+          return [
+            {
+              id: model.id,
+              name: model.name ?? model.id,
+              provider: 'openrouter',
+              contextLength: model.context_length ?? 0,
+              supportsTools: true,
+              pricing: {
+                inputPerMillion,
+                outputPerMillion,
+                cacheReadPerMillion: perMillion(model.pricing?.input_cache_read) ?? 0,
+                cacheWritePerMillion: perMillion(model.pricing?.input_cache_write) ?? 0,
+              },
+            },
+          ];
+        });
     } catch (error) {
       this.logger.warn(
         `OpenRouter model list unavailable, using the bundled snapshot: ${String(error)}`,

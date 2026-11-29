@@ -98,7 +98,7 @@ State is never carried by colour alone: every badge and cell has an icon or patt
 
 ## Components
 
-From shadcn-vue: Sidebar, Breadcrumb, Button, Badge, Table, Tabs, Tooltip, Hover Card, Dialog, Alert Dialog, Sheet, Select, Input, Textarea, Switch, Checkbox, Toggle Group, Skeleton, Progress, Scroll Area, Collapsible, Dropdown Menu, Empty, Alert, Sonner.
+Reusable shadcn-vue primitives live in `src/components/ui`. Product-level components compose them under `src/components`.
 
 Product components (`src/components`), each a single responsibility:
 
@@ -112,7 +112,7 @@ Product components (`src/components`), each a single responsibility:
 | `ConfigDiff`                                 | What changed between the two configs                                                            |
 | `TraceTimeline`                              | Prompt, reasoning, tool calls with arguments and results, final reply                           |
 | `ChecksList`                                 | Checks with evidence, failed ones first                                                         |
-| `WorkspaceFiles`                             | The files the agent left, as a tree with a viewer                                               |
+| `FileBrowser`                                | The files the agent left, as a tree with a viewer                                               |
 | `InfoTip`                                    | One-sentence explanations on hover, focus, click and tap, each with a specific accessible name  |
 | `TaskDetails`, `TaskSheet`                   | The prompt and scoring criteria from a paid experiment's saved task definition                  |
 | `SearchInput`                                | Search field with a clear button and Escape to clear                                            |

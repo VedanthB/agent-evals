@@ -80,12 +80,6 @@ export function reflow(text: string): string {
   return out.join('\n');
 }
 
-/** "+23 pts (95% CI +9 to +37)". */
-export function intervalText(estimate: number, low: number | null, high: number | null): string {
-  if (low === null || high === null) return points(estimate);
-  return `${points(estimate)} (95% CI ${points(low, 0, false)} to ${points(high, 0, false)})`;
-}
-
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 /** "3 minutes ago", falling back to a date after a week. */
@@ -117,8 +111,4 @@ export function dateTime(iso: string | null | undefined): string {
 /** `agency-core/dedupe-contacts` → `dedupe-contacts`. */
 export function taskSlug(taskId: string): string {
   return taskId.split('/').at(-1) ?? taskId;
-}
-
-export function shortId(id: string): string {
-  return id.slice(0, 8);
 }

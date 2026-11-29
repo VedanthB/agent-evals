@@ -19,7 +19,6 @@ import type {
   ModelInfo,
   RunDetailView,
   RunEventsPage,
-  RunOutcome,
   RunStatus,
   RunSummary,
   RuntimeInfo,
@@ -188,16 +187,6 @@ export function useConfigs() {
   return useQuery({ queryKey: queryKeys.configs, queryFn: () => api.get<ConfigRow[]>('/configs') });
 }
 
-/** The latest finished runs across experiments, e.g. the newest failures to look into. */
-export function useRecentRuns(outcome: RunOutcome | undefined, limit: number) {
-  return useQuery({
-    queryKey: ['runs', 'recent', outcome ?? 'any', limit] as const,
-    queryFn: () =>
-      api.get<RunSummary[]>(`/runs?limit=${limit}${outcome ? `&outcome=${outcome}` : ''}`),
-    refetchInterval: 10_000,
-  });
-}
-
 /** Every task's id, title, suite and tags: a few kilobytes, for search and run lists. */
 export function useTaskIndex() {
   return useQuery({
@@ -205,12 +194,6 @@ export function useTaskIndex() {
     queryFn: () => api.get<TaskSummary[]>('/tasks'),
     staleTime: 5 * 60 * 1000,
   });
-}
-
-/** Task titles by task id, from the task index. */
-export function useTaskTitles() {
-  const index = useTaskIndex();
-  return computed(() => new Map((index.data.value ?? []).map((task) => [task.id, task.title])));
 }
 
 export function useSuites({ includeInternal = false } = {}) {

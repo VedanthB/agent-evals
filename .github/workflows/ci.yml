@@ -38,11 +38,10 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - name: Unit tests and sample suite self-tests
+        run: pnpm test
       - name: API and worker against Postgres
         run: pnpm --filter @agent-evals/api test:e2e
-      - name: Task self-tests
-        run: pnpm --filter @agent-evals/api test:suites
 
   image:
     runs-on: ubuntu-latest

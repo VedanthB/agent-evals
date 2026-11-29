@@ -49,7 +49,7 @@ The verdict is honest about uncertainty. Results are compared per task, with tri
 
 ## Evidence on Hand
 
-- Real data comes from experiments the platform runs: offline mock-agent runs now, and real model runs once the paid experiments run.
+- The shipped workspace opens four paid Hermes experiments with their recorded evidence. The offline mock setups serve development and tests.
 - Sample suites live in `suites/`, configs in `configs/`, the playbook skill in `library/skills/`.
 - No customers, testimonials or benchmarks exist. None may be invented.
 

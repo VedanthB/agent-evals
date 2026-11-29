@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { FlaskConical, Plus } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import TableSkeleton from '@/components/common/TableSkeleton.vue';
@@ -14,10 +13,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
-import { sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { usePaidStudy } from '@/lib/paid-study';
 
-const { experiments, activeExperiments, paidHistory } = usePaidStudy();
-const history = computed(() => [...activeExperiments.value, ...sortStudy(paidHistory.value)]);
+const { experiments, history } = usePaidStudy();
 </script>
 
 <template>
