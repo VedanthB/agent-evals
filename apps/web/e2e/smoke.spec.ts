@@ -43,7 +43,9 @@ test('plans, runs and inspects a mock experiment', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Trace' })).toBeVisible();
   await expect(page.getByText(/model call/).first()).toBeVisible();
 
-  await page.getByRole('link', { name: 'Task snapshot' }).click();
+  const snapshot = page.getByRole('link', { name: 'Task snapshot' });
+  await expect(snapshot).toBeVisible();
+  await snapshot.click();
   await expect(page.getByText('Experiment snapshot', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Task prompt' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open experiment' })).toBeVisible();

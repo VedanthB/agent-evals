@@ -220,7 +220,7 @@ const changedSinceRun = computed(() => {
           <TooltipContent>Next run <kbd class="ml-1 font-mono">J</kbd></TooltipContent>
         </Tooltip>
       </div>
-      <Button v-if="task.data.value && experiment.data.value?.spentUsd" variant="outline" as-child>
+      <Button v-if="task.data.value" variant="outline" as-child>
         <RouterLink :to="{ path: taskPath(data.taskId), query: { experiment: experimentId } }">
           <Files aria-hidden="true" /> Task snapshot
         </RouterLink>
