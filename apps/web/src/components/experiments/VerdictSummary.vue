@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ChevronDown } from '@lucide/vue';
-import { EQUIVALENCE_MARGIN, type ExperimentReport } from '@agent-evals/contracts';
+import { EQUIVALENCE_MARGIN, type Arm, type ExperimentReport } from '@agent-evals/contracts';
+import ArmLabel from '@/components/common/ArmLabel.vue';
 import InfoTip from '@/components/common/InfoTip.vue';
 import VerdictBadge from '@/components/common/VerdictBadge.vue';
+import { agentDisplayName } from '@/lib/display-names';
 import { count, percent, points, usd } from '@/lib/format';
 import { verdict as verdictStyles } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import IntervalBar from './IntervalBar.vue';
 
 const props = defineProps<{ report: ExperimentReport }>();
+const arms: Arm[] = ['baseline', 'candidate'];
 
 const comparison = computed(() => props.report.comparison.passRate);
 const verdict = computed(() => comparison.value.verdict);
@@ -78,20 +81,6 @@ const explanation = computed(() => {
 const errored = computed(
   () => props.report.arms.baseline.runs.errored + props.report.arms.candidate.runs.errored,
 );
-const free = computed(() =>
-  (['baseline', 'candidate'] as const).every(
-    (arm) =>
-      props.report.arms[arm].modelId.startsWith('mock/') && !props.report.arms[arm].costUsd.mean,
-  ),
-);
-/** Relative change in cost per run, e.g. "+120%"; null when either side is unknown or zero. */
-const costChange = computed(() => {
-  const before = props.report.arms.baseline.costUsd.mean;
-  const after = props.report.arms.candidate.costUsd.mean;
-  if (!before || after === null) return null;
-  const change = Math.round(((after - before) / before) * 100);
-  return `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}%`;
-});
 const sensitivity = computed(() => props.report.comparison.erroredCountedAsFailed);
 const score = computed(() => props.report.comparison.score);
 </script>
@@ -133,23 +122,39 @@ const score = computed(() => props.report.comparison.score);
       </span>
     </p>
 
-    <div v-if="hasEstimate" class="mt-3 max-w-3xl">
-      <p v-if="comparison.n" class="mb-2 text-sm text-muted-foreground">
-        Baseline pass rate
-        <strong class="font-semibold text-foreground">{{
-          percent(report.arms.baseline.passRate.mean, 1)
-        }}</strong>
-        <span class="mx-1" aria-hidden="true">→</span>
-        candidate
-        <strong class="font-semibold text-foreground">{{
-          percent(report.arms.candidate.passRate.mean, 1)
-        }}</strong>
-      </p>
-    </div>
-
     <p class="mt-4 max-w-[65ch] text-base leading-relaxed text-pretty text-muted-foreground">
       {{ explanation }}
     </p>
+
+    <dl class="mt-5 grid grid-cols-2 divide-x border-y text-sm">
+      <div
+        v-for="arm in arms"
+        :key="arm"
+        class="min-w-0 space-y-1 py-3 first:pr-3 last:pl-3 sm:first:pr-4 sm:last:pl-4"
+      >
+        <dt class="space-y-0.5">
+          <ArmLabel :arm="arm" />
+          <span class="block font-medium wrap-anywhere">
+            {{ agentDisplayName(report.arms[arm].configId, report.arms[arm].configName) }}
+          </span>
+        </dt>
+        <dd
+          class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-muted-foreground tabular-nums"
+        >
+          <span v-if="report.arms[arm].passRate.n > 0">
+            <strong class="font-medium text-foreground">{{
+              percent(report.arms[arm].passRate.mean, 1)
+            }}</strong>
+            passed
+          </span>
+          <span v-else>{{ live ? 'Pass rate pending' : 'No paired pass rate' }}</span>
+          <span v-if="report.arms[arm].costUsd.mean !== null" class="whitespace-nowrap">
+            {{ usd(report.arms[arm].costUsd.mean) }} per run
+          </span>
+          <span v-else>Cost unrecorded</span>
+        </dd>
+      </div>
+    </dl>
 
     <div v-if="$slots.observation" class="mt-5 rounded-md bg-subtle px-4 py-3">
       <slot name="observation" />
@@ -245,25 +250,6 @@ const score = computed(() => props.report.comparison.score);
                   : 'verdict unchanged if counted as failures'
               }}
             </span>
-          </dd>
-        </div>
-        <div class="space-y-0.5">
-          <dt class="flex items-center gap-1 text-muted-foreground">
-            Cost per run
-            <InfoTip
-              label="About cost per run"
-              text="Mean model cost of a judged run in each config. Quality is only half the decision."
-            />
-          </dt>
-          <dd class="font-medium tabular-nums">
-            <template v-if="free">Free (mock model)</template>
-            <template v-else>
-              {{ usd(report.arms.baseline.costUsd.mean) }} →
-              {{ usd(report.arms.candidate.costUsd.mean) }}
-              <span v-if="costChange !== null" class="font-normal text-muted-foreground"
-                >({{ costChange }})</span
-              >
-            </template>
           </dd>
         </div>
         <div

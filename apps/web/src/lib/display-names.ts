@@ -15,6 +15,15 @@ const suites: Partial<Record<string, { name: string; purpose: string }>> = {
     purpose:
       'Tasks such as calculating cancellation fees and finding available appointments. The agent has to apply the client’s current facts and preferences.',
   },
+  'crm-operations': {
+    name: 'CRM operations benchmark',
+    purpose:
+      'A held-out benchmark across contact cleanup, reconciliation, scheduling, and pipeline reporting.',
+  },
+  'crm-operations-pilot': {
+    name: 'CRM operations pilot',
+    purpose: 'Four separate tasks for checking difficulty and cost before the CRM benchmark.',
+  },
 };
 
 const agents: Partial<Record<string, string>> = {

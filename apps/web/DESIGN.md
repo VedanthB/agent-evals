@@ -121,17 +121,18 @@ Product components (`src/components`), each a single responsibility:
 | `TabNav`                                     | Line tabs whose underline slides to the selected tab; one `id` per tab bar                      |
 | `CommandMenu`                                | ⌘K / Ctrl+K palette: actions, pages, experiments, configs and tasks, matched on name or id      |
 | `TaskFilePreview`                            | A sample of CSV rows with a disclosure for browsing the complete starting or expected files     |
-| `SuiteSection`                               | A task suite with its purpose, its paid tasks and a link to suite details                       |
+| `SuiteSection`                               | A suite’s purpose, catalog task count and recorded paid evidence                                |
 
 ## Layout
 
 - **App shell:** a sidebar (240px, collapses to icons) with an outlined "Plan experiment" button (so it never competes with a page's own primary action), navigation in two groups (Evaluate: Overview, Experiments; Define: Agents, Tasks) with counts, and system status in its footer. Menu items are 32px with a 4px gap, so a hovered item's background never touches the active one; hover is a lighter tint than active, and the active item's icon takes the primary colour. The content sits on the canvas, in cards, under a header bar with breadcrumb, page actions, a search field that opens the ⌘K menu, and the theme toggle.
-- **Tasks page:** links to a worked example and groups searchable tasks by suite. The current catalog includes app-authored suites and tasks. Create suite is available from the library and inside the Add task form. Suite details connect to paid experiments and expose any shared memory used by memory-enabled runs.
-- **Task details:** shows a formatted prompt with raw text and copy controls, scoring criteria, provenance and previews of starting files, expected outputs and check scripts. The page links back to each experiment that ran the task. If the task definition changed, readers can open the version used in each comparison.
+- **Tasks page:** switches between suites and a searchable table of all tasks. It also links to a worked CSV example. Create suite is available from the library and inside the Add task form.
+- **Suite details:** separate tabs show the searchable task list, recorded paid experiments, and the suite’s starting context. Suites with workflow tags have a workflow filter.
+- **Task details:** the prompt, input files, expected output, grading and paid evidence each have their own tab. The prompt includes raw text and copy controls. Paid evidence links to the matching matrix row and the exact saved task.
 - **Overview (home):** opens with task creation, agent setup and run evidence. The four paid comparisons sit alongside the E3 model decision. The experiment list groups paid pilot and smoke checks below the comparisons.
 - **Experiment page:** a header with title, configs, status and actions, then tabs:
-  - **Overview:** the question, the changed settings and shared task plan, followed by the verdict and metrics.
-  - **Tasks:** the matrix.
+  - **Overview:** the verdict, each setup’s pass rate and cost, a matched trial, and what changed in the shared plan.
+  - **Tasks:** the matrix, with each setup’s counts and links to paired runs and the task snapshot.
   - **Runs:** the table of all runs.
   - **Setup:** hypothesis, suite, snapshot details.
 - **Run inspector:** header metrics, checks on the left, and on the right a trace with Files and Log tabs. A link opens the other config's run for the same task and trial.

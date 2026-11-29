@@ -30,7 +30,7 @@ const usedIn = (id: string) =>
   <PageHeader
     :crumbs="[{ label: 'Agents' }]"
     title="Agents"
-    description="An agent setup tells Hermes which model, tools, skills and memory to use. These setups have recorded paid runs."
+    description="An agent setup tells Hermes which model, tools, skills and memory to use. This page shows setups used in paid runs."
   >
     <template #actions>
       <Button as-child
@@ -59,9 +59,13 @@ const usedIn = (id: string) =>
         <EmptyMedia variant="icon"><Bot /></EmptyMedia>
         <EmptyTitle>No paid agent setups yet</EmptyTitle>
         <EmptyDescription
-          >Agent setups appear here when a paid experiment uses them.</EmptyDescription
+          >Included setups are available in the experiment planner. They appear here after a paid
+          run uses them.</EmptyDescription
         >
       </EmptyHeader>
+      <Button variant="outline" as-child
+        ><RouterLink to="/experiments/new">Browse setups in the planner</RouterLink></Button
+      >
     </Empty>
     <section v-else aria-label="Agent setups used in paid runs">
       <ul class="divide-y rounded-xl border bg-card">

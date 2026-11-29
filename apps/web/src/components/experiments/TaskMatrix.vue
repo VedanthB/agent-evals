@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ArrowUpRight, Equal, TrendingDown, TrendingUp } from '@lucide/vue';
-import type { Arm, ExperimentReport, MatrixTask, MatrixTrial } from '@agent-evals/contracts';
+import { Equal, TrendingDown, TrendingUp } from '@lucide/vue';
+import type { Arm, ExperimentReport, MatrixTask } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import InfoTip from '@/components/common/InfoTip.vue';
-import OutcomeBadge from '@/components/common/OutcomeBadge.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
 import SectionHeading from '@/components/common/SectionHeading.vue';
 import TaskSheet from '@/components/tasks/TaskSheet.vue';
-import { Button } from '@/components/ui/button';
+import { taskMatches, taskTagLabel } from '@/components/tasks/task-tags';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import {
   Select,
@@ -27,16 +26,12 @@ import {
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { points, taskSlug } from '@/lib/format';
-import { armStyle, outcomeKey, runOutcome } from '@/lib/labels';
+import { agentDisplayName } from '@/lib/display-names';
 import OutcomeCell from './OutcomeCell.vue';
 import OutcomeLegend from './OutcomeLegend.vue';
+import PairedTaskEvidence, { type TaskExample } from './PairedTaskEvidence.vue';
 
 export type TaskFilter = 'all' | 'improved' | 'regressed' | 'unchanged' | 'incomplete';
-export interface TaskExample {
-  task: MatrixTask;
-  baseline: MatrixTrial;
-  candidate: MatrixTrial;
-}
 type Sort = 'suite' | 'change' | 'regressed';
 
 const props = defineProps<{
@@ -90,9 +85,7 @@ const visible = computed(() => {
   const rows = props.report.tasks.filter((task) => {
     if (filter.value !== 'all' && groupOf(task) !== filter.value) return false;
     if (!term) return true;
-    return [task.title, task.taskId, ...task.tags].some((text) =>
-      text.toLowerCase().includes(term),
-    );
+    return taskMatches({ title: task.title, id: task.taskId, tags: task.tags }, term);
   });
   if (sort.value === 'suite') return rows;
   const key = (task: MatrixTask) => task.difference ?? 0;
@@ -102,8 +95,6 @@ const visible = computed(() => {
 });
 
 const arms: Arm[] = ['baseline', 'candidate'];
-const trialLabel = (arm: Arm, trial: MatrixTrial) =>
-  `${armStyle[arm].label} trial ${trial.trial}, ${runOutcome[outcomeKey(trial.status, trial.outcome)].label}`;
 
 /**
  * One task's change in passed trials, such as "+1 of 3". A single run can move it substantially.
@@ -118,37 +109,19 @@ function trialChange(task: MatrixTask) {
 </script>
 
 <template>
-  <section id="task-results" class="space-y-4" aria-labelledby="task-results-heading">
+  <section id="task-results" class="scroll-mt-20 space-y-4" aria-labelledby="task-results-heading">
     <SectionHeading
       id="task-results-heading"
       title="Task results"
-      description="Compare the same tasks across both setups. A trial square opens the run. A task name opens its saved prompt and grading rules."
+      description="Each row compares the same task across both setups. Open a trial square to see the run, or the task name to see its saved prompt and grading rules."
     />
 
-    <section
+    <PairedTaskEvidence
       v-if="example"
-      aria-labelledby="task-example-heading"
-      class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border bg-subtle px-4 py-3.5 sm:px-5"
-    >
-      <div class="min-w-0 flex-1 basis-52">
-        <h3 id="task-example-heading" class="text-sm font-semibold">{{ example.task.title }}</h3>
-        <p class="mt-0.5 text-sm text-muted-foreground">
-          Trial {{ example.baseline.trial }} on both setups
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button v-for="arm in arms" :key="arm" variant="outline" class="h-9" as-child>
-          <RouterLink
-            :to="`/runs/${example[arm].runId}`"
-            :aria-label="trialLabel(arm, example[arm])"
-          >
-            <ArmLabel :arm="arm" />
-            <OutcomeBadge :status="example[arm].status" :outcome="example[arm].outcome" />
-            <ArrowUpRight aria-hidden="true" class="text-muted-foreground" />
-          </RouterLink>
-        </Button>
-      </div>
-    </section>
+      :experiment-id="report.experiment.id"
+      :example="example"
+      in-matrix
+    />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <ToggleGroup
@@ -198,8 +171,13 @@ function trialChange(task: MatrixTask) {
         <TableHeader>
           <TableRow>
             <TableHead>Task</TableHead>
-            <TableHead v-for="arm in arms" :key="arm" class="w-[22%]">
+            <TableHead v-for="arm in arms" :key="arm" class="min-w-32 w-[22%] py-2.5">
               <ArmLabel :arm="arm" />
+              <span
+                class="mt-0.5 block max-w-52 whitespace-normal text-xs font-normal text-muted-foreground"
+              >
+                {{ agentDisplayName(report.arms[arm].configId, report.arms[arm].configName) }}
+              </span>
             </TableHead>
             <TableHead class="w-32 text-right">
               <span class="inline-flex items-center gap-1">
@@ -229,7 +207,7 @@ function trialChange(task: MatrixTask) {
               </button>
               <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <span class="font-mono">{{ taskSlug(task.taskId) }}</span>
-                <span v-if="task.tags.length">{{ task.tags.join(' · ') }}</span>
+                <span v-if="task.tags.length">{{ task.tags.map(taskTagLabel).join(' · ') }}</span>
               </div>
             </TableCell>
             <TableCell v-for="arm in arms" :key="arm">
@@ -243,7 +221,11 @@ function trialChange(task: MatrixTask) {
                   />
                 </div>
                 <span class="text-xs text-muted-foreground tabular-nums">
-                  {{ task.arms[arm].passes }}/{{ task.arms[arm].completed }}
+                  {{
+                    task.arms[arm].completed
+                      ? `${task.arms[arm].passes}/${task.arms[arm].completed} passed`
+                      : 'No judged runs'
+                  }}
                 </span>
               </div>
             </TableCell>

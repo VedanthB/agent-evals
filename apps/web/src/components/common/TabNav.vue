@@ -11,17 +11,23 @@ import { spring } from '@/lib/motion';
 defineProps<{
   id: string;
   tabs: { value: string; label: string; count?: number }[];
+  wrap?: boolean;
 }>();
 const root = injectTabsRootContext();
 </script>
 
 <template>
-  <TabsList variant="line" class="w-full min-w-0 justify-start overflow-x-auto border-b pb-[5px]">
+  <TabsList
+    variant="line"
+    class="w-full min-w-0 justify-start border-b pb-[5px]"
+    :class="wrap ? 'flex-wrap gap-y-1 group-data-horizontal/tabs:h-auto' : 'overflow-x-auto'"
+  >
     <TabsTrigger
       v-for="tab in tabs"
       :key="tab.value"
       :value="tab.value"
       class="relative flex-none px-2 after:hidden sm:px-3"
+      :class="wrap && 'min-h-8'"
     >
       {{ tab.label }}
       <span v-if="tab.count !== undefined" class="text-muted-foreground tabular-nums">{{

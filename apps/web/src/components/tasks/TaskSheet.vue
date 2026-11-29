@@ -55,7 +55,7 @@ const task = useExperimentTask(
               <ExternalLink /> Inspect inputs and expected output
             </RouterLink>
           </Button>
-          <TaskDetails :definition="task.data.value.definition" compact />
+          <TaskDetails :definition="task.data.value.definition" />
         </template>
       </div>
     </SheetContent>

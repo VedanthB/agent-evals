@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { agentDisplayName } from '@/lib/display-names';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { toast } from 'vue-sonner';
-import { ArrowRight, Copy, Download, RotateCcw, Square } from '@lucide/vue';
+import { ArrowUpRight, Copy, Download, FolderOpen, RotateCcw, Square } from '@lucide/vue';
 import type { MatrixTask, MatrixTrial } from '@agent-evals/contracts';
-import ArmLabel from '@/components/common/ArmLabel.vue';
 import ConfirmAction from '@/components/common/ConfirmAction.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import StatusBadge from '@/components/common/StatusBadge.vue';
@@ -14,14 +12,13 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue';
 import CheckRatesTable from '@/components/experiments/CheckRatesTable.vue';
 import ComparisonTable from '@/components/experiments/ComparisonTable.vue';
 import ComparisonDesign from '@/components/experiments/ComparisonDesign.vue';
-import ExperimentAside from '@/components/experiments/ExperimentAside.vue';
 import ExperimentProgress from '@/components/experiments/ExperimentProgress.vue';
 import ExperimentSetup from '@/components/experiments/ExperimentSetup.vue';
-import RunsTable from '@/components/experiments/RunsTable.vue';
-import TaskMatrix, {
+import PairedTaskEvidence, {
   type TaskExample,
-  type TaskFilter,
-} from '@/components/experiments/TaskMatrix.vue';
+} from '@/components/experiments/PairedTaskEvidence.vue';
+import RunsTable from '@/components/experiments/RunsTable.vue';
+import TaskMatrix, { type TaskFilter } from '@/components/experiments/TaskMatrix.vue';
 import VerdictSummary from '@/components/experiments/VerdictSummary.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -30,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ApiError } from '@/lib/api';
+import { suiteDisplayName } from '@/lib/display-names';
 import { usd } from '@/lib/format';
 import { registeredStudy } from '@/lib/paid-study';
 import { useQueryParam } from '@/lib/route-state';
@@ -149,33 +147,19 @@ function onRetry() {
   >
     <template v-if="experiment && report.data.value" #meta>
       <StatusBadge :status="experiment.status" />
-      <span class="inline-flex min-w-0 items-center gap-2 text-foreground">
-        <ArmLabel
-          arm="baseline"
-          :name="
-            agentDisplayName(
-              report.data.value.arms.baseline.configId,
-              report.data.value.arms.baseline.configName,
-            )
-          "
-        />
-        <ArrowRight class="size-3.5 text-muted-foreground" aria-label="compared with" />
-        <ArmLabel
-          arm="candidate"
-          :name="
-            agentDisplayName(
-              report.data.value.arms.candidate.configId,
-              report.data.value.arms.candidate.configName,
-            )
-          "
-        />
-      </span>
-      <span
-        >{{ report.data.value.tasks.length }}
-        {{ report.data.value.tasks.length === 1 ? 'task' : 'tasks' }} ×
-        {{ experiment.trialsPerTask }}
-        {{ experiment.trialsPerTask === 1 ? 'trial' : 'trials' }}</span
+      <RouterLink
+        :to="`/suites/${experiment.suiteId}`"
+        class="inline-flex min-h-7 min-w-0 items-center gap-1.5 rounded-sm font-medium text-primary-strong underline-offset-4 hover:underline"
       >
+        <FolderOpen class="size-4 shrink-0" aria-hidden="true" />
+        <span class="break-words">{{
+          suiteDisplayName(
+            experiment.suiteId,
+            definition.data.value?.suite.definition.name ?? experiment.suiteId,
+          )
+        }}</span>
+        <ArrowUpRight class="size-3.5 shrink-0" aria-hidden="true" />
+      </RouterLink>
     </template>
     <template v-if="experiment" #actions>
       <ConfirmAction
@@ -229,9 +213,9 @@ function onRetry() {
 
     <template v-else-if="report.isPending.value">
       <Skeleton class="h-9 w-80 max-w-full" />
-      <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="grid gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)]">
         <Skeleton class="h-72 w-full" />
-        <Skeleton class="h-72 w-full" />
+        <Skeleton class="h-56 w-full" />
       </div>
       <TableSkeleton :rows="6" :columns="4" />
     </template>
@@ -278,7 +262,9 @@ function onRetry() {
               when a number looks good makes false wins more likely.
             </AlertDescription>
           </Alert>
-          <div class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div
+            class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)]"
+          >
             <VerdictSummary :report="report.data.value">
               <template v-if="study?.code === 'E3' && minGain !== null" #observation>
                 <h3 class="text-sm font-semibold">Observed cost favors Haiku</h3>
@@ -305,15 +291,9 @@ function onRetry() {
                 </p>
               </template>
             </VerdictSummary>
-            <div class="grid min-w-0 gap-4">
-              <ComparisonDesign
-                :report="report.data.value"
-                :definition="definition.data.value"
-                :example="featuredExample"
-              />
-              <ExperimentAside :report="report.data.value" :definition="definition.data.value" />
-            </div>
+            <PairedTaskEvidence :experiment-id="id" :example="featuredExample" />
           </div>
+          <ComparisonDesign :report="report.data.value" :definition="definition.data.value" />
           <ComparisonTable :report="report.data.value" />
           <CheckRatesTable
             v-if="report.data.value.checks.length"
@@ -342,18 +322,20 @@ function onRetry() {
         </TabsContent>
 
         <TabsContent value="setup">
-          <ExperimentSetup
-            v-if="definition.data.value"
-            :report="report.data.value"
-            :definition="definition.data.value"
-          />
-          <ErrorState
-            v-else-if="definition.isError.value"
-            what="the frozen setup"
-            :error="definition.error.value"
-            @retry="definition.refetch()"
-          />
-          <TableSkeleton v-else :rows="6" :columns="3" />
+          <div id="experiment-setup" class="scroll-mt-20">
+            <ExperimentSetup
+              v-if="definition.data.value"
+              :report="report.data.value"
+              :definition="definition.data.value"
+            />
+            <ErrorState
+              v-else-if="definition.isError.value"
+              what="the frozen setup"
+              :error="definition.error.value"
+              @retry="definition.refetch()"
+            />
+            <TableSkeleton v-else :rows="6" :columns="3" />
+          </div>
         </TabsContent>
       </Tabs>
     </template>

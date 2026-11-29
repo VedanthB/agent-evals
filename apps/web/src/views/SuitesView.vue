@@ -3,12 +3,15 @@ import { computed, ref } from 'vue';
 import { ArrowRight, FileQuestion, FolderPlus, ListChecks, Plus } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import SearchInput from '@/components/common/SearchInput.vue';
+import TabNav from '@/components/common/TabNav.vue';
 import TableSkeleton from '@/components/common/TableSkeleton.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import SuiteSection from '@/components/tasks/SuiteSection.vue';
+import SuiteTaskTable from '@/components/tasks/SuiteTaskTable.vue';
 import TaskFilePreview from '@/components/tasks/TaskFilePreview.vue';
-import { useTaskCatalog } from '@/components/tasks/task-catalog';
+import { useTaskCatalog, type SuiteCatalogEntry } from '@/components/tasks/task-catalog';
+import { taskMatches } from '@/components/tasks/task-tags';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -17,33 +20,47 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { taskPath } from '@/lib/paths';
 import { sampleSuite, suiteDisplayName } from '@/lib/display-names';
 import { useTask } from '@/lib/queries';
+import { useQueryParam } from '@/lib/route-state';
 
-const { suites, tasks, isPending, error, retry } = useTaskCatalog();
+const { suites, tasks, isPending, error, retry, historyPending, historyError } = useTaskCatalog();
+const view = useQueryParam('view', 'suites', ['suites', 'tasks']);
 const search = ref('');
-const matchingSuites = computed(() => {
-  const term = search.value.trim().toLowerCase();
-  if (!term) return suites.value;
+const term = computed(() => search.value.trim().toLowerCase());
+const matchingSuites = computed<
+  { suite: SuiteCatalogEntry; matchingTasks?: SuiteCatalogEntry['tasks'] }[]
+>(() => {
+  if (!term.value) return suites.value.map((suite) => ({ suite }));
   return suites.value.flatMap((suite) => {
     const { id, name, description } = suite.definition;
     if (
       [id, suiteDisplayName(id, name), sampleSuite(id)?.purpose ?? description].some((text) =>
-        text.toLowerCase().includes(term),
+        text.toLowerCase().includes(term.value),
       )
     )
-      return [suite];
+      return [{ suite }];
 
-    const matches = suite.tasks.filter((task) =>
-      [task.title, task.id, ...task.tags].some((text) => text.toLowerCase().includes(term)),
-    );
-    return matches.length ? [{ ...suite, tasks: matches }] : [];
+    const matchingTasks = suite.tasks.filter((task) => taskMatches(task, term.value));
+    return matchingTasks.length ? [{ suite, matchingTasks }] : [];
   });
 });
-const matchingTaskCount = computed(() =>
-  matchingSuites.value.reduce((sum, suite) => sum + suite.tasks.length, 0),
+const matchingTasks = computed(() =>
+  [...tasks.value]
+    .filter(
+      (task) => taskMatches(task, term.value) || task.suiteName.toLowerCase().includes(term.value),
+    )
+    .sort((a, b) => a.title.localeCompare(b.title)),
 );
+const visibleCount = computed(() =>
+  view.value === 'suites' ? matchingSuites.value.length : matchingTasks.value.length,
+);
+const catalogTabs = computed(() => [
+  { value: 'suites', label: 'Suites', count: suites.value.length },
+  { value: 'tasks', label: 'All tasks', count: tasks.value.length },
+]);
 
 const exampleId = 'agency-core/normalise-phones';
 const example = computed(() => tasks.value.find((task) => task.id === exampleId));
@@ -54,9 +71,12 @@ const exampleDefinition = useTask(() => (example.value?.source === 'file' ? exam
   <PageHeader
     :crumbs="[{ label: 'Tasks' }]"
     title="Tasks"
-    description="A task tells Hermes what to do and how we check its work. A suite groups the tasks you want to run together."
+    description="Browse the prompts, input files and grading rules used to evaluate Hermes."
   >
     <template #actions>
+      <Button variant="outline" as-child>
+        <RouterLink :to="{ name: 'suite-new' }"><FolderPlus /> Create suite</RouterLink>
+      </Button>
       <Button as-child
         ><RouterLink to="/suites/new-task"><Plus /> Add task</RouterLink></Button
       >
@@ -67,68 +87,75 @@ const exampleDefinition = useTask(() => (example.value?.source === 'file' ? exam
     <ErrorState v-if="error" what="the task catalog" :error="error" @retry="retry()" />
     <TableSkeleton v-else-if="isPending" :columns="2" :rows="6" />
     <template v-else>
-      <section class="space-y-3" aria-labelledby="task-suites">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="task-suites" class="text-base">Task suites</h2>
-            <p class="mt-0.5 text-sm text-muted-foreground tabular-nums" role="status">
-              {{ matchingTaskCount }} {{ matchingTaskCount === 1 ? 'task' : 'tasks' }} in
-              {{ matchingSuites.length }} {{ matchingSuites.length === 1 ? 'suite' : 'suites' }}
-            </p>
-          </div>
-          <div class="flex min-w-0 flex-wrap items-center gap-2">
+      <section aria-label="Task catalog">
+        <Tabs v-model="view" class="gap-4">
+          <TabNav id="task-catalog" :tabs="catalogTabs" />
+          <div
+            v-if="suites.length"
+            class="flex min-w-0 flex-wrap items-center justify-between gap-3"
+          >
             <SearchInput
-              v-if="suites.length"
               v-model="search"
               label="Search tasks and suites"
               placeholder="Search tasks and suites…"
             />
-            <Button variant="outline" size="sm" as-child>
-              <RouterLink :to="{ name: 'suite-new' }">
-                <FolderPlus aria-hidden="true" /> Create suite
-              </RouterLink>
-            </Button>
+            <p v-if="term" class="text-sm text-muted-foreground tabular-nums" role="status">
+              {{ visibleCount }} {{ visibleCount === 1 ? 'match' : 'matches' }}
+            </p>
           </div>
-        </div>
-        <Empty v-if="!suites.length" class="rounded-lg border border-dashed bg-card py-12">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><ListChecks /></EmptyMedia>
-            <EmptyTitle>No tasks yet</EmptyTitle>
-            <EmptyDescription
-              >Start with Add task. You can create its suite as you go.</EmptyDescription
+          <TabsContent :value="view">
+            <Empty
+              v-if="!suites.length || (!term && !visibleCount)"
+              class="rounded-xl border border-dashed bg-card py-12"
             >
-          </EmptyHeader>
-        </Empty>
-        <Empty
-          v-else-if="matchingSuites.length === 0"
-          class="rounded-lg border border-dashed bg-card py-12"
-        >
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><FileQuestion /></EmptyMedia>
-            <EmptyTitle>No matching tasks or suites</EmptyTitle>
-            <EmptyDescription>Search by a task name, suite name or tag.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-        <div v-else class="divide-y overflow-hidden rounded-xl border bg-card">
-          <SuiteSection
-            v-for="suite in matchingSuites"
-            :key="suite.definition.id"
-            :suite="suite"
-            :show-tasks="Boolean(search.trim())"
-          />
-        </div>
+              <EmptyHeader>
+                <EmptyMedia variant="icon"><ListChecks /></EmptyMedia>
+                <EmptyTitle>{{ view === 'suites' ? 'No suites yet' : 'No tasks yet' }}</EmptyTitle>
+                <EmptyDescription>
+                  Add a task with a prompt and grading rules. You can create its suite as you go.
+                </EmptyDescription>
+              </EmptyHeader>
+              <Button variant="outline" as-child
+                ><RouterLink to="/suites/new-task">Add a task</RouterLink></Button
+              >
+            </Empty>
+            <Empty v-else-if="!visibleCount" class="rounded-xl border border-dashed bg-card py-12">
+              <EmptyHeader>
+                <EmptyMedia variant="icon"><FileQuestion /></EmptyMedia>
+                <EmptyTitle>No matching {{ view === 'suites' ? 'suites' : 'tasks' }}</EmptyTitle>
+                <EmptyDescription>Try another task name, suite name or tag.</EmptyDescription>
+              </EmptyHeader>
+              <Button variant="outline" @click="search = ''">Clear search</Button>
+            </Empty>
+            <div
+              v-else-if="view === 'suites'"
+              class="divide-y overflow-hidden rounded-xl border bg-card"
+            >
+              <SuiteSection
+                v-for="{ suite, matchingTasks: matches } in matchingSuites"
+                :key="suite.definition.id"
+                :suite="suite"
+                :matching-tasks="matches"
+                :show-evidence="!historyPending && !historyError"
+              />
+            </div>
+            <div v-else class="overflow-hidden rounded-xl border bg-card">
+              <SuiteTaskTable :tasks="matchingTasks" show-suite />
+            </div>
+          </TabsContent>
+        </Tabs>
       </section>
 
       <section
-        v-if="example && !search.trim()"
+        v-if="example && view === 'suites' && !term"
         aria-labelledby="task-example"
         class="grid min-w-0 items-start gap-4 rounded-xl border bg-subtle p-4 sm:p-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
       >
         <div class="min-w-0">
           <h2 id="task-example" class="text-base">See how a task works</h2>
           <p class="mt-1 max-w-[48ch] text-pretty text-muted-foreground">
-            This task asks Hermes to standardise phone numbers. Its fictional CSV is copied into
-            each attempt, and the grader checks the resulting file.
+            Open a worked example with a fictional contact export and a check for the standardised
+            phone numbers.
           </p>
           <Button variant="outline" size="sm" class="mt-3" as-child>
             <RouterLink :to="taskPath(example.id)">Open CSV task <ArrowRight /></RouterLink>

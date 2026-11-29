@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { suiteDisplayName } from '@/lib/display-names';
 import type { ExperimentDefinitionView, ExperimentReport } from '@agent-evals/contracts';
+import { taskTagLabel } from '@/components/tasks/task-tags';
 import {
   Table,
   TableBody,
@@ -10,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { taskSlug, usd } from '@/lib/format';
+import { dateTime, duration, taskSlug, usd } from '@/lib/format';
 import { taskPath } from '@/lib/paths';
 import ConfigDiff from './ConfigDiff.vue';
 
@@ -18,6 +19,12 @@ const props = defineProps<{ report: ExperimentReport; definition: ExperimentDefi
 const memoryCount = computed(() => {
   const { memory, userProfile } = props.definition.suite.definition.scenario;
   return memory.length + userProfile.length;
+});
+const elapsed = computed(() => {
+  const { startedAt, finishedAt } = props.report.experiment;
+  return startedAt && finishedAt
+    ? duration(new Date(finishedAt).getTime() - new Date(startedAt).getTime())
+    : null;
 });
 
 const hash = (value: string) => value.slice(0, 12);
@@ -97,6 +104,13 @@ const hash = (value: string) => value.slice(0, 12);
               >
             </dd>
           </div>
+          <div
+            v-if="elapsed"
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] gap-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
+          >
+            <dt class="text-muted-foreground">Elapsed time</dt>
+            <dd class="tabular-nums">{{ elapsed }}</dd>
+          </div>
         </dl>
       </div>
 
@@ -106,6 +120,12 @@ const hash = (value: string) => value.slice(0, 12);
           <div class="px-4 py-3 text-pretty text-muted-foreground">
             Saved when the experiment was created. The suite’s starting memory, task prompts, input
             files, checks and agent settings are all part of this snapshot.
+          </div>
+          <div
+            class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] gap-4 px-4 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
+          >
+            <dt class="text-muted-foreground">Created</dt>
+            <dd>{{ dateTime(report.experiment.createdAt) }}</dd>
           </div>
           <div
             class="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 px-4 py-3"
@@ -177,7 +197,7 @@ const hash = (value: string) => value.slice(0, 12);
                 }}</span>
               </TableCell>
               <TableCell class="text-muted-foreground">{{
-                task.tags.join(' · ') || '—'
+                task.tags.map(taskTagLabel).join(' · ') || '—'
               }}</TableCell>
               <TableCell class="text-right font-mono text-xs text-muted-foreground">{{
                 hash(task.contentHash)

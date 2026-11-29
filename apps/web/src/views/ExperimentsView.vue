@@ -50,9 +50,15 @@ const setup = computed(() => paidHistory.value.filter(isSetupExperiment));
     >
       <EmptyHeader>
         <EmptyMedia variant="icon"><FlaskConical /></EmptyMedia>
-        <EmptyTitle>No real experiments yet</EmptyTitle>
-        <EmptyDescription>Active runs and paid results appear here.</EmptyDescription>
+        <EmptyTitle>No paid experiments yet</EmptyTitle>
+        <EmptyDescription
+          >Start with a suite and two agent setups. You can review the run count and cost before
+          launching.</EmptyDescription
+        >
       </EmptyHeader>
+      <Button variant="outline" as-child
+        ><RouterLink to="/suites">Choose a suite</RouterLink></Button
+      >
     </Empty>
     <template v-else>
       <section v-if="activeExperiments.length" aria-labelledby="active-heading" class="space-y-3">

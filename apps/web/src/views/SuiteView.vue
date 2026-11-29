@@ -1,22 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import {
-  BrainCircuit,
-  ChevronDown,
-  ChevronRight,
-  FlaskConical,
-  ListChecks,
-  Plus,
-} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import { ArrowRight, FlaskConical, ListChecks, Plus } from '@lucide/vue';
 import ErrorState from '@/components/common/ErrorState.vue';
+import SearchInput from '@/components/common/SearchInput.vue';
+import TabNav from '@/components/common/TabNav.vue';
 import TableSkeleton from '@/components/common/TableSkeleton.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import PaidEvidenceList from '@/components/tasks/PaidEvidenceList.vue';
 import SuiteTaskTable from '@/components/tasks/SuiteTaskTable.vue';
 import { useTaskCatalog } from '@/components/tasks/task-catalog';
+import { taskMatches, taskTagLabel } from '@/components/tasks/task-tags';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Empty,
   EmptyDescription,
@@ -24,7 +20,16 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { sampleSuite, suiteDisplayName } from '@/lib/display-names';
+import { useQueryParam } from '@/lib/route-state';
 
 const props = defineProps<{ id: string }>();
 const { suites, isPending, error, retry, historyPending, historyError, retryHistory } =
@@ -38,6 +43,7 @@ const currentTasks = computed(
   () => suite.value?.tasks.filter((task) => task.source !== 'snapshot') ?? [],
 );
 const addTask = computed(() => ({ name: 'task-new', query: { suite: props.id } }));
+const plan = computed(() => ({ name: 'experiment-new', query: { suite: props.id } }));
 const scenario = computed(() => suite.value?.definition.scenario);
 const memoryFiles = computed(() =>
   [
@@ -45,6 +51,40 @@ const memoryFiles = computed(() =>
     { name: 'USER.md', entries: scenario.value?.userProfile ?? [] },
   ].filter(({ entries }) => entries.length > 0),
 );
+
+const tab = useQueryParam('tab', 'tasks', ['tasks', 'experiments', 'setup']);
+const search = ref('');
+const workflow = ref('all');
+watch(
+  () => props.id,
+  () => {
+    search.value = '';
+    workflow.value = 'all';
+  },
+);
+const workflows = computed(() =>
+  [
+    ...new Set(
+      suite.value?.tasks.flatMap((task) => task.tags.filter((tag) => tag.startsWith('family-'))),
+    ),
+  ].sort((a, b) => taskTagLabel(a).localeCompare(taskTagLabel(b))),
+);
+const visibleTasks = computed(() =>
+  (suite.value?.tasks ?? []).filter(
+    (task) =>
+      (workflow.value === 'all' || task.tags.includes(workflow.value)) &&
+      taskMatches(task, search.value.trim().toLowerCase()),
+  ),
+);
+const tabs = computed(() => [
+  { value: 'tasks', label: 'Tasks', count: suite.value?.tasks.length },
+  {
+    value: 'experiments',
+    label: 'Paid experiments',
+    count: historyPending.value || historyError.value ? undefined : suite.value?.experiments.length,
+  },
+  { value: 'setup', label: 'Suite setup' },
+]);
 </script>
 
 <template>
@@ -55,24 +95,23 @@ const memoryFiles = computed(() =>
     :loading="pending"
   >
     <template v-if="suite" #meta>
-      <Badge v-if="suite.source === 'ui'" variant="outline">Local suite</Badge>
-      <Badge v-else-if="suite.source === 'snapshot'" variant="outline">Archived suite</Badge>
-      <Badge v-else-if="sampleSuite(id)" variant="outline">Included example</Badge>
+      <Badge variant="outline">{{
+        suite.source === 'ui'
+          ? 'Local suite'
+          : suite.source === 'snapshot'
+            ? 'Archived suite'
+            : 'Included suite'
+      }}</Badge>
       <span class="tabular-nums"
-        >{{ suite.tasks.length }} {{ suite.tasks.length === 1 ? 'task' : 'tasks' }}</span
-      >
-      <span class="tabular-nums"
-        >{{ suite.definition.defaults.timeoutSeconds }} s default time limit</span
+        >{{ suite.definition.defaults.timeoutSeconds }} s per trial by default</span
       >
     </template>
-    <template v-if="suite && suite.source !== 'snapshot' && suite.tasks.length" #actions>
-      <Button v-if="currentTasks.length" variant="outline" as-child>
-        <RouterLink :to="{ path: '/experiments/new', query: { suite: id } }"
-          ><FlaskConical /> Plan with suite</RouterLink
-        >
-      </Button>
-      <Button as-child>
+    <template v-if="suite && suite.source !== 'snapshot'" #actions>
+      <Button :variant="currentTasks.length ? 'outline' : 'default'" as-child>
         <RouterLink :to="addTask"><Plus /> Add task</RouterLink>
+      </Button>
+      <Button v-if="currentTasks.length" as-child>
+        <RouterLink :to="plan"><FlaskConical /> Plan experiment</RouterLink>
       </Button>
     </template>
   </PageHeader>
@@ -80,120 +119,140 @@ const memoryFiles = computed(() =>
   <PageBody>
     <ErrorState v-if="error" what="the task catalog" :error="error" @retry="retry()" />
     <TableSkeleton v-else-if="pending" :columns="2" />
-    <template v-else-if="suite">
-      <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section aria-labelledby="suite-tasks" class="min-w-0 space-y-3">
-          <div class="space-y-1">
-            <h2 id="suite-tasks" class="text-base">Tasks in this suite</h2>
-            <p class="text-sm text-muted-foreground">
-              Open a task to read its prompt, see the input files and understand how it’s graded.
-            </p>
-          </div>
-          <div v-if="suite.tasks.length" class="overflow-hidden rounded-lg border bg-card">
-            <SuiteTaskTable :tasks="suite.tasks" />
-          </div>
-          <Empty v-else class="rounded-lg border border-dashed bg-card py-12">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><ListChecks /></EmptyMedia>
-              <EmptyTitle>Ready for the first task</EmptyTitle>
-              <EmptyDescription>
-                Write the prompt, add any starting files and define what should pass.
-              </EmptyDescription>
-            </EmptyHeader>
-            <Button as-child
-              ><RouterLink :to="addTask"
-                ><Plus aria-hidden="true" /> Add first task</RouterLink
-              ></Button
-            >
-          </Empty>
-        </section>
-
-        <div class="min-w-0 space-y-4">
-          <Collapsible class="rounded-lg border bg-card">
-            <section aria-labelledby="hermes-context" class="space-y-3 px-5 py-4">
-              <h2 id="hermes-context" class="flex items-center gap-2 text-base">
-                <BrainCircuit class="size-4 text-primary-strong" aria-hidden="true" /> How Hermes
-                uses this suite
-              </h2>
-              <div class="space-y-2 text-sm text-muted-foreground">
-                <p>
-                  Each trial starts a fresh Hermes session with the selected task’s prompt and input
-                  files.
-                </p>
-                <p v-if="memoryFiles.length">
-                  Hermes loads this suite’s starting facts for setups with memory enabled. Every
-                  trial starts from the saved facts.
-                </p>
-                <p v-else>Memory-enabled setups start with empty memory for tasks in this suite.</p>
-              </div>
-              <CollapsibleTrigger v-if="memoryFiles.length" as-child>
-                <Button variant="outline" size="sm" class="group">
-                  View starting memory
-                  <ChevronDown
-                    aria-hidden="true"
-                    class="transition-transform group-data-[state=open]:rotate-180"
-                  />
-                </Button>
-              </CollapsibleTrigger>
-            </section>
-            <CollapsibleContent
-              class="max-h-96 overflow-y-auto border-t data-[state=closed]:hidden"
-            >
-              <div v-for="file in memoryFiles" :key="file.name" class="min-w-0 bg-card">
-                <h3
-                  class="border-b bg-subtle px-5 py-3 font-mono text-xs font-medium text-muted-foreground"
-                >
-                  {{ file.name }} · {{ file.entries.length }} entries
-                </h3>
-                <ul class="divide-y text-sm">
-                  <li
-                    v-for="(entry, index) in file.entries"
-                    :key="index"
-                    class="px-5 py-2.5 text-pretty"
-                  >
-                    {{ entry }}
-                  </li>
-                </ul>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-
-          <section aria-labelledby="suite-experiments" class="rounded-lg border bg-card">
-            <div class="space-y-1 border-b px-5 py-4">
-              <h2 id="suite-experiments" class="text-base">Paid experiments</h2>
-              <p class="text-sm text-muted-foreground">
-                Each report shows how two agent setups did on these tasks.
-              </p>
-            </div>
-            <TableSkeleton v-if="historyPending" :rows="2" :columns="1" />
-            <ErrorState
-              v-else-if="historyError"
-              class="m-3"
-              what="paid experiments"
-              :error="historyError"
-              @retry="retryHistory()"
+    <Tabs v-else-if="suite" v-model="tab" class="gap-4">
+      <TabNav id="suite-sections" :tabs="tabs" />
+      <TabsContent value="tasks" class="space-y-3">
+        <div v-if="suite.tasks.length" class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="sr-only">Tasks in this suite</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <SearchInput
+              v-model="search"
+              label="Search tasks in this suite"
+              placeholder="Search this suite…"
             />
-            <p
-              v-else-if="!suite.experiments.length"
-              class="px-5 py-4 text-sm text-muted-foreground"
-            >
-              This suite has no paid runs yet.
+            <Select v-if="workflows.length > 1" v-model="workflow">
+              <SelectTrigger aria-label="Filter by workflow" class="h-8 w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All workflows</SelectItem>
+                <SelectItem v-for="tag in workflows" :key="tag" :value="tag">{{
+                  taskTagLabel(tag)
+                }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <p
+            v-if="search || workflow !== 'all'"
+            role="status"
+            class="text-sm text-muted-foreground tabular-nums"
+          >
+            {{ visibleTasks.length }} of {{ suite.tasks.length }} tasks
+          </p>
+        </div>
+        <div v-if="visibleTasks.length" class="overflow-hidden rounded-xl border bg-card">
+          <SuiteTaskTable :tasks="visibleTasks" />
+        </div>
+        <Empty v-else class="rounded-xl border border-dashed bg-card py-12">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><ListChecks /></EmptyMedia>
+            <EmptyTitle>{{
+              suite.tasks.length ? 'No matching tasks' : 'No tasks in this suite yet'
+            }}</EmptyTitle>
+            <EmptyDescription>
+              {{
+                suite.tasks.length
+                  ? 'Try a different workflow or search term.'
+                  : 'Add a prompt, any starting files and the grading rules for the first task.'
+              }}
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button
+            v-if="suite.tasks.length"
+            variant="outline"
+            @click="
+              search = '';
+              workflow = 'all';
+            "
+            >Clear filters</Button
+          >
+          <Button v-else-if="suite.source !== 'snapshot'" variant="outline" as-child>
+            <RouterLink :to="addTask"><Plus aria-hidden="true" /> Add first task</RouterLink>
+          </Button>
+        </Empty>
+      </TabsContent>
+
+      <TabsContent value="experiments" class="space-y-3">
+        <div v-if="suite.experiments.length">
+          <h2 class="text-base">Paid experiments</h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            Each comparison ran the same selected tasks with two agent setups and saved the exact
+            task versions.
+          </p>
+        </div>
+        <TableSkeleton v-if="historyPending" :rows="2" :columns="2" />
+        <ErrorState
+          v-else-if="historyError"
+          what="paid experiments"
+          :error="historyError"
+          @retry="retryHistory()"
+        />
+        <PaidEvidenceList v-else-if="suite.experiments.length" :experiments="suite.experiments" />
+        <Empty v-else class="rounded-xl border border-dashed bg-card py-12">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><FlaskConical /></EmptyMedia>
+            <EmptyTitle>No paid experiments yet</EmptyTitle>
+            <EmptyDescription>
+              Results appear here once a paid experiment runs with tasks from this suite.
+            </EmptyDescription>
+          </EmptyHeader>
+          <Button v-if="currentTasks.length" variant="outline" as-child>
+            <RouterLink :to="plan">Plan with this suite <ArrowRight /></RouterLink>
+          </Button>
+        </Empty>
+      </TabsContent>
+
+      <TabsContent value="setup" class="max-w-4xl space-y-4">
+        <div class="max-w-[70ch] space-y-1">
+          <h2 class="text-base">How Hermes uses this suite</h2>
+          <p class="text-sm text-muted-foreground">
+            Every trial opens a fresh Hermes session and workspace with the selected task’s prompt
+            and input files.
+          </p>
+        </div>
+        <section aria-labelledby="suite-memory" class="overflow-hidden rounded-xl border bg-card">
+          <div class="space-y-1 px-4 py-3 sm:px-5">
+            <h3 id="suite-memory" class="text-sm font-semibold">Starting memory</h3>
+            <p class="text-sm text-muted-foreground">
+              {{
+                memoryFiles.length
+                  ? 'Memory-enabled setups start every trial with these saved facts.'
+                  : 'This suite supplies no starting facts to memory-enabled setups.'
+              }}
             </p>
-            <ul v-else class="divide-y">
-              <li v-for="experiment in suite.experiments" :key="experiment.id">
-                <RouterLink
-                  :to="{ path: `/experiments/${experiment.id}`, query: { tab: 'tasks' } }"
-                  class="flex min-h-11 items-center justify-between gap-3 px-5 py-2.5 text-sm font-medium hover:bg-muted hover:text-primary-strong"
-                >
-                  {{ experiment.name }} <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
-                </RouterLink>
+          </div>
+          <div v-for="file in memoryFiles" :key="file.name">
+            <h4
+              class="border-y bg-subtle px-4 py-2.5 font-mono text-xs text-muted-foreground sm:px-5"
+            >
+              {{ file.name }} · {{ file.entries.length }} entries
+            </h4>
+            <ul class="divide-y">
+              <li v-for="(entry, index) in file.entries" :key="index" class="px-4 py-2.5 sm:px-5">
+                {{ entry }}
               </li>
             </ul>
-          </section>
-        </div>
-      </div>
-    </template>
-    <Empty v-else class="rounded-lg border border-dashed bg-card py-12">
+          </div>
+        </section>
+      </TabsContent>
+    </Tabs>
+    <ErrorState
+      v-else-if="historyError"
+      what="archived suites"
+      :error="historyError"
+      @retry="retryHistory()"
+    />
+    <Empty v-else class="rounded-xl border border-dashed bg-card py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon"><ListChecks /></EmptyMedia>
         <EmptyTitle>Suite unavailable</EmptyTitle>

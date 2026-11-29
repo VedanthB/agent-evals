@@ -9,7 +9,7 @@ task under both configs. It grades each run with mechanical checks and compares 
 task by task. You get a verdict with a 95% interval, and every number links back to the runs
 behind it.
 
-![The report of E2, a real experiment: memory took Claude Haiku 5.5 from 0% to 57% of tasks passed, with the 95% interval drawn against the band of differences the experiment could miss](docs/images/report.jpg)
+![The paid E2 report shows the pass-rate gain with a 95% interval, each setup’s cost per run, and one matched trial](docs/images/report.jpg)
 
 | Every run of every task, per config                                                                     | Why one run failed                                                                                          |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -29,8 +29,10 @@ behind it.
 docker compose up --build      # then open http://localhost:8080
 ```
 
-- **No key needed to explore the results.** The four paid comparisons load from saved
-  bundles on first start. The mock configs are available to the development smoke tests.
+- **No key needed to review the app.** Startup loads five included task suites from
+  the repository and imports four saved paid comparisons (E0–E3) into PostgreSQL.
+  These are past runs with their original checks, traces, and output files. Opening a
+  report makes no model calls.
 - **Real models** need `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`): the sample
   configs call Claude Haiku 5.5 and Sonnet 5.5 directly on the Claude API. Configs with
   `provider: openrouter` reach other vendors' models with `OPENROUTER_API_KEY`. A paid
@@ -39,13 +41,19 @@ docker compose up --build      # then open http://localhost:8080
   Docker. The first build pulls the pinned Hermes image (about 1.2 GB compressed), so allow
   several minutes.
 
+With a fresh database and `IMPORT_BUNDLED_RESULTS=false`, the task catalog and planning
+form still work, and the Overview and Experiments pages show that there are no paid results.
+The 40-task CRM operations benchmark and its four-task pilot are available to plan.
+The bundled comparisons use the earlier suites.
+
 ### A ten-minute tour
 
 1. **Overview** (`/`) opens with the E2 memory comparison and charts the four registered
    paid experiments. The Experiments page also lists paid smoke and pilot runs when available.
-2. **Tasks** shows the prompt, starting files, check and example output. Open _Normalise
-   phone numbers to E.164_ for a synthetic CSV. **Add task** lets you pick a suite or create
-   one while writing the task. Use **Create suite** from the list to name a group first.
+2. **Tasks** lets you browse suites or search all tasks. Open **CRM data & scheduling**, then
+   _Normalise phone numbers to E.164_, and use **Inputs** to inspect the fictional CSV.
+   **Grading** explains what must pass. Use the suite or task’s **Paid experiments** tab
+   to see which comparisons actually ran it. **Add task** lets you select or create a suite.
 3. **Agents** shows the four setups used in paid runs. Open one to see its settings and
    reports, or duplicate it to draft another comparison.
 4. **Plan experiment** starts with an editable example or a blank form. Write your
@@ -62,7 +70,7 @@ docker compose up --build      # then open http://localhost:8080
 
 | Step              | What happens                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Tasks**      | A task has a prompt, starting files and grading rules. The app can save a text or CSV task with an exact reply or file check. The 30 shipped tasks are versioned files with reference solutions and self-tests.                                                        |
+| **1. Tasks**      | A task has a prompt, starting files and grading rules. The app can save a text or CSV task with an exact reply or file check. The 74 included tasks are versioned files with reference solutions and self-tests.                                                       |
 | **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Configs are YAML files, or you create them in the UI by duplicating one and changing a setting.                                                                                             |
 | **3. Experiment** | One suite, a baseline and a candidate config, and N trials per task. Each run is a fresh Hermes process with its own Hermes home and workspace, under its own sandbox user.                                                                                            |
 | **4. Grading**    | After the agent stops, checks run against what it left: files, its final reply and its tool calls. Checks are scripts and rules, never a model's opinion. A run passes when every required check passes.                                                               |
@@ -92,7 +100,7 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 | Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                             |
 | Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                           |
 | A single local command                    | `docker compose up --build`                                                                                             |
-| Sample tasks and documented assumptions   | 30 tasks in `suites/`; assumptions in [docs/DESIGN.md §18](docs/DESIGN.md#18-assumptions)                               |
+| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).        |
 | Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                      |
 | Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)     |
 | Video of the working system | Shared separately. |

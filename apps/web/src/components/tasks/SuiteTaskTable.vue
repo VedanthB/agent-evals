@@ -12,8 +12,9 @@ import {
 import { taskPath } from '@/lib/paths';
 import { useRowLink } from '@/lib/row-link';
 import type { TaskCatalogEntry } from './task-catalog';
+import { taskTagLabel } from './task-tags';
 
-defineProps<{ tasks: TaskCatalogEntry[]; compact?: boolean }>();
+defineProps<{ tasks: TaskCatalogEntry[]; compact?: boolean; showSuite?: boolean }>();
 const openRow = useRowLink();
 </script>
 
@@ -23,6 +24,7 @@ const openRow = useRowLink();
       <TableRow>
         <TableHead class="pl-5">Task</TableHead>
         <TableHead v-if="!compact" class="hidden sm:table-cell">Tags</TableHead>
+        <TableHead v-if="showSuite" class="hidden md:table-cell">Suite</TableHead>
         <TableHead class="w-10"><span class="sr-only">Open task</span></TableHead>
       </TableRow>
     </TableHeader>
@@ -33,11 +35,11 @@ const openRow = useRowLink();
         class="group cursor-pointer"
         @click="openRow($event, taskPath(task.id))"
       >
-        <TableCell class="pl-5 whitespace-normal">
+        <TableCell class="py-2.5 pl-5 whitespace-normal">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <RouterLink
               :to="taskPath(task.id)"
-              class="inline-flex min-h-6 items-center font-medium group-hover:text-primary-strong hover:underline"
+              class="inline-flex min-h-7 items-center font-medium group-hover:text-primary-strong hover:underline"
             >
               {{ task.title }}
             </RouterLink>
@@ -50,14 +52,23 @@ const openRow = useRowLink();
             v-if="!compact && task.tags.length"
             class="mt-0.5 text-xs text-muted-foreground sm:hidden"
           >
-            {{ task.tags.join(' · ') }}
+            {{ task.tags.map(taskTagLabel).join(' · ') }}
+          </p>
+          <p v-if="showSuite" class="mt-1 text-xs text-muted-foreground md:hidden">
+            {{ task.suiteName }}
           </p>
         </TableCell>
         <TableCell
           v-if="!compact"
           class="hidden text-xs whitespace-normal text-muted-foreground sm:table-cell"
         >
-          {{ task.tags.join(' · ') }}
+          {{ task.tags.map(taskTagLabel).join(' · ') || '—' }}
+        </TableCell>
+        <TableCell
+          v-if="showSuite"
+          class="hidden text-xs whitespace-normal text-muted-foreground md:table-cell"
+        >
+          {{ task.suiteName }}
         </TableCell>
         <TableCell class="pr-5">
           <ChevronRight

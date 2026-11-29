@@ -70,6 +70,22 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
     />
     <Skeleton v-else-if="experiments.isPending.value" class="h-72 w-full" />
     <template v-else>
+      <section
+        v-if="!paidExperiments.length"
+        aria-labelledby="overview-empty"
+        class="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"
+      >
+        <div class="space-y-1">
+          <h2 id="overview-empty" class="text-base">No paid results yet</h2>
+          <p class="max-w-[65ch] text-sm text-muted-foreground">
+            You can browse tasks and plan a comparison now. Completed paid comparisons will appear
+            here.
+          </p>
+        </div>
+        <Button variant="outline" as-child>
+          <RouterLink to="/suites">Browse task catalog <ArrowRight /></RouterLink>
+        </Button>
+      </section>
       <div
         class="grid min-w-0 items-stretch gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.38fr)] lg:gap-x-6"
       >
@@ -203,7 +219,7 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
         </section>
       </div>
 
-      <ResultsForest :experiments="studies" />
+      <ResultsForest v-if="studies.length" :experiments="studies" />
 
       <section
         v-if="model && modelArms && costRatio"
