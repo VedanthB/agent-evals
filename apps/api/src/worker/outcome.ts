@@ -1,5 +1,5 @@
 /**
- * Decides what a run's ending means before any check runs (DESIGN.md §6.3):
+ * Decides what a run's ending means before any check runs (DESIGN.md §6):
  * score it, retry it, or record it as errored. Infrastructure trouble must never count
  * as an agent failure, and an agent's own failure must never be hidden as an error.
  */

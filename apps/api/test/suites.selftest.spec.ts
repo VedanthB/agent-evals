@@ -1,5 +1,5 @@
 /**
- * Task self-test (DESIGN.md §6.4), for every task in `suites/`, using the real check
+ * Task self-test (DESIGN.md §6), for every task in `suites/`, using the real check
  * engine and no model at all:
  * - the fixtures plus the reference solution pass every required check;
  * - the untouched fixtures fail at least one required check;

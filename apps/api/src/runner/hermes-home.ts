@@ -2,7 +2,7 @@
  * Builds the throwaway Hermes home for one run: `config.yaml`, installed skills and seeded
  * memory. Everything the agent config varies is expressed here or in the run spec; every
  * other Hermes behaviour is pinned so that runs differ only in what the experiment varies
- * (DESIGN.md §5.2).
+ * (DESIGN.md §5).
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

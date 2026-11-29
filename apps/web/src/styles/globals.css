@@ -1,6 +1,6 @@
 /*
  * Design tokens for the Agent Evals interface, light and dark. Values and their reasons are
- * documented in apps/web/DESIGN.md; colours are OKLCH, and every text pairing is checked for
+ * documented in docs/DESIGN.md §11; colours are OKLCH, and every text pairing is checked for
  * WCAG AA contrast on the surfaces it sits on, in both themes.
  */
 @import '@fontsource-variable/geist';

@@ -26,7 +26,7 @@ export interface RunnerProcessOptions {
   workspaceDir: string;
   /** Wall-clock limit; the process group is killed when it passes. */
   timeoutMs: number;
-  /** Run as this user and group (slot sandbox, DESIGN.md §5.3). */
+  /** Run as this user and group (slot sandbox, DESIGN.md §5). */
   uid?: number;
   gid?: number;
   /** Extra environment for the runner, merged over a minimal base. */

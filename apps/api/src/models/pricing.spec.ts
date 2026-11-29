@@ -85,7 +85,7 @@ describe('usageCostUsd', () => {
 });
 
 describe('the Anthropic price table', () => {
-  it('matches the planning figures in docs/COSTS.md', () => {
+  it('matches the planning figures in docs/DESIGN.md', () => {
     const planningRun = [counts({ apiCalls: 6, inputTokens: 120_000, outputTokens: 3_000 })];
     expect(usageCostUsd(pricingOf('claude-haiku-5-5'), planningRun)).toBeCloseTo(0.0135, 9);
     expect(usageCostUsd(pricingOf('claude-sonnet-5-5'), planningRun)).toBeCloseTo(0.27, 9);

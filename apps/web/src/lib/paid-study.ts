@@ -30,7 +30,7 @@ export function usePaidStudy() {
   return { experiments, configs, activeExperiments, paidExperiments, paidHistory, history };
 }
 
-/** These IDs identify the frozen runs documented in docs/EXPERIMENT.md, including on import. */
+/** These IDs identify the frozen runs documented in docs/DESIGN.md, including on import. */
 const registered = {
   '75410dd8-d0d7-4cb3-a1cc-3b1763f72c98': {
     code: 'E0',

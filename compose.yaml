@@ -1,7 +1,7 @@
 # Single command: `docker compose up --build`, then open http://localhost:8080.
 #
 # Networks: the API and the worker each reach the database, but the worker (where agents
-# run) cannot reach the API (DESIGN.md §5.3). The worker keeps internet access because the
+# run) cannot reach the API (DESIGN.md, Isolation). The worker keeps internet access because the
 # Hermes runner calls the model provider (Anthropic or OpenRouter).
 name: agent-evals
 
@@ -28,7 +28,7 @@ services:
       POSTGRES_USER: agent_evals
       # Not published outside the Compose networks. Agents run in the worker container, which
       # can reach the database, so on a shared machine set a random POSTGRES_PASSWORD in .env
-      # before the first start (docs/LIMITS.md).
+      # before the first start (docs/DESIGN.md §15).
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent_evals}
     volumes:
       - db-data:/var/lib/postgresql

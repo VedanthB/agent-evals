@@ -1,5 +1,5 @@
 /**
- * Per-slot sandbox (DESIGN.md §5.3). Each concurrency slot has its own operating-system
+ * Per-slot sandbox (DESIGN.md §5). Each concurrency slot has its own operating-system
  * user, so an agent can read neither the platform (`/app`, root-only) nor another run's
  * directory. With `SANDBOX_UID_BASE=off` (development outside the image) runs use the
  * worker's own user and only the directory layout applies.

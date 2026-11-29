@@ -1,4 +1,4 @@
-"""A/A re-split check for E0 (docs/EXPERIMENT.md), written before E0 runs.
+"""A/A re-split check for E0, written before E0 runs.
 
 E0 runs one config against itself, so any verdict other than "same" or "no difference" is a
 false alarm. One A/A verdict is a single draw, though, and proves little. This script pools

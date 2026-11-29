@@ -2,7 +2,7 @@
 #
 # One image for the API and the worker. It is built on the official Hermes image, which
 # already contains Python 3.14, the Hermes environment (/opt/hermes/.venv) and Node 26.
-# The digest pins Hermes v0.23.4 (commit 8fc0374); see docs/DESIGN.md §5.6.
+# The digest pins Hermes v0.23.4 (commit 8fc0374); see docs/DESIGN.md, Hermes integration.
 ARG HERMES_IMAGE=nousresearch/hermes-agent:v0.23.4@sha256:ef0650d523ee1b5ab32c779acabc446d9936869a9932591553688a62bcf0c42f
 
 FROM ${HERMES_IMAGE} AS base
