@@ -5,6 +5,8 @@ E3 established a cost gap on the original suite. Both models passed every attemp
 The new suite covers four CRM workflows with a wider range of operational constraints.
 [Original evidence](EXPERIMENT.md#e3-is-sonnet-worth-it)
 
+The paid pilot and final comparison are planned. The repository includes the task fixtures and offline grader checks.
+
 ## Bars
 
 The decision is whether to move general CRM operations from Haiku 5.5 to Sonnet 5.5.

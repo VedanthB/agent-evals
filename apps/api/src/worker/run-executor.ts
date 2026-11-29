@@ -180,9 +180,9 @@ export class RunExecutor {
       const label = `Run ${run.id} (${run.taskId}, ${run.arm}, trial ${run.trial}${retry})`;
       this.logger.log(`${label} started on slot ${slot.index} with ${configDef.id}`);
 
-      // A backstop over the agent's and the checks' own timeouts: if anything still hangs (a
-      // process that escaped its group, say), stop renewing the lease so another attempt can
-      // take the run, and kill everything the slot user is running so this one unwinds.
+      // The watchdog stops lease renewal and kills the slot's remaining processes.
+      // If the attempt still cannot finish, housekeeping recovers it when the lease
+      // expires.
       watchdog = setTimeout(
         () => {
           this.logger.error(

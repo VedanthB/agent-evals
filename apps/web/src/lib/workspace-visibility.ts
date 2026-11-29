@@ -1,6 +1,7 @@
 import type { ExperimentSummary } from '@agent-evals/contracts';
 
 const validationSuiteId = 'crm-operations-pilot';
+// Local paid smoke and pilot runs that preceded the four bundled experiments.
 const validationExperimentIds = new Set([
   'd2af6aca-6c76-421c-b678-65b79de616a0',
   '702f1edb-9c14-470b-b546-ade2a49de529',
@@ -12,7 +13,6 @@ export function isWorkspaceSuite(id: string): boolean {
   return id !== validationSuiteId;
 }
 
-/** Preserve build-time validation evidence in the archive without surfacing it in the workspace. */
 export function isWorkspaceExperiment(
   experiment: Pick<ExperimentSummary, 'id' | 'suiteId'>,
 ): boolean {

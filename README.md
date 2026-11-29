@@ -70,7 +70,7 @@ the earlier suites.
 
 | Step              | What happens                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Tasks**      | A task has a prompt, starting files and grading rules. The app can save a text or CSV task with an exact reply or file check. The 74 included tasks are versioned files with reference solutions and self-tests.                                                       |
+| **1. Tasks**      | A task has a prompt, starting files and grading rules. The app can save a text or CSV task with an exact reply or file check. The repo includes 70 workspace tasks and four pilot tasks, all versioned with reference solutions and self-tests.                        |
 | **2. Configs**    | A config is what you vary: model, skills, memory, toolsets and turn limit. Create a setup in the UI or start from an existing setup. The included recipes are versioned YAML files.                                                                                    |
 | **3. Experiment** | One suite, a baseline and a candidate config, and N trials per task. Each run is a fresh Hermes process with its own Hermes home and workspace, under its own sandbox user.                                                                                            |
 | **4. Grading**    | After the agent stops, checks run against what it left: files, its final reply and its tool calls. Checks are scripts and rules, never a model's opinion. A run passes when every required check passes.                                                               |
@@ -95,8 +95,8 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 | The brief asks for                        | Where                                                                                                               |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                          |
-| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                        |
-| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                          |
+| Define agent configs                      | `configs/`; the **Agents** page for creating and inspecting setups                                                  |
+| Run them                                  | **Plan experiment**, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                              |
 | Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                         |
 | Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                       |
 | A single local command                    | `docker compose up --build`                                                                                         |
@@ -165,7 +165,8 @@ I verified the behaviour in the running app and in tests.
 ## Docs
 
 - [docs/DESIGN.md](docs/DESIGN.md): the design, with the decisions and what was rejected
-- [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the pre-registered experiments
+- [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the pre-registered experiments and results
+- [docs/CRM-FOLLOWUP.md](docs/CRM-FOLLOWUP.md): the registered CRM follow-up protocol
 - [docs/COSTS.md](docs/COSTS.md) and [docs/LIMITS.md](docs/LIMITS.md)
 - [suites/README.md](suites/README.md): how to write a task
 - [apps/web/DESIGN.md](apps/web/DESIGN.md): the interface's design system
