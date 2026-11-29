@@ -5,7 +5,7 @@ import type { ExperimentDefinitionView, ExperimentReport } from '@agent-evals/co
 import SectionHeading from '@/components/common/SectionHeading.vue';
 import { Button } from '@/components/ui/button';
 import { usd } from '@/lib/format';
-import { registeredStudy, isSetupExperiment } from '@/lib/paid-study';
+import { registeredStudy } from '@/lib/paid-study';
 import ConfigDiff from './ConfigDiff.vue';
 
 const props = defineProps<{
@@ -14,7 +14,6 @@ const props = defineProps<{
 }>();
 const experiment = computed(() => props.report.experiment);
 const study = computed(() => registeredStudy(experiment.value.id));
-const setup = computed(() => isSetupExperiment(experiment.value));
 </script>
 
 <template>
@@ -22,7 +21,7 @@ const setup = computed(() => isSetupExperiment(experiment.value));
     <div class="px-4 py-4 sm:px-5">
       <SectionHeading
         id="design-heading"
-        :title="setup ? 'Preflight design' : 'Comparison design'"
+        title="Comparison design"
         :description="study?.purpose ?? report.hypothesis"
       >
         <Button variant="link" class="px-0" as-child>
@@ -38,9 +37,6 @@ const setup = computed(() => isSetupExperiment(experiment.value));
           </RouterLink>
         </Button>
       </SectionHeading>
-      <p v-if="setup" class="mt-2 text-sm font-medium text-muted-foreground">
-        This small live run checked the experiment setup before the main comparisons.
-      </p>
     </div>
     <div class="grid divide-y border-t sm:grid-cols-2 sm:divide-x sm:divide-y-0">
       <div class="min-w-0 space-y-2 px-4 py-4 sm:px-5">

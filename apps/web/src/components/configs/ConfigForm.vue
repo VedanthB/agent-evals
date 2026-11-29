@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { ChevronDown } from '@lucide/vue';
-import type {
-  AgentConfigDefinition,
-  HealthInfo,
-  ModelInfo,
-  SkillRow,
-} from '@agent-evals/contracts';
+import type { CreateAgentConfig, HealthInfo, ModelInfo, SkillRow } from '@agent-evals/contracts';
 import FormField from '@/components/common/FormField.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -20,7 +15,6 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { slugify } from '@/lib/slug';
 import ModelPicker from './ModelPicker.vue';
 
 /** Every field of an agent config. The parent owns submission and the server's errors. */
@@ -30,19 +24,8 @@ const props = defineProps<{
   toolsets: string[];
   errors: Record<string, string>;
   providerKeys?: HealthInfo['providers'];
-  /** Ids already taken, to warn before the server refuses. */
-  takenIds: string[];
 }>();
-const config = defineModel<AgentConfigDefinition>({ required: true });
-
-// The id follows the name until someone edits it by hand.
-const idTouched = ref(false);
-watch(
-  () => config.value.name,
-  (name) => {
-    if (!idTouched.value) config.value.id = slugify(name);
-  },
-);
+const config = defineModel<CreateAgentConfig>({ required: true });
 
 const provider = computed(() =>
   config.value.model.provider === 'openrouter' ? 'openrouter' : 'anthropic',
@@ -76,8 +59,6 @@ function toggle(list: string[], value: string, on: boolean) {
   else next.delete(value);
   return [...next].sort();
 }
-
-const idTaken = computed(() => props.takenIds.includes(config.value.id));
 </script>
 
 <template>
@@ -149,30 +130,14 @@ const idTaken = computed(() => props.takenIds.includes(config.value.id));
           This name appears in experiment plans and reports.
         </p>
       </div>
-      <div class="grid gap-5 md:grid-cols-2">
-        <FormField label="Name" for="config-name" :error="errors.name">
-          <Input
-            id="config-name"
-            v-model="config.name"
-            placeholder="Haiku + playbook, low effort"
-            :aria-invalid="!!errors.name || undefined"
-          />
-        </FormField>
-        <FormField
-          label="ID"
-          for="config-id"
-          :error="errors.id ?? (idTaken ? 'A setup with this ID already exists.' : undefined)"
-          hint="Lower-case words joined by hyphens. Fixed once created."
-        >
-          <Input
-            id="config-id"
-            v-model="config.id"
-            class="font-mono text-[13px]"
-            :aria-invalid="!!errors.id || idTaken || undefined"
-            @input="idTouched = true"
-          />
-        </FormField>
-      </div>
+      <FormField label="Name" for="config-name" :error="errors.name">
+        <Input
+          id="config-name"
+          v-model="config.name"
+          placeholder="Haiku · Agency Playbook"
+          :aria-invalid="!!errors.name || undefined"
+        />
+      </FormField>
       <FormField label="Description" for="config-description" optional :error="errors.description">
         <Textarea
           id="config-description"

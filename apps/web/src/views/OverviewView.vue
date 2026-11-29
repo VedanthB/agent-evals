@@ -8,14 +8,12 @@ import ResultsForest from '@/components/overview/ResultsForest.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { percent, points, usd } from '@/lib/format';
-import { isSetupExperiment, registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
 import { useExperimentReport } from '@/lib/queries';
 import { taskPath } from '@/lib/paths';
 
-const { experiments, paidExperiments } = usePaidStudy();
-const studies = computed(() =>
-  sortStudy(paidExperiments.value.filter((experiment) => !isSetupExperiment(experiment))),
-);
+const { experiments, paidHistory } = usePaidStudy();
+const studies = computed(() => sortStudy(paidHistory.value));
 const memory = computed(() => studies.value.find((e) => registeredStudy(e.id)?.code === 'E2'));
 const model = computed(() => studies.value.find((e) => registeredStudy(e.id)?.code === 'E3'));
 const memoryReport = useExperimentReport(() => memory.value?.id ?? '');
@@ -42,9 +40,8 @@ const costRatio = computed(() => {
   const candidate = modelArms.value?.candidate.costUsd.mean;
   return baseline && candidate ? (candidate / baseline).toFixed(1) : null;
 });
-const spend = computed(() => paidExperiments.value.reduce((sum, e) => sum + e.spentUsd, 0));
+const spend = computed(() => studies.value.reduce((sum, e) => sum + e.spentUsd, 0));
 const runs = computed(() => studies.value.reduce((sum, e) => sum + e.progress.finished, 0));
-const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment).length);
 </script>
 
 <template>
@@ -64,22 +61,21 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
   <PageBody>
     <ErrorState
       v-if="experiments.isError.value"
-      what="the paid experiments"
+      what="experiments"
       :error="experiments.error.value"
       @retry="experiments.refetch()"
     />
     <Skeleton v-else-if="experiments.isPending.value" class="h-72 w-full" />
     <template v-else>
       <section
-        v-if="!paidExperiments.length"
+        v-if="!studies.length"
         aria-labelledby="overview-empty"
         class="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"
       >
         <div class="space-y-1">
-          <h2 id="overview-empty" class="text-base">No paid results yet</h2>
+          <h2 id="overview-empty" class="text-base">No results yet</h2>
           <p class="max-w-[65ch] text-sm text-muted-foreground">
-            You can browse tasks and plan a comparison now. Completed paid comparisons will appear
-            here.
+            Browse tasks and plan an experiment. Results appear here when the experiment finishes.
           </p>
         </div>
         <Button variant="outline" as-child>
@@ -103,7 +99,7 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
               </p>
             </div>
             <span class="rounded-md border bg-subtle px-2 py-1 text-xs text-muted-foreground">
-              Paid comparison
+              Recorded experiment
             </span>
           </div>
 
@@ -241,21 +237,15 @@ const setupCount = computed(() => paidExperiments.value.filter(isSetupExperiment
       </section>
 
       <footer
-        v-if="paidExperiments.length"
+        v-if="studies.length"
         class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-sm text-muted-foreground"
       >
         <span
-          ><strong class="font-semibold text-foreground">{{ runs }}</strong> comparison runs</span
+          ><strong class="font-semibold text-foreground">{{ runs }}</strong> recorded runs</span
         >
         <span
           ><strong class="font-semibold text-foreground">{{ usd(spend) }}</strong> recorded model
           spend</span
-        >
-        <RouterLink
-          v-if="setupCount"
-          to="/experiments?show=preflight"
-          class="font-medium text-primary-strong hover:underline"
-          >View {{ setupCount }} preflight runs</RouterLink
         >
       </footer>
     </template>

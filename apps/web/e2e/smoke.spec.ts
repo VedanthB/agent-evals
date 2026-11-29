@@ -51,7 +51,7 @@ test('plans, runs and inspects a mock experiment', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Open experiment' })).toBeVisible();
 });
 
-test('shows an active real experiment before its first charge and keeps offline runs out of history', async ({
+test('shows active and recorded experiments together and excludes development runs', async ({
   page,
 }) => {
   const queued = {
@@ -94,18 +94,34 @@ test('shows an active real experiment before its first charge and keeps offline 
           name: 'Offline QA comparison',
           usesRealModel: false,
         },
+        {
+          ...queued,
+          id: '2af27399-7d32-4156-b8ca-708640314d0d',
+          name: 'Development validation run',
+          status: 'completed',
+          spentUsd: 0.1,
+        },
+        {
+          ...queued,
+          id: '7c065fbb-d805-4fcf-8ef1-e97ff300e07e',
+          name: 'Newly completed experiment',
+          status: 'completed',
+          spentUsd: 0.1,
+        },
         ...experiments,
       ],
     });
   });
-  await page.goto('/experiments');
-  const active = page.getByRole('region', { name: 'In progress' });
-  await expect(active.getByRole('link', { name: queued.name })).toHaveAttribute(
+  await page.goto('/experiments?show=preflight');
+  const history = page.getByRole('region', { name: 'Experiment history' });
+  await expect(history.getByRole('link', { name: queued.name })).toHaveAttribute(
     'href',
     `/experiments/${queued.id}`,
   );
-  await expect(page.getByRole('link', { name: 'Offline QA comparison' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Comparison history' })).toBeVisible();
+  await expect(history.getByRole('link', { name: 'Newly completed experiment' })).toBeVisible();
+  await expect(history.getByRole('link', { name: 'Offline QA comparison' })).toHaveCount(0);
+  await expect(history.getByRole('link', { name: 'Development validation run' })).toHaveCount(0);
+  await expect(history.getByRole('combobox')).toHaveCount(0);
 });
 
 test('waits for the saved task selection before estimating a copied plan', async ({ page }) => {

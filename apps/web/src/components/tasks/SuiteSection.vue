@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { ArrowRight, Folder } from '@lucide/vue';
 import { sampleSuite, suiteDisplayName } from '@/lib/display-names';
-import { isSetupExperiment } from '@/lib/paid-study';
 import type { SuiteCatalogEntry } from './task-catalog';
 import SuiteTaskTable from './SuiteTaskTable.vue';
 
@@ -11,9 +10,7 @@ const props = defineProps<{
   matchingTasks?: SuiteCatalogEntry['tasks'];
   showEvidence: boolean;
 }>();
-const comparisonCount = computed(
-  () => props.suite.experiments.filter((experiment) => !isSetupExperiment(experiment)).length,
-);
+const experimentCount = computed(() => props.suite.experiments.length);
 </script>
 
 <template>
@@ -53,11 +50,10 @@ const comparisonCount = computed(
           >
           <template v-if="showEvidence">
             <span aria-hidden="true">·</span>
-            <span v-if="comparisonCount">
-              {{ comparisonCount }} paid {{ comparisonCount === 1 ? 'comparison' : 'comparisons' }}
+            <span v-if="experimentCount">
+              {{ experimentCount }} {{ experimentCount === 1 ? 'experiment' : 'experiments' }}
             </span>
-            <span v-else-if="suite.experiments.length">Preflight runs</span>
-            <span v-else>No paid results yet</span>
+            <span v-else>No experiment results yet</span>
           </template>
         </p>
       </div>

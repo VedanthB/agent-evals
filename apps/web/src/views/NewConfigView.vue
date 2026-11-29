@@ -3,7 +3,7 @@ import { agentDisplayName } from '@/lib/display-names';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
-import type { AgentConfigDefinition } from '@agent-evals/contracts';
+import type { CreateAgentConfig } from '@agent-evals/contracts';
 import ErrorState from '@/components/common/ErrorState.vue';
 import ConfigForm from '@/components/configs/ConfigForm.vue';
 import ConfigDiff from '@/components/experiments/ConfigDiff.vue';
@@ -20,7 +20,6 @@ import {
   useRuntime,
   useSkills,
 } from '@/lib/queries';
-import { SLUG_PATTERN } from '@/lib/slug';
 
 const route = useRoute();
 const router = useRouter();
@@ -37,8 +36,7 @@ const source = computed(() =>
   ),
 );
 
-const blank = (): AgentConfigDefinition => ({
-  id: '',
+const blank = (): CreateAgentConfig => ({
   name: '',
   description: '',
   model: { provider: 'anthropic', id: '', reasoning: { enabled: false } },
@@ -48,7 +46,7 @@ const blank = (): AgentConfigDefinition => ({
   maxTurns: 20,
 });
 
-const config = ref<AgentConfigDefinition | null>(null);
+const config = ref<CreateAgentConfig | null>(null);
 const errors = ref<Record<string, string>>({});
 const form = ref<HTMLFormElement>();
 
@@ -59,11 +57,11 @@ watch(
     if (!list || config.value) return;
     if (source.value) {
       // A deep copy that drops Vue's reactive proxies (structuredClone can't clone them).
-      const copy = JSON.parse(JSON.stringify(source.value.definition)) as AgentConfigDefinition;
+      const copy = JSON.parse(JSON.stringify(source.value.definition)) as CreateAgentConfig;
+      delete copy.id;
       config.value = {
         ...copy,
-        id: `${copy.id}-copy`,
-        name: `${agentDisplayName(copy.id, copy.name)} (copy)`,
+        name: `${agentDisplayName(source.value.id, copy.name)} (copy)`,
       };
     } else {
       config.value = blank();
@@ -79,13 +77,9 @@ const toolsets = computed(() => {
   return [...new Set([...fromRuntime, ...fromConfigs])].sort();
 });
 
-const takenIds = computed(() => configs.data.value?.map((c) => c.id) ?? []);
-
-function validate(value: AgentConfigDefinition): Record<string, string> {
+function validate(value: CreateAgentConfig): Record<string, string> {
   const problems: Record<string, string> = {};
   if (!value.name.trim()) problems.name = 'Give the setup a name.';
-  if (!SLUG_PATTERN.test(value.id))
-    problems.id = 'Use lower-case letters, numbers and single hyphens.';
   if (!value.model.id) problems['model.id'] = 'Choose a model.';
   if (value.toolsets.length === 0) problems.toolsets = 'Choose at least one toolset.';
   if (!Number.isInteger(value.maxTurns) || value.maxTurns < 1 || value.maxTurns > 100)
@@ -96,8 +90,6 @@ function validate(value: AgentConfigDefinition): Record<string, string> {
 async function submit() {
   if (!config.value || create.isPending.value) return;
   errors.value = validate(config.value);
-  if (takenIds.value.includes(config.value.id))
-    errors.value.id = 'A setup with this ID already exists.';
   if (Object.keys(errors.value).length) {
     await nextTick();
     form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -168,7 +160,6 @@ async function submit() {
           :skills="skills.data.value ?? []"
           :toolsets="toolsets"
           :errors="errors"
-          :taken-ids="takenIds"
         />
         <section
           v-if="source"

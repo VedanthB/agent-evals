@@ -5,7 +5,7 @@
  */
 import {
   configChanges,
-  type AgentConfigDefinition,
+  type CreateAgentConfig,
   type ConfigField as ConfigFieldKey,
 } from '@agent-evals/contracts';
 import { providerLabel } from './labels';
@@ -16,7 +16,7 @@ export interface ConfigField {
   hint: string;
   /** Values are identifiers (model ids, toolset and skill names) and read best in monospace. */
   identifier?: boolean;
-  value: (config: AgentConfigDefinition) => string;
+  value: (config: CreateAgentConfig) => string;
 }
 
 const PLACEHOLDERS = new Set(['None', 'Default', '—']);
@@ -111,8 +111,8 @@ export interface ConfigDifference {
 }
 
 export function compareConfigs(
-  baseline: AgentConfigDefinition,
-  candidate: AgentConfigDefinition,
+  baseline: CreateAgentConfig,
+  candidate: CreateAgentConfig,
 ): ConfigDifference[] {
   const changed = new Set(configChanges(baseline, candidate).map((change) => change.field));
   return configFields.map((field) => ({

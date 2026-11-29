@@ -16,8 +16,9 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar';
-import { isSetupExperiment, usePaidStudy } from '@/lib/paid-study';
+import { usePaidStudy } from '@/lib/paid-study';
 import { useTaskIndex } from '@/lib/queries';
+import { isWorkspaceSuite } from '@/lib/workspace-visibility';
 import { spring } from '@/lib/motion';
 import BrandMark from './BrandMark.vue';
 import SystemStatus from './SystemStatus.vue';
@@ -44,8 +45,7 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
         label: 'Experiments',
         icon: FlaskConical,
         count: experiments.data.value
-          ? paidHistory.value.filter((experiment) => !isSetupExperiment(experiment)).length +
-            activeExperiments.value.length
+          ? paidHistory.value.length + activeExperiments.value.length
           : undefined,
         running: activeExperiments.value.length,
       },
@@ -65,7 +65,7 @@ const groups = computed<{ label: string; items: NavItem[] }[]>(() => [
         to: '/suites',
         label: 'Tasks',
         icon: ListChecks,
-        count: taskIndex.data.value?.length,
+        count: taskIndex.data.value?.filter((task) => isWorkspaceSuite(task.suiteId)).length,
       },
     ],
   },

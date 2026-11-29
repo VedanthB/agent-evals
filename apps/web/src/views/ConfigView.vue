@@ -24,7 +24,7 @@ import {
 import { configFields, isIdentifier } from '@/lib/config-diff';
 import { dateTime, timeAgo } from '@/lib/format';
 import { toYaml } from '@/lib/yaml';
-import { isSetupExperiment, sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
 
 const props = defineProps<{ id: string }>();
 // The config list is small and already cached for the sidebar, so the page reads from it
@@ -72,19 +72,9 @@ const source = computed(() =>
     :loading="configs.isPending.value"
   >
     <template v-if="config" #meta>
-      <span class="font-mono text-[13px]">{{ config.id }}</span>
       <span>{{
-        config.source === 'file'
-          ? `From configs/${config.id}.yaml`
-          : `Created here ${timeAgo(config.createdAt)}`
+        config.source === 'file' ? 'Repository setup' : `Created here ${timeAgo(config.createdAt)}`
       }}</span>
-      <span class="inline-flex items-center gap-1">
-        Hash <span class="font-mono text-xs">{{ config.contentHash.slice(0, 12) }}</span>
-        <InfoTip
-          label="About the content hash"
-          text="A hash of the definition. Experiments snapshot it, so a later edit never changes what an experiment ran."
-        />
-      </span>
     </template>
     <template v-if="config" #actions>
       <Button variant="outline" as-child>
@@ -175,6 +165,13 @@ const source = computed(() =>
               config.source === 'file' ? `configs/${config.id}.yaml` : 'YAML'
             }}</span>
           </h2>
+          <p class="flex items-center gap-1 text-xs text-muted-foreground">
+            Version <span class="font-mono">{{ config.contentHash.slice(0, 12) }}</span>
+            <InfoTip
+              label="About the definition version"
+              text="Each experiment saves the exact definition it ran."
+            />
+          </p>
           <CodeBlock :code="definitionYaml" wrap class="max-h-[40rem]" />
         </section>
       </div>
@@ -183,7 +180,7 @@ const source = computed(() =>
         <h2 id="used-heading" class="text-base">Experiment history</h2>
         <ErrorState
           v-if="experiments.isError.value"
-          what="paid experiments"
+          what="experiments"
           :error="experiments.error.value"
           @retry="experiments.refetch()"
         />
@@ -192,7 +189,8 @@ const source = computed(() =>
           v-else-if="usedIn.length === 0"
           class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground bg-card"
         >
-          No paid runs yet. Select this setup when you plan an experiment to build its history.
+          No experiment results yet. Select this setup when you plan an experiment to build its
+          history.
         </p>
         <div v-else class="overflow-hidden rounded-lg border bg-card">
           <Table>
@@ -211,14 +209,8 @@ const source = computed(() =>
                   <RouterLink
                     :to="`/experiments/${experiment.id}`"
                     class="font-medium hover:underline"
-                    >{{ experiment.name }}</RouterLink
+                    >{{ registeredStudy(experiment.id)?.title ?? experiment.name }}</RouterLink
                   >
-                  <span
-                    v-if="isSetupExperiment(experiment)"
-                    class="mt-0.5 block text-xs text-muted-foreground"
-                  >
-                    Preflight run
-                  </span>
                 </TableCell>
                 <TableCell class="text-muted-foreground">
                   {{

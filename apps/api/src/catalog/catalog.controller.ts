@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import {
-  AgentConfigDefinitionSchema,
+  CreateAgentConfigSchema,
   CreateSuiteSchema,
   CreateTaskSchema,
-  type AgentConfigDefinition,
+  type CreateAgentConfig,
   type CreateSuite,
   type CreateTask,
 } from '@agent-evals/contracts';
@@ -61,7 +61,7 @@ export class CatalogController {
   }
 
   @Post('configs')
-  createConfig(@Body({ schema: AgentConfigDefinitionSchema }) definition: AgentConfigDefinition) {
-    return this.catalog.createConfig(definition);
+  createConfig(@Body({ schema: CreateAgentConfigSchema }) draft: CreateAgentConfig) {
+    return this.catalog.createConfig(draft);
   }
 }

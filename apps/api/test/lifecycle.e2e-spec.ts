@@ -402,6 +402,28 @@ describe('experiment lifecycle (API + worker + Postgres, fake runner)', () => {
     );
   });
 
+  it('generates stable, distinct setup IDs for simultaneous creates with the same name', async () => {
+    const draft = {
+      name: 'Duplicate name',
+      model: { provider: 'mock', id: 'mock/good', reasoning: { enabled: false } },
+      toolsets: ['file'],
+    };
+    const results = await Promise.all(
+      [1, 2].map(() => http().post('/api/configs').send(draft).expect(201)),
+    );
+    const ids = results.map(({ body }) => body.id as string);
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) {
+      expect(id).toMatch(/^[a-f0-9-]{36}$/);
+      await http()
+        .get(`/api/configs/${id}`)
+        .expect(200)
+        .expect(({ body }) =>
+          expect(body).toMatchObject({ id, name: draft.name, definition: { id } }),
+        );
+    }
+  });
+
   it('preserves a browser-authored setup when a repository file uses its ID', async () => {
     const definition = {
       id: 'local-setup',

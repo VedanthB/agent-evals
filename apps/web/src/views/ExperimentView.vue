@@ -23,14 +23,13 @@ import VerdictSummary from '@/components/experiments/VerdictSummary.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { ApiError } from '@/lib/api';
-import { suiteDisplayName } from '@/lib/display-names';
+import { agentDisplayName, suiteDisplayName } from '@/lib/display-names';
 import { usd } from '@/lib/format';
-import { isSetupExperiment, registeredStudy } from '@/lib/paid-study';
+import { registeredStudy } from '@/lib/paid-study';
 import { useQueryParam } from '@/lib/route-state';
 import {
   useExperimentAction,
@@ -105,6 +104,14 @@ const selectedExample = computed(() => {
   const trial = typeof route.query.focusTrial === 'string' ? route.query.focusTrial : undefined;
   return exampleFor(selectedTask.value, trial);
 });
+const setupNames = computed(() => {
+  const arms = report.data.value?.arms;
+  if (!arms) return undefined;
+  return {
+    baseline: agentDisplayName(arms.baseline.configId, arms.baseline.configName),
+    candidate: agentDisplayName(arms.candidate.configId, arms.candidate.configName),
+  };
+});
 
 const titles = computed(
   () => new Map(report.data.value?.tasks.map((task) => [task.taskId, task.title])),
@@ -148,7 +155,6 @@ function onRetry() {
   >
     <template v-if="experiment && report.data.value" #meta>
       <StatusBadge :status="experiment.status" />
-      <Badge v-if="isSetupExperiment(experiment)" variant="outline">Preflight run</Badge>
       <RouterLink
         :to="`/suites/${experiment.suiteId}`"
         class="inline-flex min-h-7 min-w-0 items-center gap-1.5 rounded-sm font-medium text-primary-strong underline-offset-4 hover:underline"
@@ -215,10 +221,8 @@ function onRetry() {
 
     <template v-else-if="report.isPending.value">
       <Skeleton class="h-9 w-80 max-w-full" />
-      <div class="grid gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)]">
-        <Skeleton class="h-72 w-full" />
-        <Skeleton class="h-56 w-full" />
-      </div>
+      <Skeleton class="h-72 w-full" />
+      <Skeleton class="h-44 w-full" />
       <TableSkeleton :rows="6" :columns="4" />
     </template>
 
@@ -264,37 +268,37 @@ function onRetry() {
               when a number looks good makes false wins more likely.
             </AlertDescription>
           </Alert>
-          <div
-            class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)]"
-          >
-            <VerdictSummary :report="report.data.value">
-              <template v-if="study?.code === 'E3' && minGain !== null" #observation>
-                <h3 class="text-sm font-semibold">Observed cost favors Haiku</h3>
-                <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  At {{ usd(2) }} per additional pass, Sonnet needed more than
-                  {{ (minGain * 100).toFixed(1) }} extra percentage points to cover its cost. Both
-                  setups reached 100%. With every task at the ceiling, the preregistered
-                  cost-effectiveness decision remains inconclusive.
-                </p>
-              </template>
-              <template v-else-if="study?.code === 'E0'" #observation>
-                <h3 class="text-sm font-semibold">Calibration at the ceiling</h3>
-                <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  Both sides passed every run. None of 2,000 random re-splits produced a false
-                  alarm. This is a weak calibration check because the outcomes never varied.
-                </p>
-              </template>
-              <template v-else-if="study?.code === 'E1'" #observation>
-                <h3 class="text-sm font-semibold">Playbook usage</h3>
-                <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  Hermes recorded the candidate opening the playbook in
-                  {{ report.data.value.arms.candidate.skillUptake.runsWithSkillView }} of
-                  {{ report.data.value.arms.candidate.skillUptake.runs }} runs.
-                </p>
-              </template>
-            </VerdictSummary>
-            <PairedTaskEvidence :experiment-id="id" :example="featuredExample" />
-          </div>
+          <VerdictSummary :report="report.data.value">
+            <template v-if="study?.code === 'E3' && minGain !== null" #observation>
+              <h3 class="text-sm font-semibold">Observed cost favors Haiku</h3>
+              <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+                At {{ usd(2) }} per additional pass, Sonnet needed more than
+                {{ (minGain * 100).toFixed(1) }} extra percentage points to cover its cost. Both
+                setups reached 100%. With every task at the ceiling, the preregistered
+                cost-effectiveness decision remains inconclusive.
+              </p>
+            </template>
+            <template v-else-if="study?.code === 'E0'" #observation>
+              <h3 class="text-sm font-semibold">Calibration at the ceiling</h3>
+              <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Both sides passed every run. None of 2,000 random re-splits produced a false alarm.
+                This is a weak calibration check because the outcomes never varied.
+              </p>
+            </template>
+            <template v-else-if="study?.code === 'E1'" #observation>
+              <h3 class="text-sm font-semibold">Playbook usage</h3>
+              <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Hermes recorded the candidate opening the playbook in
+                {{ report.data.value.arms.candidate.skillUptake.runsWithSkillView }} of
+                {{ report.data.value.arms.candidate.skillUptake.runs }} runs.
+              </p>
+            </template>
+          </VerdictSummary>
+          <PairedTaskEvidence
+            :experiment-id="id"
+            :example="featuredExample"
+            :setup-names="setupNames"
+          />
           <ComparisonDesign :report="report.data.value" :definition="definition.data.value" />
           <ComparisonTable :report="report.data.value" />
           <CheckRatesTable

@@ -16,9 +16,8 @@ An **experiment** gives two setups the same selected tasks. With one task and th
 setup, it queues six runs. The grader checks each result. The report compares the paired
 pass rates, shows their uncertainty and cost, and links to the evidence for each trial.
 
-The **Comparisons** view shows the experiments that answer evaluation questions. **Preflight
-runs** is a filter for the earlier paid API check and small pilots that confirmed the runner,
-task difficulty, or grading before the main comparisons. The four bundled reports are E0–E3.
+The **Experiments** page shows saved results. The four included reports cover calibration,
+adding a skill, turning on memory, and changing the model.
 
 ## 1. What was asked
 
@@ -274,31 +273,23 @@ The simulated runner plays the mock model's scripts without Hermes.
 
 ## 7. How the demo goes
 
-The captioned working-system video walks through a
-scored task, the memory setup and plan, the paired result, and the evidence from both runs.
+### Proposed Zoom script for review
 
-> Two helpers get the same worksheets. One helper gets a notebook of client facts. The
-> grader checks their work with the same answer key. We can see who got more right and
-> open any worksheet to see the mistake.
+Target **about three minutes**. Use one real booking task throughout the walkthrough.
+The included E2 report loads with its saved runs and files on a fresh local install.
 
-Open the app after running `docker compose up --build`. The saved comparisons load on
-first start, so this tour works without a model key. Aim for about four minutes.
+| Time | On screen                                                                                                                                                         | Say                                                                                                                                                                                                                                                                                                                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0:00 | **Overview**                                                                                                                                                      | “I built an evaluation platform for Hermes Agent. It lets you give two setups the same work, test a change, and see what happened in each run. I’ll show that by testing whether client memory helps with booking requests.”                                                                                                                     |
+| 0:20 | **Tasks → Client facts & preferences → Route booking requests to the right stylist**. Open **Inputs**, then **Grading**. Point to **Add task** on the suite page. | “A suite groups related tasks. This task gives Hermes fictional booking requests and asks it to produce a CSV with the right stylist for each request. The prompt and input files go to Hermes. The grader checks the finished CSV against the same rules for both setups. I can define a new task with a prompt, a file, and a pass rule here.” |
+| 0:55 | **Agents → Claude Haiku 5.5 · Client Memory**. Show the model and Memory setting. Point out **New agent setup**.                                                  | “An agent setup is a saved recipe for starting Hermes. It selects the model, tools, skills, and whether to load memory. In this experiment both setups use Haiku. The candidate starts with the suite’s saved client facts.”                                                                                                                     |
+| 1:20 | **Overview → Try the memory experiment plan**. Show the two setups, selected suite, trials, and estimate.                                                         | “Here’s how I set up the comparison. I pick the reference setup and the version I’m testing, then choose the same tasks for both. Ten tasks, three trials each, and two setups gives 60 runs. The planner shows the run count and estimated cost before launch.”                                                                                 |
+| 1:55 | **Overview → Open memory report**. Point to the verdict and interval, then the **Matched trial**.                                                                 | “On these ten tasks, the pass rate rose from zero to about 57 percent with memory. The 95% interval puts the improvement between about 23 and 90 percentage points. That’s evidence for this benchmark, with a wide range for the size of the effect.”                                                                                           |
+| 2:25 | Open the matched **Baseline** run. Show its failed check. Follow **Same trial with candidate** and open **Files**.                                                | “Here’s why one result changed. The baseline didn’t produce the required assignments file. The candidate produced it and passed the check for the same task and trial. I can open its tool trace, final reply, and output CSV.”                                                                                                                  |
+| 2:55 | Back to the report.                                                                                                                                               | “Vue is the interface and NestJS saves the plan in PostgreSQL. A worker starts a fresh Hermes session for each run, applies the deterministic checks, then saves the trace and files for this report.”                                                                                                                                           |
 
-| Time | Open                                                                         | Say                                                                                                                                                                                                                                                   |
-| ---- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00 | **Overview**                                                                 | “I built a way to compare two Hermes setups using the same work and the same grader. Here’s a real result. Turning on client memory raised the pass rate from 0 to 56.7% on this sample.”                                                             |
-| 0:25 | **Open a CSV task → Inputs → Expected output**                               | “A task is the prompt, the starting data and the checks. This fictional CSV is stored in the repo and copied into every attempt. The agent writes a new file, and deterministic checks verify it.”                                                    |
-| 0:55 | **Tasks → Add task**, open the suite picker                                  | “I can reuse a group of tasks or create one right here. A suite is the group I can pick in an experiment. HighLevel asked for sample tasks. I chose these three agency scenarios.”                                                                    |
-| 1:15 | **Agents → Haiku 5.5 · Client memory**                                       | “An agent setup is a recipe for Hermes. Relative to Standard, this uses the same model and changes the memory setting. Hermes loads the suite’s facts into a fresh session for each trial.”                                                           |
-| 1:45 | **Overview → Try the memory experiment plan**                                | “Here’s what will change, which tasks both setups get and what it will cost. Ten tasks times three attempts times two setups equals 60 runs.” Show the run estimate. With a provider key configured, you can open **Review run plan** and dismiss it. |
-| 2:20 | **Overview → Open memory report**                                            | “The increase was about 57 percentage points. The 95% interval goes from roughly 23 to 90 points. That is a wide range for ten tasks, so I’d treat it as evidence on this benchmark.”                                                                 |
-| 2:55 | **Open task evidence → Baseline (Failed) → Same trial on candidate → Files** | “On this booking task, Standard never produced assignments.csv. Here’s the failed check. The memory-enabled setup produced the CSV and passed the same trial. I can show the tool trace, the conversation and the exact file.”                        |
-| 3:30 | **Experiments → E3**                                                         | “Both models passed every trial on this suite and Sonnet cost 16.3 times as much per run. This benchmark hit a ceiling. I’d keep Haiku for the work shown here and test harder tasks before making a broader decision.”                               |
-
-The included CSV is an example of task anatomy. E2 tested the separate **Client facts &
-preferences** suite. For the exact E2 input, select a row under **Task results** and open its
-task definition. To explain the implementation, point to the experiment snapshot, the clean
-Hermes workspace, the deterministic grader and the task-level paired comparison.
+This rehearsal uses the saved report. During the planner segment, stop at the estimate.
+The earlier captioned walkthrough shows a previous UI build.
 
 ## 8. Future work
 

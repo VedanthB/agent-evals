@@ -35,7 +35,7 @@ import { useQueryParam } from '@/lib/route-state';
 
 const props = defineProps<{ id: string }>();
 const { suites, isPending, error, retry, historyPending, historyError, retryHistory } =
-  useTaskCatalog();
+  useTaskCatalog({ includeInternal: true });
 const suite = computed(() => suites.value.find(({ definition }) => definition.id === props.id));
 const pending = computed(() => isPending.value || (!suite.value && historyPending.value));
 const name = computed(() =>
@@ -84,7 +84,7 @@ const tabs = computed(() => [
   { value: 'tasks', label: 'Tasks', count: suite.value?.tasks.length },
   {
     value: 'experiments',
-    label: 'Paid experiments',
+    label: 'Experiments',
     count: historyPending.value || historyError.value ? undefined : suite.value?.experiments.length,
   },
 ]);
@@ -225,7 +225,7 @@ const tabs = computed(() => [
 
         <TabsContent value="experiments" class="space-y-3">
           <div v-if="suite.experiments.length">
-            <h2 class="text-base">Paid experiments</h2>
+            <h2 class="text-base">Experiments using this suite</h2>
             <p class="mt-1 text-sm text-muted-foreground">
               Each comparison ran the same selected tasks with two agent setups and saved the exact
               task versions.
@@ -234,7 +234,7 @@ const tabs = computed(() => [
           <TableSkeleton v-if="historyPending" :rows="2" :columns="2" />
           <ErrorState
             v-else-if="historyError"
-            what="paid experiments"
+            what="experiments"
             :error="historyError"
             @retry="retryHistory()"
           />
@@ -242,9 +242,9 @@ const tabs = computed(() => [
           <Empty v-else class="rounded-xl border border-dashed bg-card py-12">
             <EmptyHeader>
               <EmptyMedia variant="icon"><FlaskConical /></EmptyMedia>
-              <EmptyTitle>No paid experiments yet</EmptyTitle>
+              <EmptyTitle>No experiment results yet</EmptyTitle>
               <EmptyDescription>
-                Results appear here once a paid experiment runs with tasks from this suite.
+                Results appear here when an experiment uses tasks from this suite.
               </EmptyDescription>
             </EmptyHeader>
             <Button v-if="currentTasks.length" variant="outline" as-child>

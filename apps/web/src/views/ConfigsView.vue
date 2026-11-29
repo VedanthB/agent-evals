@@ -21,7 +21,11 @@ const usable = computed(() =>
   (configs.data.value ?? []).filter((config) => config.definition.model.provider !== 'mock'),
 );
 const included = computed(() => usable.value.filter((config) => config.source === 'file'));
-const saved = computed(() => usable.value.filter((config) => config.source === 'ui'));
+const saved = computed(() =>
+  usable.value
+    .filter((config) => config.source === 'ui')
+    .sort((a, b) => a.name.localeCompare(b.name)),
+);
 </script>
 
 <template>

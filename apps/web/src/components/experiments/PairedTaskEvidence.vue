@@ -13,7 +13,12 @@ export interface TaskExample {
   candidate: MatrixTrial;
 }
 
-defineProps<{ experimentId: string; example?: TaskExample; inMatrix?: boolean }>();
+defineProps<{
+  experimentId: string;
+  example?: TaskExample;
+  inMatrix?: boolean;
+  setupNames?: Record<Arm, string>;
+}>();
 
 const arms: Arm[] = ['baseline', 'candidate'];
 const trialLabel = (arm: Arm, trial: MatrixTrial) =>
@@ -56,9 +61,19 @@ const trialLabel = (arm: Arm, trial: MatrixTrial) =>
         :aria-label="trialLabel(arm, example[arm])"
         class="group flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm hover:bg-subtle focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-5"
       >
-        <ArmLabel :arm="arm" />
+        <span class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <ArmLabel :arm="arm" />
+          <span v-if="setupNames" class="text-muted-foreground">{{ setupNames[arm] }}</span>
+        </span>
         <span class="flex shrink-0 items-center gap-2">
           <OutcomeBadge :status="example[arm].status" :outcome="example[arm].outcome" />
+          <span
+            v-if="!inMatrix"
+            class="ml-2 text-xs font-medium text-primary-strong"
+            aria-hidden="true"
+          >
+            Open run
+          </span>
           <ArrowUpRight
             class="size-3.5 text-muted-foreground group-hover:text-primary-strong"
             aria-hidden="true"

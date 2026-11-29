@@ -32,7 +32,7 @@ const props = defineProps<{ suiteId: string; taskSlug: string }>();
 const taskId = computed(() => `${props.suiteId}/${props.taskSlug}`);
 const experimentId = useQueryParam('experiment', '');
 const { tasks, suites, isPending, error, retry, historyPending, historyError, retryHistory } =
-  useTaskCatalog(() => !experimentId.value);
+  useTaskCatalog({ includeHistory: () => !experimentId.value, includeInternal: true });
 const record = computed(() => tasks.value.find(({ id }) => id === taskId.value));
 const suite = computed(() =>
   suites.value.find(({ definition }) => definition.id === props.suiteId),
@@ -105,7 +105,7 @@ const tabs = computed(() => [
     : [
         {
           value: 'experiments',
-          label: 'Paid experiments',
+          label: 'Experiments',
           count: historyPending.value || historyError.value ? undefined : evidence.value.length,
         },
       ]),
@@ -294,7 +294,7 @@ const tabs = computed(() => [
 
       <TabsContent v-if="!experimentId" value="experiments" class="space-y-3">
         <div v-if="evidence.length">
-          <h2 class="text-base">Paid experiments using this task</h2>
+          <h2 class="text-base">Experiments using this task</h2>
           <p class="mt-1 text-sm text-muted-foreground">
             Open a comparison to see this task’s paired results, or view the prompt and files as
             they were run.
@@ -302,7 +302,7 @@ const tabs = computed(() => [
         </div>
         <ErrorState
           v-if="historyError"
-          what="paid experiments"
+          what="experiments"
           :error="historyError"
           @retry="retryHistory()"
         />
@@ -316,7 +316,7 @@ const tabs = computed(() => [
         <Empty v-else class="rounded-xl border border-dashed bg-card py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon"><FlaskConical /></EmptyMedia>
-            <EmptyTitle>No paid runs for this task yet</EmptyTitle>
+            <EmptyTitle>No experiment results for this task yet</EmptyTitle>
             <EmptyDescription>
               A comparison that uses this task will link back to its saved prompt, inputs, and
               paired results.

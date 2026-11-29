@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
 import { and, asc, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm';
 import { SuiteDefinitionSchema } from '@agent-evals/contracts';
@@ -6,6 +7,7 @@ import type {
   CatalogTaskRow,
   Check,
   ConfigRow,
+  CreateAgentConfig,
   CreateSuite,
   CreateTask,
   SkillRow,
@@ -307,11 +309,8 @@ export class CatalogService {
   }
 
   /** Saves a config created in the UI. Ids are never reused, so experiments stay unambiguous. */
-  async createConfig(definition: AgentConfigDefinition): Promise<ConfigRow> {
-    const existing = await this.db.query.agentConfigs.findFirst({
-      where: eq(agentConfigs.id, definition.id),
-    });
-    if (existing) throw new ConflictException(`A config with id "${definition.id}" already exists`);
+  async createConfig(draft: CreateAgentConfig): Promise<ConfigRow> {
+    const definition: AgentConfigDefinition = { ...draft, id: draft.id ?? randomUUID() };
     if (definition.skills.length) {
       const found = await this.db
         .select({ id: skills.id })

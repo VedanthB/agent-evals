@@ -2,7 +2,7 @@
 import { agentDisplayName } from '@/lib/display-names';
 import { computed } from 'vue';
 import { ArrowRight } from '@lucide/vue';
-import type { AgentConfigDefinition } from '@agent-evals/contracts';
+import type { AgentConfigDefinition, CreateAgentConfig } from '@agent-evals/contracts';
 import ArmLabel from '@/components/common/ArmLabel.vue';
 import InfoTip from '@/components/common/InfoTip.vue';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 
 const props = defineProps<{
   baseline: AgentConfigDefinition;
-  candidate: AgentConfigDefinition;
+  candidate: CreateAgentConfig;
   /** `changes`: a compact list of what differs; `all`: every setting side by side. */
   mode?: 'changes' | 'all';
   /** Shown in `changes` mode when nothing differs; defaults to the A/A explanation. */
@@ -83,7 +83,7 @@ const changes = computed(() => rows.value.filter((row) => row.changed));
             ><ArmLabel arm="baseline" :name="agentDisplayName(baseline.id, baseline.name)"
           /></TableHead>
           <TableHead
-            ><ArmLabel arm="candidate" :name="agentDisplayName(candidate.id, candidate.name)"
+            ><ArmLabel arm="candidate" :name="agentDisplayName(candidate.id ?? '', candidate.name)"
           /></TableHead>
         </TableRow>
       </TableHeader>

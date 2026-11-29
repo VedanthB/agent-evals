@@ -29,9 +29,12 @@ export interface SuiteCatalogEntry {
 }
 
 /** The current catalog is for planning. Paid snapshots record what actually ran. */
-export function useTaskCatalog(includeHistory: MaybeRefOrGetter<boolean> = true) {
+export function useTaskCatalog({
+  includeHistory = true,
+  includeInternal = false,
+}: { includeHistory?: MaybeRefOrGetter<boolean>; includeInternal?: boolean } = {}) {
   const index = useTaskIndex();
-  const suiteIndex = useSuites();
+  const suiteIndex = useSuites({ includeInternal });
   const experiments = useExperiments();
   const paid = computed(() =>
     (experiments.data.value ?? [])

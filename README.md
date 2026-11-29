@@ -20,8 +20,8 @@ behind it.
 > run, making Haiku the practical choice for the observed work. The preregistered statistical
 > cost decision is inconclusive because both setups reached the ceiling. The playbook and
 > memory controls improved Haiku's pass rate, with evidence available for every run. The four
-> registered comparisons ship in `results/` and load on first start. The 302 paid runs,
-> including preflight runs, used about $1.535 in model tokens.
+> registered experiments ship in `results/` and load on first start. Their 240 runs used
+> about $1.35 in model tokens.
 
 ## Run it
 
@@ -29,8 +29,8 @@ behind it.
 docker compose up --build      # then open http://localhost:8080
 ```
 
-- **No key needed to review the app.** Startup loads five included task suites from
-  the repository and imports four saved paid comparisons (E0–E3) into PostgreSQL.
+- **No key needed to review the app.** The workspace includes four task suites from
+  the repository. Startup imports four saved experiments (E0–E3) into PostgreSQL.
   These are past runs with their original checks, traces, and output files. Opening a
   report makes no model calls.
 - **Real models** need `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`): the sample
@@ -42,17 +42,17 @@ docker compose up --build      # then open http://localhost:8080
   several minutes.
 
 With a fresh database and `IMPORT_BUNDLED_RESULTS=false`, the task catalog and planning
-form still work, and the Overview and Experiments pages show that there are no paid results.
-The 40-task CRM operations benchmark and its four-task pilot are available to plan.
-The bundled comparisons use the earlier suites.
+form still work, and the Overview and Experiments pages show their empty states.
+The 40-task CRM operations benchmark is available to plan. The bundled experiments use
+the earlier suites.
 
 ### A ten-minute tour
 
-1. **Overview** (`/`) opens with the E2 memory comparison and charts the four registered
-   paid experiments. Use the Preflight runs filter on Experiments to see the paid API check and pilots when available.
+1. **Overview** (`/`) opens with the E2 memory experiment and charts the four registered
+   experiments.
 2. **Tasks** lets you browse suites or search all tasks. Open **CRM data & scheduling**, then
    _Normalise phone numbers to E.164_, and use **Inputs** to inspect the fictional CSV.
-   **Grading** explains what must pass. Use the suite or task’s **Paid experiments** tab
+   **Grading** explains what must pass. Use the suite or task’s **Experiments** tab
    to see which comparisons actually ran it. **Add task** lets you select or create a suite.
 3. **Agents** shows the four setups used in paid runs. Open one to see its settings and
    reports, or duplicate it to draft another comparison.
@@ -92,17 +92,17 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 
 ## What was asked, and where it is
 
-| The brief asks for                        | Where                                                                                                                   |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                              |
-| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                            |
-| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                              |
-| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                             |
-| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                           |
-| A single local command                    | `docker compose up --build`                                                                                             |
-| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).        |
-| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                      |
-| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)     |
+| The brief asks for                        | Where                                                                                                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                                                           |
+| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                                                         |
+| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                                                           |
+| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                                                          |
+| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                                                        |
+| A single local command                    | `docker compose up --build`                                                                                                                          |
+| Sample tasks and documented assumptions   | The original 30 tasks and 44 CRM follow-up tasks in `suites/`. See [assumptions](docs/DESIGN.md#18-assumptions).                                     |
+| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                                                   |
+| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)                                  |
 | Video of the working system | Shared separately. |
 
 ## Architecture

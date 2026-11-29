@@ -21,14 +21,14 @@ import {
 } from '@/components/ui/command';
 import { commandMenuOpen } from '@/lib/command-menu';
 import { taskPath } from '@/lib/paths';
-import { sortStudy, usePaidStudy } from '@/lib/paid-study';
+import { registeredStudy, sortStudy, usePaidStudy } from '@/lib/paid-study';
 import { useTaskCatalog } from '@/components/tasks/task-catalog';
 import { computed } from 'vue';
 
 /** ⌘K / Ctrl+K: jump to any page, experiment, agent or task by typing part of its name. */
 const router = useRouter();
 const { activeExperiments, paidHistory, paidConfigs } = usePaidStudy();
-const tasks = useTaskCatalog(commandMenuOpen).tasks;
+const tasks = useTaskCatalog({ includeHistory: commandMenuOpen }).tasks;
 const experiments = computed(() => [...activeExperiments.value, ...sortStudy(paidHistory.value)]);
 
 onKeyStroke('k', (event) => {
@@ -92,7 +92,10 @@ function go(to: string) {
           :value="`experiment ${experiment.name} ${experiment.id}`"
           @select="go(`/experiments/${experiment.id}`)"
         >
-          <FlaskConical /> <span class="truncate">{{ experiment.name }}</span>
+          <FlaskConical />
+          <span class="truncate">{{
+            registeredStudy(experiment.id)?.title ?? experiment.name
+          }}</span>
         </CommandItem>
       </CommandGroup>
       <CommandGroup v-if="paidConfigs.length" heading="Agents">

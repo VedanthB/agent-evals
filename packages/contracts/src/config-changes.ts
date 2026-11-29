@@ -3,7 +3,7 @@
  * field-by-field diff of two configs. The report's "what changed" and the new-experiment form
  * both use this, so they always agree. Names and descriptions never count as changes.
  */
-import type { AgentConfigDefinition } from './definitions.js';
+import type { CreateAgentConfig } from './definitions.js';
 
 /** Behaviour-changing settings, in display order. */
 export const CONFIG_FIELDS = [
@@ -26,7 +26,7 @@ export interface ConfigChange {
 }
 
 /** Each field's comparable value; lists are sorted because their order means nothing. */
-const valueOf: Record<ConfigField, (config: AgentConfigDefinition) => unknown> = {
+const valueOf: Record<ConfigField, (config: CreateAgentConfig) => unknown> = {
   model: (config) => config.model.id,
   provider: (config) => config.model.provider,
   reasoning: (config) => config.model.reasoning,
@@ -40,8 +40,8 @@ const valueOf: Record<ConfigField, (config: AgentConfigDefinition) => unknown> =
 
 /** The fields whose values differ between two configs, with both values. */
 export function configChanges(
-  baseline: AgentConfigDefinition,
-  candidate: AgentConfigDefinition,
+  baseline: CreateAgentConfig,
+  candidate: CreateAgentConfig,
 ): ConfigChange[] {
   return CONFIG_FIELDS.flatMap((field) => {
     const before = valueOf[field](baseline);

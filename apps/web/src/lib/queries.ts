@@ -5,7 +5,7 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import type {
-  AgentConfigDefinition,
+  CreateAgentConfig,
   CatalogTaskRow,
   ConfigRow,
   CreateExperiment,
@@ -31,6 +31,7 @@ import type {
   TraceEventRow,
 } from '@agent-evals/contracts';
 import { api } from './api';
+import { isWorkspaceExperiment, isWorkspaceSuite } from './workspace-visibility';
 
 const LIVE_POLL_MS = 2_000;
 const isLive = (status: string | undefined) => status === 'queued' || status === 'running';
@@ -66,8 +67,11 @@ export function useExperiments() {
   return useQuery({
     queryKey: queryKeys.experiments,
     queryFn: () => api.get<ExperimentSummary[]>('/experiments'),
+    select: (experiments) => experiments.filter(isWorkspaceExperiment),
     refetchInterval: (query) =>
-      query.state.data?.some((e) => isLive(e.status)) ? LIVE_POLL_MS : false,
+      query.state.data?.some((e) => isWorkspaceExperiment(e) && isLive(e.status))
+        ? LIVE_POLL_MS
+        : false,
   });
 }
 
@@ -209,8 +213,13 @@ export function useTaskTitles() {
   return computed(() => new Map((index.data.value ?? []).map((task) => [task.id, task.title])));
 }
 
-export function useSuites() {
-  return useQuery({ queryKey: queryKeys.suites, queryFn: () => api.get<SuiteRow[]>('/suites') });
+export function useSuites({ includeInternal = false } = {}) {
+  return useQuery({
+    queryKey: queryKeys.suites,
+    queryFn: () => api.get<SuiteRow[]>('/suites'),
+    select: (suites) =>
+      includeInternal ? suites : suites.filter((suite) => isWorkspaceSuite(suite.id)),
+  });
 }
 
 export function useSuite(id: MaybeRefOrGetter<string>) {
@@ -327,7 +336,7 @@ export function useExperimentAction(action: 'cancel' | 'retry-errored') {
 export function useCreateConfig() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (definition: AgentConfigDefinition) => api.post<ConfigRow>('/configs', definition),
+    mutationFn: (draft: CreateAgentConfig) => api.post<ConfigRow>('/configs', draft),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.configs }),
   });
 }

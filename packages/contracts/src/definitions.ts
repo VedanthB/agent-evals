@@ -237,6 +237,9 @@ export const AgentConfigDefinitionSchema = z.object({
 });
 export type AgentConfigDefinition = z.infer<typeof AgentConfigDefinitionSchema>;
 
+export const CreateAgentConfigSchema = AgentConfigDefinitionSchema.partial({ id: true });
+export type CreateAgentConfig = z.infer<typeof CreateAgentConfigSchema>;
+
 /** Front matter of a skill's SKILL.md, as Hermes reads it. */
 export const SkillFrontMatterSchema = z.looseObject({
   name: SlugSchema,

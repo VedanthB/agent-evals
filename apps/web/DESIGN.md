@@ -129,7 +129,7 @@ Product components (`src/components`), each a single responsibility:
 - **Tasks page:** switches between suites and a searchable table of all tasks. It also links to a worked CSV example. Create suite is available from the library and inside the Add task form.
 - **Suite details:** a full-width reading order puts the Hermes explanation and optional starting memory above the task and evidence tabs. Suites with workflow tags have a workflow filter.
 - **Task details:** the prompt, input files, expected output, grading and paid evidence each have their own tab. The prompt includes raw text and copy controls. Paid evidence links to the matching matrix row and the exact saved task.
-- **Overview (home):** opens with task creation, agent setup and run evidence. The four paid comparisons sit alongside the E3 model decision. The experiment list groups paid pilot and smoke checks below the comparisons.
+- **Overview (home):** opens with task creation, agent setup and run evidence. The four recorded experiments sit alongside the E3 model decision. The experiment list shows active experiments and recorded results in one table.
 - **Experiment page:** a header with title, configs, status and actions, then tabs:
   - **Overview:** the verdict, each setup’s pass rate and cost, a matched trial, and what changed in the shared plan.
   - **Tasks:** the matrix, with each setup’s counts and links to paired runs and the task snapshot.

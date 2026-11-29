@@ -56,7 +56,7 @@ const tone: Record<Verdict, string> = {
   <section aria-labelledby="results-heading" class="@container min-w-0 rounded-lg border bg-card">
     <div class="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-4 sm:px-5">
       <div>
-        <h2 id="results-heading" class="text-base">Paid comparison results</h2>
+        <h2 id="results-heading" class="text-base">Experiment results</h2>
         <p class="mt-1 text-sm text-muted-foreground">
           Change in pass rate, in percentage points. Positive values favor the candidate.
         </p>
@@ -68,9 +68,7 @@ const tone: Record<Verdict, string> = {
 
     <div v-if="rows.length === 0" class="px-5 py-10 text-center">
       <p class="text-sm font-medium">No results yet</p>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Paid comparisons with scored runs appear here.
-      </p>
+      <p class="mt-1 text-sm text-muted-foreground">Experiments with scored runs appear here.</p>
       <Button class="mt-4" as-child>
         <RouterLink to="/experiments/new">Plan an experiment</RouterLink>
       </Button>
