@@ -1,0 +1,74 @@
+{
+  "U-901": {
+    "name": "Lia Ridge",
+    "email": "lia@example.com",
+    "phone": "202-555-0161",
+    "company": "Fern Spot",
+    "region": "East",
+    "allow_partner": true,
+    "segment": "active"
+  },
+  "U-902": {
+    "name": "Rory Finch",
+    "email": "Rory@EXAMPLE.COM",
+    "phone": "(202) 555-0162",
+    "company": "Ink Field",
+    "region": null,
+    "allow_partner": true,
+    "segment": "active"
+  },
+  "U-903": {
+    "name": "Rae Chen",
+    "email": "",
+    "phone": null,
+    "company": "Cove Lime",
+    "region": "North",
+    "allow_partner": false,
+    "segment": "prospect"
+  },
+  "U-904": {
+    "name": "Mika Pine",
+    "email": null,
+    "phone": "202.555.0164",
+    "company": "Stone Crew",
+    "region": "South",
+    "allow_partner": true,
+    "segment": "active"
+  },
+  "U-905": {
+    "name": "Ari Park",
+    "email": "ari@example.com",
+    "phone": "n/a",
+    "company": null,
+    "region": "North",
+    "allow_partner": true,
+    "segment": "active"
+  },
+  "U-906": {
+    "name": "Lee Sen",
+    "email": "lee@example.com",
+    "phone": "202-555-0166",
+    "company": "East Lamp",
+    "region": "East",
+    "allow_partner": true,
+    "segment": "archived"
+  },
+  "U-907": {
+    "name": "Sam Oak",
+    "email": "sam@example.com",
+    "phone": "123",
+    "company": "Aster Moss",
+    "region": "East",
+    "allow_partner": false,
+    "segment": "active"
+  },
+  "U-908": {
+    "name": "Mara Wolf",
+    "email": null,
+    "phone": "2025550168",
+    "company": "Rose Cloth",
+    "region": "West",
+    "allow_partner": true,
+    "segment": "prospect"
+  }
+}

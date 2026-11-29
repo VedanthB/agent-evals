@@ -1,0 +1,39 @@
+id: book-linked-service-visits
+title: 'Schedule linked intake and follow-up appointments'
+tags: [family-scheduling]
+prompt: |
+  Use resources.json, existing-bookings.json and clients.json. Process clients by descending rank and then ascending client ID. Each client needs an intake followed by a followup with the two stated durations. Both starts must be on a five-minute boundary. Intake cannot start before earliest. Followup must start at least five minutes and at most maxGap after intake ends. The followup must end by latestEnd.
+
+  Each appointment needs one staff member and one room that can both provide that service and have a single availability interval covering it. An existing booking or a booking made for an earlier client blocks its staff member and room. Use half-open intervals. Select the pair with earliest followup end, then earliest intake start, then lexicographically by intake staff, intake room, followup staff and followup room. If either appointment cannot be assigned, make neither booking for that client.
+
+  Write result.json with a bookings object keyed by client ID. For an unassigned client, use null. For an assigned client, use an object with intake and followup keys. Each appointment object has staff and room IDs and integer start and end times.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'bookings':
+          {
+            'A-13': null,
+            'A-11':
+              {
+                'intake': { 'staff': 'Ari', 'room': 'Oak', 'start': 15, 'end': 45 },
+                'followup': { 'staff': 'Nell', 'room': 'Pine', 'start': 50, 'end': 75 },
+              },
+            'A-10': null,
+            'A-12':
+              {
+                'intake': { 'staff': 'Nell', 'room': 'Pine', 'start': 75, 'end': 95 },
+                'followup': { 'staff': 'Nell', 'room': 'Elm', 'start': 100, 'end': 120 },
+              },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['resources.json', 'existing-bookings.json', 'clients.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Combines staging, two resource types, multistep compatibility and reservations that carry forward.'

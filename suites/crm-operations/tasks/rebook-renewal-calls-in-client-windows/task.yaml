@@ -1,0 +1,31 @@
+id: rebook-renewal-calls-in-client-windows
+title: 'Reassign renewal calls after schedule changes'
+tags: [family-scheduling]
+prompt: |
+  Read clients.json, reps.json and occupied.json. Process calls by descending priority, then ascending account ID. Try the original owner first, then each listed backup in its given order. Booking a later time with an earlier person in that order takes precedence over an earlier time with a later backup.
+
+  For the chosen person take the earliest multiple-of-five start that puts the whole call within the client window and within one availability interval. It must avoid occupied intervals and calls already assigned to that person. Boundaries may touch. If nobody fits, record null. Write result.json with calls mapping each account ID to {"staff": string, "start": integer} or null.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'calls':
+          {
+            'A-38': { 'staff': 'Bee', 'start': 45 },
+            'A-11': null,
+            'A-40': { 'staff': 'Bee', 'start': 100 },
+            'A-08': { 'staff': 'Ira', 'start': 55 },
+            'A-42': { 'staff': 'Ira', 'start': 95 },
+            'A-51': { 'staff': 'Sol', 'start': 115 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['clients.json', 'reps.json', 'occupied.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests precedence of ownership over global earliest time and incremental reservations.'

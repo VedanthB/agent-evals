@@ -1,0 +1,24 @@
+{
+  "medium": {
+    "cpc": "paid-search",
+    "paid-social": "paid-social",
+    "email": "email",
+    "postcard": "offline",
+    "organic": "organic-search"
+  },
+  "source": {
+    "google": "organic-search",
+    "fb": "social",
+    "facebook": "social",
+    "meta": "social",
+    "newsletter": "email",
+    "email_partner": "referral"
+  },
+  "referrer": {
+    "google.example.com": "organic-search",
+    "instagram.example.com": "social",
+    "partners.example.com": "referral",
+    "flyer.example.com": "offline",
+    "social.example.com": "social"
+  }
+}

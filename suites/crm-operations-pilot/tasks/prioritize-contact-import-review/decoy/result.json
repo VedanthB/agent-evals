@@ -1,0 +1,14 @@
+{
+  "I-01": "ready",
+  "I-02": "consent-review",
+  "I-03": "missing-name",
+  "I-04": "ready",
+  "I-05": "source-review",
+  "I-06": "ready",
+  "I-07": "consent-review",
+  "I-08": "ready",
+  "I-09": "ready",
+  "I-10": "source-review",
+  "I-11": "unreachable",
+  "I-12": "ready"
+}

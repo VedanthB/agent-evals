@@ -1,0 +1,6 @@
+batch_id,source,expected
+B-01,online,4
+B-02,partner,3
+B-03,online,2
+B-04,walk-in,0
+B-05,legacy,1

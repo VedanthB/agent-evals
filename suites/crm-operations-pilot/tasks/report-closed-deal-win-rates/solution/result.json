@@ -1,0 +1,22 @@
+{
+  "sources": {
+    "phone": {
+      "closed": 3,
+      "won": 1,
+      "wonCents": 9000,
+      "winRateBps": 3333
+    },
+    "referral": {
+      "closed": 1,
+      "won": 1,
+      "wonCents": 4200,
+      "winRateBps": 10000
+    },
+    "web": {
+      "closed": 2,
+      "won": 1,
+      "wonCents": 5000,
+      "winRateBps": 5000
+    }
+  }
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "Cam",
+    "skills": [
+      "desk",
+      "vip"
+    ],
+    "start": 0,
+    "end": 210
+  },
+  {
+    "id": "Eli",
+    "skills": [
+      "desk"
+    ],
+    "start": 0,
+    "end": 180
+  },
+  {
+    "id": "Jo",
+    "skills": [
+      "desk",
+      "vip"
+    ],
+    "start": 15,
+    "end": 180
+  },
+  {
+    "id": "Nico",
+    "skills": [
+      "desk"
+    ],
+    "start": 60,
+    "end": 210
+  },
+  {
+    "id": "Paz",
+    "skills": [
+      "desk",
+      "vip"
+    ],
+    "start": 120,
+    "end": 210
+  }
+]

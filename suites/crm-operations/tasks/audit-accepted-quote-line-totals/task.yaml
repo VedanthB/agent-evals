@@ -1,0 +1,35 @@
+id: audit-accepted-quote-line-totals
+title: 'Compare accepted quote lines with CRM opportunity totals'
+tags: [family-reconciliation, hard]
+prompt: |
+  Compare crm_opportunity_lines.csv with quote_revisions.csv. For each quote_id, take the
+  greatest numeric revision among rows whose state is not draft. Only a retained revision
+  with state accepted contributes lines. A retained withdrawn revision supersedes
+  earlier accepted ones. Quote rows of a revision share the same state.
+
+  For each accepted quote line compute net cents as quantity × list_cents ×
+  (10000 − discount_bps) / 10000. Round each line to whole cents, half up, before summing.
+  On each side aggregate quantity and net cents by opportunity_id and sku (the CRM
+  feed's net_cents is already rounded). Compare the pair of totals for each SKU, including
+  SKUs missing on one side.
+
+  Write result.json keyed by the opportunity IDs in the CRM file. Each value has exactly
+  status and mismatched_skus. Use "missing_quote" with [] when no accepted lines survive,
+  "matched" with [] when all SKU totals agree, or "mismatch" with the lexicographically
+  ascending list of SKUs whose totals differ or which occur on only one side.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'O-01': { 'status': 'matched', 'mismatched_skus': [] },
+        'O-02': { 'status': 'mismatch', 'mismatched_skus': ['ADDON'] },
+        'O-03': { 'status': 'missing_quote', 'mismatched_skus': [] },
+        'O-04': { 'status': 'mismatch', 'mismatched_skus': ['ADDON'] },
+        'O-05': { 'status': 'matched', 'mismatched_skus': [] },
+        'O-06': { 'status': 'matched', 'mismatched_skus': [] },
+        'O-07': { 'status': 'missing_quote', 'mismatched_skus': [] },
+        'O-08': { 'status': 'missing_quote', 'mismatched_skus': [] },
+      }
+notes: 'Aggregates duplicate SKU lines and treats withdrawal as a terminal state for the latest non-draft revision.'

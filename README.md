@@ -84,17 +84,17 @@ in the agency's voice, and a prompt injection hidden in a lead export.
 
 ## What was asked, and where it is
 
-| The brief asks for                        | Where                                                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                          |
-| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                        |
-| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                          |
-| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                         |
-| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                       |
-| A single local command                    | `docker compose up --build`                                                                                         |
-| Sample tasks and documented assumptions   | 30 tasks in `suites/`; assumptions in [docs/DESIGN.md §18](docs/DESIGN.md#18-assumptions)                           |
-| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                  |
-| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results) |
+| The brief asks for                        | Where                                                                                                                   |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Define tasks and how they are scored      | `suites/` (format in [suites/README.md](suites/README.md)); the Tasks page                                              |
+| Define agent configs                      | `configs/`; the Configs page and its duplicate-and-edit form                                                            |
+| Run them                                  | The New experiment form, the worker and [runner/hermes_runner.py](runner/hermes_runner.py)                              |
+| Say which is better, with what confidence | The experiment report: verdict, interval, per-task matrix, cost and latency                                             |
+| Inspect a run                             | The run inspector: checks with evidence, trace, files and log                                                           |
+| A single local command                    | `docker compose up --build`                                                                                             |
+| Sample tasks and documented assumptions   | 30 tasks in `suites/`; assumptions in [docs/DESIGN.md §18](docs/DESIGN.md#18-assumptions)                               |
+| Design doc, known limits, costs           | [docs/DESIGN.md](docs/DESIGN.md), [docs/LIMITS.md](docs/LIMITS.md), [docs/COSTS.md](docs/COSTS.md)                      |
+| Real experiment results                   | The four paid reports and saved traces in [results/](results/) and [docs/EXPERIMENT.md](docs/EXPERIMENT.md#results)     |
 | Video of the working system | Shared separately. |
 
 ## Architecture

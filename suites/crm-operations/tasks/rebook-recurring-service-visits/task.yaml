@@ -1,0 +1,31 @@
+id: rebook-recurring-service-visits
+title: 'Roll recurring visits across a reduced calendar'
+tags: [family-scheduling]
+prompt: |
+  Generate a three-visit sequence for every client in recurring-clients.json. Visit 1 is due on first. Visits 2 and 3 are due at the stated whole-week cadence measured from first, regardless of where previous visits were booked.
+
+  Process occurrences by ascending due date, then descending client priority, then ascending client name. Give each occurrence the earliest date with a remaining slot among its due date and the next two calendar days. dates-with-slots.json gives the starting free capacity of each day. A missing date or zero means unavailable. Consume each assigned slot immediately.
+
+  Write result.json with key bookings, mapping each client name to an object keyed by "1", "2" and "3" with the allocated ISO date or null for each visit.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'bookings':
+          {
+            'Cora': { '1': '2026-12-03', '2': '2026-12-17', '3': '2026-12-30' },
+            'Dane': { '1': '2026-12-09', '2': '2026-12-23', '3': null },
+            'Hale': { '1': '2026-12-02', '2': '2026-12-09', '3': '2026-12-17' },
+            'Mae': { '1': '2026-12-18', '2': '2026-12-31', '3': '2027-01-13' },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['recurring-clients.json', 'dates-with-slots.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Counters date drift after reschedules and catches reuse of capacity across occurrences.'

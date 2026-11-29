@@ -1,0 +1,29 @@
+id: calculate-tiered-commission-trueups
+title: 'Calculate November commission true-ups'
+tags: [family-reporting]
+prompt: |
+  Read ledger.json and paid-advances.json. Each ledger entry is [transactionId, rep, date, amountCents, kind, state]. Use settled November 2026 transactions, with sales positive and refunds negative. Count exact duplicates once. Start from each rep's net cents before commission. If net is negative, the commission basis is zero.
+
+  Apply marginal rates of 3% to the first 500,000 cents, 5% to the next 300,000 cents and 8% to any remainder. Sum the unrounded commission across tiers then round once, half-up to the cent. Subtract the paid advance to compute trueUpCents, which can be negative. Write result.json with reps mapping every name in paid-advances.json to netCents, commissionCents and trueUpCents, all integer cents.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'reps':
+          {
+            'Ada': { 'netCents': 760000, 'commissionCents': 28000, 'trueUpCents': 4000 },
+            'Ben': { 'netCents': 600068, 'commissionCents': 20003, 'trueUpCents': 12003 },
+            'Cy': { 'netCents': -48000, 'commissionCents': 0, 'trueUpCents': -1201 },
+            'Dia': { 'netCents': 1060356, 'commissionCents': 50828, 'trueUpCents': 828 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['ledger.json', 'paid-advances.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests marginal brackets, refunds, negative adjustments and delayed rounding.'

@@ -1,0 +1,35 @@
+{
+  "campaigns": {
+    "K-01": {
+      "ad_cents": 14418,
+      "vendor_cents": 2000,
+      "remaining_cents": 1582
+    },
+    "K-02": {
+      "ad_cents": 2748,
+      "vendor_cents": 1125,
+      "remaining_cents": 10127
+    },
+    "K-03": {
+      "ad_cents": 0,
+      "vendor_cents": 13025,
+      "remaining_cents": -3525
+    },
+    "K-04": {
+      "ad_cents": -200,
+      "vendor_cents": 2700,
+      "remaining_cents": 0
+    },
+    "K-05": {
+      "ad_cents": 1,
+      "vendor_cents": 0,
+      "remaining_cents": 17999
+    }
+  },
+  "exceptions": {
+    "ad/D-07": "unmapped_campaign",
+    "ad/D-08": "unknown_currency",
+    "vendor/V-06": "unmapped_campaign",
+    "vendor/V-09": "unknown_currency"
+  }
+}

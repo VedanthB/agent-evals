@@ -1,0 +1,11 @@
+id: crm-operations
+name: CRM operations
+description: >-
+  Daily agency work across contact cleanup, cross-file reconciliation, scheduling, and
+  pipeline reporting. The input files are fictional, and each task has a deterministic
+  output check. All required facts and instructions are supplied in the task.
+defaults:
+  timeoutSeconds: 300
+scenario:
+  memory: []
+  userProfile: []

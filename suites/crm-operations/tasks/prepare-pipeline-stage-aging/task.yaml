@@ -1,0 +1,32 @@
+id: prepare-pipeline-stage-aging
+title: 'Reconstruct open pipeline stage ages'
+tags: [family-reporting]
+prompt: |
+  Using deals.json and stage-history.json, rebuild the state of every deal at the end of day 20. Each history row is [dealId, day, sequence, stage]. A deal starts in new at opened. Ignore events before opened or after day 20 and deals that opened after day 20. Read a deal's events by ascending day then sequence. Record a new entry day only when the stage actually changes. A transition out of won or lost can reopen a deal.
+
+  Write result.json with openDeals mapping each deal whose current stage is new, qualified or proposal to {"stage": string, "daysInStage": integer}, where daysInStage is 20 minus the latest entry day. Include counts keyed by new, qualified and proposal, with counts of open deals per stage.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'openDeals':
+          {
+            'D-01': { 'stage': 'proposal', 'daysInStage': 12 },
+            'D-02': { 'stage': 'proposal', 'daysInStage': 0 },
+            'D-04': { 'stage': 'qualified', 'daysInStage': 0 },
+            'D-06': { 'stage': 'proposal', 'daysInStage': 1 },
+            'D-07': { 'stage': 'new', 'daysInStage': 8 },
+            'D-08': { 'stage': 'qualified', 'daysInStage': 1 },
+          },
+        'counts': { 'new': 1, 'qualified': 2, 'proposal': 3 },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['deals.json', 'stage-history.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests state replay, boundary events, reopenings and repeated updates.'

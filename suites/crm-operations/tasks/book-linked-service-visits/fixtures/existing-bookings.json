@@ -1,0 +1,20 @@
+[
+  {
+    "staff": "Nell",
+    "room": "Pine",
+    "start": 10,
+    "end": 45
+  },
+  {
+    "staff": "Sky",
+    "room": "Elm",
+    "start": 50,
+    "end": 70
+  },
+  {
+    "staff": "Ari",
+    "room": "Oak",
+    "start": 50,
+    "end": 90
+  }
+]

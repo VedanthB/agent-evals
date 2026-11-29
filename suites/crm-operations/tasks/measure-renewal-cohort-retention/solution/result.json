@@ -1,0 +1,14 @@
+{
+  "segments": {
+    "solo": {
+      "eligible": 4,
+      "retained": 3,
+      "firstReceiptCents": 17300
+    },
+    "team": {
+      "eligible": 3,
+      "retained": 1,
+      "firstReceiptCents": 3500
+    }
+  }
+}

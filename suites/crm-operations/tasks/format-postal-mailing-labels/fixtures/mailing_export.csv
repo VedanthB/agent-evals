@@ -1,0 +1,15 @@
+id,country,name,line1,line2,city,state,postal,address_status
+Z-01,US, Cora Drift , 12 Oak Way ,Unit 2,Flint,MI,48502,verified
+Z-02,CA,Theo Cove,800 River Walk,,Kitchener,ON, n2h3k7 ,verified
+Z-03,US,Jules Hart,36 Green Road,,New Haven,CT,06510-1234,verified
+Z-04,CA,Uma Moss,8 River Walk,Suite 4,Halifax,ns,b3h 2y8,verified
+Z-05,GB,Taylor Lamb,23 Shore Lane,,Brighton,,BN1 3XB,verified
+Z-06,US,Avery Park,42 Lake Road,,Toledo,oh,43604,unverified
+Z-07,US,Jo Star,21 Camp Lane,,Albany,,12207,verified
+Z-08,CA,Ira Reed,8 Rose Lane,,Yarmouth,NS,B2A-T1D,verified
+Z-09,CA,Asha Finch,4 Garden Walk,,Toronto,on,m5h 1a1,verified
+Z-10,US,Lee Cove,77 Old Way,,Somerville,MA,2144,verified
+Z-11,US,Luca Park,15 Field Road, Apt B ,Bend,Or,97701,verified
+Z-12,CA,Maya Cloud,,Suite 4,Vancouver,BC,V5K0A1,verified
+Z-13,CA,Sol Bell,45 Tide Grove,,Ottawa,ON,K1A 0B1,verified
+Z-14,CA,Robin Stone,11 Lake Road,,,ON,n2h3k7,verified

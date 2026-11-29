@@ -1,0 +1,30 @@
+id: attribute-ten-day-lead-conversions
+title: 'Attribute ten-day conversions to the original lead source'
+tags: [family-reporting]
+prompt: |
+  Read touches.json and deal-events.json. Touch rows are [leadId, source, day]. Attribute each lead to its earliest touch, using the source name alphabetically for a same-day tie. Include first-touch days 1 through 20 inclusive. Event rows are [eventId, leadId, day, kind, amountCents]. Deduplicate exact repeated event rows, and order events within each lead by day then ascending event ID.
+
+  For an included lead, consider events from first touch through ten days after it, inclusive. Count the lead as qualified if a qualified event occurred. Count it as won only if a won event follows that first qualification in the event order. Use the cents from the first such win.
+
+  Write result.json with sources mapping phone, referral and web to objects with integer leads, qualified, won and firstWinCents.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'sources':
+          {
+            'phone': { 'leads': 3, 'qualified': 3, 'won': 2, 'firstWinCents': 6400 },
+            'referral': { 'leads': 2, 'qualified': 2, 'won': 1, 'firstWinCents': 7000 },
+            'web': { 'leads': 2, 'qualified': 2, 'won': 0, 'firstWinCents': 0 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['touches.json', 'deal-events.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests time-limited attribution, deduplication, event ordering and sequencing.'

@@ -1,0 +1,32 @@
+{
+  "P-302": {
+    "merged_ids": ["P-301", "P-303"],
+    "display_name": "E. Moss",
+    "region": "East"
+  },
+  "P-305": {
+    "merged_ids": [],
+    "display_name": "Amber Quinn",
+    "region": "West"
+  },
+  "P-306": {
+    "merged_ids": ["P-307", "P-308"],
+    "display_name": "Ariel Sato",
+    "region": "South"
+  },
+  "P-311": {
+    "merged_ids": ["P-309", "P-310"],
+    "display_name": "Ramin F.",
+    "region": "West"
+  },
+  "P-312": {
+    "merged_ids": ["P-313"],
+    "display_name": "Cyd Hale",
+    "region": "North"
+  },
+  "P-314": {
+    "merged_ids": [],
+    "display_name": "Quin F.",
+    "region": null
+  }
+}

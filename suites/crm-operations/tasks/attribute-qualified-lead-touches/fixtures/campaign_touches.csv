@@ -1,0 +1,21 @@
+touch_id,address,day,channel,kind
+TK-01,marin@example.com,2025-08-02,Search,external
+TK-02,marin@example.com,2025-08-04,Referral,external
+TK-03,marin@example.com,2025-08-04,Social,external
+TK-04,marin@example.com,2025-08-16,Direct,external
+TK-05,marin@example.com,2025-08-21,Search,external
+TK-06,ana@example.com,2025-08-01,partner,external
+TK-07,ana@example.com,2025-08-12,email,internal
+TK-08,ana@example.com,2025-08-13,email,external
+TK-09,orca@example.com,2025-07-30,Referral,external
+TK-10,orca@example.com,2025-07-29,Search,external
+TK-11,tori@example.com,2025-08-04,referred,internal
+TK-12, Nel@Example.com ,2025-08-11, Referral ,external
+TK-13,nel@example.com,2025-08-20,unknown,external
+TK-14,cory@example.com,2025-08-12, Search ,external
+TK-15,cory@example.com,2025-08-12,Search,external
+TK-16,yu@example.com,2025-08-07,Search,external
+TK-17,yu@example.com,2025-08-15,Partner,external
+TK-18,yu@example.com,2025-08-25,partner,internal
+TK-19,broken-id,2025-08-14,Search,external
+TK-20,,2025-08-14,Search,external

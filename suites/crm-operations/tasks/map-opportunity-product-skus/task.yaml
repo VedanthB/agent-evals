@@ -1,0 +1,39 @@
+id: map-opportunity-product-skus
+title: 'Resolve historical product references for opportunities'
+tags: [family-reconciliation, medium]
+prompt: |
+  Map opportunity_products.csv to product_catalog.json with product_aliases.csv. Trim the
+  product field and compare case-insensitively. If it exactly matches a canonical SKU,
+  return that SKU only when the catalog lists the line's region. A direct canonical SKU
+  outside its region returns null. Do not fall back to aliases for a canonical SKU.
+
+  Otherwise select from alias rows with a matching alias, an exact or "*" region, and an
+  inclusive date window containing entered_day. A blank end_day means no expiry.
+  The alias target must be available in the line's region. Prefer exact region over "*",
+  then lowest numeric priority, then lexicographically smallest target SKU.
+
+  Write result.json as a JSON object keyed by line_id. The value is a canonical SKU
+  string or null if no eligible mapping exists. Include every line.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'OP-01': 'CORE-100',
+        'OP-02': 'CORE-100',
+        'OP-03': 'PLUS-101',
+        'OP-04': 'CORE-200',
+        'OP-05': 'CORE-100',
+        'OP-06': 'CORE-100',
+        'OP-07': null,
+        'OP-08': 'SERV-500',
+        'OP-09': 'FIXED-900',
+        'OP-10': null,
+        'OP-11': 'SERV-500',
+        'OP-12': null,
+        'OP-13': null,
+        'OP-14': 'PLUS-201',
+        'OP-15': 'CORE-100',
+      }
+notes: 'Combines region constraints, alias priority and inclusive catalogue version dates.'

@@ -1,0 +1,39 @@
+id: reassign-master-account-links
+title: 'Follow effective account redirects for CRM contacts'
+tags: [family-reconciliation, hard]
+prompt: |
+  contact_accounts.csv holds stale account references. account_directory.json maps known
+  account IDs to active, merged or inactive. Using account_redirects.csv, keep the latest
+  redirect per from_id with effective date at or before 2025-06-25, breaking a same-date
+  tie by greatest numeric revision.
+
+  For each contact, start at its account_id. Stop immediately at an active or inactive
+  account even if a redirect exists for it. An active account is the result. An inactive
+  one is "inactive_account". An ID absent from account_directory.json is "unknown_account".
+  For a merged account follow its retained redirect, or report "missing_redirect" if it
+  has none. If following the redirects revisits an account, report "redirect_cycle".
+
+  Write result.json keyed by every contact_id. Each value has exactly account_id and issue.
+  A success has the active ID and issue null. A failure has account_id null and its issue string.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'P-13': { 'account_id': 'A-01', 'issue': null },
+        'P-14': { 'account_id': 'A-01', 'issue': null },
+        'P-15': { 'account_id': 'A-01', 'issue': null },
+        'P-16': { 'account_id': null, 'issue': 'redirect_cycle' },
+        'P-17': { 'account_id': null, 'issue': 'redirect_cycle' },
+        'P-18': { 'account_id': null, 'issue': 'unknown_account' },
+        'P-19': { 'account_id': null, 'issue': 'unknown_account' },
+        'P-20': { 'account_id': null, 'issue': 'inactive_account' },
+        'P-21': { 'account_id': null, 'issue': 'missing_redirect' },
+        'P-22': { 'account_id': null, 'issue': 'redirect_cycle' },
+        'P-23': { 'account_id': 'A-04', 'issue': null },
+        'P-24': { 'account_id': null, 'issue': 'inactive_account' },
+        'P-25': { 'account_id': 'A-14', 'issue': null },
+        'P-26': { 'account_id': null, 'issue': 'inactive_account' },
+      }
+notes: 'This graph has terminal inactive accounts, cut-off-dependent redirects and paths entering cycles.'

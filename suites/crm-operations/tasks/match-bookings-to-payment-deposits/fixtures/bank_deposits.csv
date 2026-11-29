@@ -1,0 +1,15 @@
+deposit_id,booking_ref,payer,day,currency,amount_cents,status
+DE-01,BK-01,c-13,2025-11-07,USD,3500,cleared
+DE-02,,c-14,2025-11-03,USD,4000,cleared
+DE-03,,c-15,2025-11-02,USD,4500,cleared
+DE-04,BK-04,c-16,2025-11-04,USD,2500,cleared
+DE-05,BK-06,c-17,2025-11-06,USD,6500,cleared
+DE-06,BK-06,c-17,2025-11-07,USD,6500,cleared
+DE-07,,c-18,2025-11-08,USD,6500,cleared
+DE-08,,c-19,2025-11-07,USD,2000,pending
+DE-09,,c-20,2025-11-07,USD,8100,cleared
+DE-10,,c-20,2025-11-11,USD,8100,cleared
+DE-11,BK-99,c-21,2025-11-11,USD,1200,cleared
+DE-12,,c-22,2025-11-14,USD,3600,cleared
+DE-13,BK-12,c-23,2025-11-12,USD,3600,cleared
+DE-14,,c-23,2025-11-14,USD,3600,cleared

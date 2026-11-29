@@ -1,0 +1,20 @@
+{
+  "regions": {
+    "north": {
+      "deals": 2,
+      "faceCents": 239596,
+      "weightedCents": 177550
+    },
+    "south": {
+      "deals": 2,
+      "faceCents": 260012,
+      "weightedCents": 72452
+    },
+    "west": {
+      "deals": 3,
+      "faceCents": 620831,
+      "weightedCents": 161941
+    }
+  },
+  "totalWeightedCents": 411943
+}

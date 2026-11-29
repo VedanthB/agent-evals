@@ -1,0 +1,42 @@
+{
+  "A-10": {
+    "rank": 2,
+    "earliest": 20,
+    "latestEnd": 129,
+    "durations": [
+      20,
+      30
+    ],
+    "maxGap": 25
+  },
+  "A-11": {
+    "rank": 3,
+    "earliest": 15,
+    "latestEnd": 110,
+    "durations": [
+      30,
+      25
+    ],
+    "maxGap": 20
+  },
+  "A-12": {
+    "rank": 2,
+    "earliest": 25,
+    "latestEnd": 153,
+    "durations": [
+      20,
+      20
+    ],
+    "maxGap": 15
+  },
+  "A-13": {
+    "rank": 4,
+    "earliest": 60,
+    "latestEnd": 100,
+    "durations": [
+      25,
+      20
+    ],
+    "maxGap": 15
+  }
+}

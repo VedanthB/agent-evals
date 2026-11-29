@@ -1,0 +1,14 @@
+id,status,tag_history
+S-800,active,VIP| warm |new|follow-up
+S-801,active,vip|new|FR|fr|paused
+S-802,closed,warm|lead|webinar|archived
+S-803,active,New|warm|lead|vip|cold
+S-804,active,LEGACY| internal |unknown
+S-805,archived,VIP|follow-up|warm
+S-806,active,GOLD | loyalty | fr |FR
+S-807,active,
+S-808,active,"gold|VIP|paused|cold|lead "
+S-809,closed,quiet|Gold|legacy
+S-810,active,starter|warm|north| webINAR
+S-811,active,new||new |follow-up|fresh
+S-812,archived,north| south |webinar|loyalty

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "Jo",
+    "earliest": 60,
+    "latestStart": 135,
+    "minutes": 30,
+    "priority": 3
+  },
+  {
+    "id": "Eli",
+    "earliest": 60,
+    "latestStart": 135,
+    "minutes": 30,
+    "priority": 2
+  },
+  {
+    "id": "Cam",
+    "earliest": 75,
+    "latestStart": 150,
+    "minutes": 30,
+    "priority": 3
+  },
+  {
+    "id": "Nico",
+    "earliest": 90,
+    "latestStart": 150,
+    "minutes": 30,
+    "priority": 1
+  }
+]

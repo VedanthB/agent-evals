@@ -1,0 +1,34 @@
+id: allocate-net-invoices-across-services
+title: 'Allocate net invoice revenue across services'
+tags: [family-reporting]
+prompt: |
+  Each invoice in invoices.json has gross cents, refunded cents, and weights for the services on the invoice. Subtract refunds and floor the result at zero. For each listed service compute its exact share of the net cents using its weight divided by the sum of the invoice's weights.
+
+  First round every share down to whole cents. Distribute the cents still unallocated one per service, in descending order of fractional remainder, using ascending service name for a tie. Apply this separately for every invoice.
+
+  Write result.json with allocations mapping invoice ID to its object of listed services and their allocated cents, and totals mapping install, support and training to their sums across all invoices.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'allocations':
+          {
+            'I1': { 'install': 4501, 'training': 2251, 'support': 2251 },
+            'I2': { 'training': 3428, 'install': 3428, 'support': 1143 },
+            'I3': { 'support': 0, 'training': 0 },
+            'I4': { 'training': 900, 'support': 901 },
+            'I5': { 'install': 11341, 'support': 8506, 'training': 14177 },
+            'I6': { 'install': 5400 },
+          },
+        'totals': { 'install': 24670, 'training': 20756, 'support': 12801 },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['invoices.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests conservation of cents, exact remainders, ties and over-refunds.'

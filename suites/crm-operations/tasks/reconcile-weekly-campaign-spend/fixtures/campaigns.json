@@ -1,0 +1,22 @@
+{
+  "K-01": {
+    "name": "Evergreen Landing",
+    "budget_cents": 18000
+  },
+  "K-02": {
+    "name": "Studio Open Day",
+    "budget_cents": 14000
+  },
+  "K-03": {
+    "name": "Harbor Welcome",
+    "budget_cents": 9500
+  },
+  "K-04": {
+    "name": "Local Launch",
+    "budget_cents": 2500
+  },
+  "K-05": {
+    "name": "January Renewals",
+    "budget_cents": 18000
+  }
+}

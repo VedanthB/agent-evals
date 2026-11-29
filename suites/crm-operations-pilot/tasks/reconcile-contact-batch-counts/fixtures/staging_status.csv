@@ -1,0 +1,17 @@
+batch_id,contact_key,revision,state
+B-01,K-1,1,accepted
+B-01,K-1,2,rejected
+B-01,K-2,2,accepted
+B-01,K-2,1,rejected
+B-01,K-3,1,accepted
+B-01,K-4,1,pending
+B-02,K-1,1,accepted
+B-02,K-3,1,pending
+B-02,K-3,4,accepted
+B-03,K-1,1,accepted
+B-03,K-2,1,accepted
+B-03,K-3,1,accepted
+B-05,K-6,2,pending
+B-05,K-6,7,rejected
+B-05,K-7,1,pending
+B-99,K-1,1,accepted

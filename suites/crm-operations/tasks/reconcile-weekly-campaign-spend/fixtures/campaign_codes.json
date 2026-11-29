@@ -1,0 +1,16 @@
+{
+  "ad": {
+    "SOC-101": "K-01",
+    "SEA-101": "K-01",
+    "SOC-102": "K-02",
+    "SEA-104": "K-04",
+    "SOC-105": "K-05"
+  },
+  "vendor": {
+    "LANDING-A": "K-01",
+    "WELCOME-C": "K-03",
+    "OPEN-DAY": "K-02",
+    "LOCAL-D": "K-04",
+    "OLD-LABEL": "K-88"
+  }
+}

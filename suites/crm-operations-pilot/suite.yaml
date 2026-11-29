@@ -1,0 +1,9 @@
+id: crm-operations-pilot
+name: CRM operations pilot
+description: >-
+  Four separate CRM tasks used to check calibration and cost before the main model comparison.
+defaults:
+  timeoutSeconds: 300
+scenario:
+  memory: []
+  userProfile: []

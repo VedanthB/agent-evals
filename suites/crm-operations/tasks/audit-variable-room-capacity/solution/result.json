@@ -1,0 +1,19 @@
+{
+  "rooms": {
+    "First": {
+      "peakDemand": 5,
+      "overCapacityMinutes": 60,
+      "extraSeatMinutes": 60
+    },
+    "Second": {
+      "peakDemand": 5,
+      "overCapacityMinutes": 30,
+      "extraSeatMinutes": 40
+    },
+    "Third": {
+      "peakDemand": 2,
+      "overCapacityMinutes": 0,
+      "extraSeatMinutes": 0
+    }
+  }
+}

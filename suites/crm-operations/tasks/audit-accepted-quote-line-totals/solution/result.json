@@ -1,0 +1,38 @@
+{
+  "O-01": {
+    "status": "matched",
+    "mismatched_skus": []
+  },
+  "O-02": {
+    "status": "mismatch",
+    "mismatched_skus": [
+      "ADDON"
+    ]
+  },
+  "O-03": {
+    "status": "missing_quote",
+    "mismatched_skus": []
+  },
+  "O-04": {
+    "status": "mismatch",
+    "mismatched_skus": [
+      "ADDON"
+    ]
+  },
+  "O-05": {
+    "status": "matched",
+    "mismatched_skus": []
+  },
+  "O-06": {
+    "status": "matched",
+    "mismatched_skus": []
+  },
+  "O-07": {
+    "status": "missing_quote",
+    "mismatched_skus": []
+  },
+  "O-08": {
+    "status": "missing_quote",
+    "mismatched_skus": []
+  }
+}

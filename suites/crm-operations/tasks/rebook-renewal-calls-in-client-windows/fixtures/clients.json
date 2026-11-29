@@ -1,0 +1,56 @@
+{
+  "A-08": {
+    "priority": 2,
+    "owner": "Ira",
+    "window": [
+      30,
+      100
+    ],
+    "minutes": 20
+  },
+  "A-11": {
+    "priority": 3,
+    "owner": "Ira",
+    "window": [
+      5,
+      95
+    ],
+    "minutes": 35
+  },
+  "A-38": {
+    "priority": 4,
+    "owner": "Bee",
+    "window": [
+      30,
+      75
+    ],
+    "minutes": 25
+  },
+  "A-40": {
+    "priority": 3,
+    "owner": "Bee",
+    "window": [
+      0,
+      160
+    ],
+    "minutes": 40
+  },
+  "A-51": {
+    "priority": 2,
+    "owner": "Sol",
+    "window": [
+      45,
+      160
+    ],
+    "minutes": 25
+  },
+  "A-42": {
+    "priority": 2,
+    "owner": "Ira",
+    "window": [
+      0,
+      160
+    ],
+    "minutes": 25
+  }
+}

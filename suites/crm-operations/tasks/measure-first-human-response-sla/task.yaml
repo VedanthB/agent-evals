@@ -1,0 +1,34 @@
+id: measure-first-human-response-sla
+title: 'Measure first-response SLAs in business time'
+tags: [family-reporting]
+prompt: |
+  Read tickets.json and desk-hours.json. All the timestamps are in the same local clock. For each ticket, look for the earliest human response at or after opened and at or before the report cutoff 2026-12-16T12:00. Ignore automated responses. Use the cutoff for tickets without a qualifying human response.
+
+  Compute businessMinutes as the duration between opened and the chosen time that overlaps any of the half-open business windows in desk-hours.json. A missing day or an empty list is closed. Priority gets 30 business minutes and standard gets 60. A responded ticket is met at or below its limit and missed above it. An unanswered ticket is open at or below its limit and overdue above it.
+
+  Write result.json with tickets mapping each ticket ID to businessMinutes (integer) and state (one of met, missed, open or overdue).
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'tickets':
+          {
+            'Q1': { 'businessMinutes': 42, 'state': 'met' },
+            'Q2': { 'businessMinutes': 30, 'state': 'met' },
+            'Q3': { 'businessMinutes': 31, 'state': 'missed' },
+            'Q4': { 'businessMinutes': 180, 'state': 'overdue' },
+            'Q5': { 'businessMinutes': 55, 'state': 'met' },
+            'Q6': { 'businessMinutes': 180, 'state': 'overdue' },
+            'Q7': { 'businessMinutes': 2, 'state': 'open' },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['tickets.json', 'desk-hours.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests an operational timing metric across split shifts, holidays, weekend closures and unresponded tickets.'

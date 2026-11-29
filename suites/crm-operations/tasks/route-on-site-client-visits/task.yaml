@@ -1,0 +1,31 @@
+id: route-on-site-client-visits
+title: 'Choose a route for on-site client visits'
+tags: [family-scheduling]
+prompt: |
+  One rep starts at Office at minute 0 and must return there by minute 182. Read requested-visits.json and travel-minutes.json. Travel is directed. Each request can be served once. For any visit order, start each visit as early as possible at max(arrival, opens). A visit must finish by closes, inclusive. Waiting is allowed when arriving before opens.
+
+  Choose the feasible sequence that maximizes total priority. For equal priority choose more completed visits, then the earlier return to Office, then the lexicographically smaller sequence of visit IDs. Write result.json with keys visits (an array in route order of {"id": string, "start": integer, "end": integer}), returnMinute (integer), and priority (integer).
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'visits':
+          [
+            { 'id': 'V-20', 'start': 16, 'end': 30 },
+            { 'id': 'V-10', 'start': 55, 'end': 75 },
+            { 'id': 'V-40', 'start': 75, 'end': 95 },
+            { 'id': 'V-50', 'start': 123, 'end': 142 },
+          ],
+        'returnMinute': 159,
+        'priority': 16,
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['requested-visits.json', 'travel-minutes.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests search under directed travel, wait windows, return deadlines and tie-breaking.'

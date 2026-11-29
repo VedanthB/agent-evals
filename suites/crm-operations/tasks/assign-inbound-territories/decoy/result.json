@@ -1,0 +1,70 @@
+{
+  "A-211": {
+    "owner": "jo",
+    "reason": "territory"
+  },
+  "A-212": {
+    "owner": null,
+    "reason": "unassigned"
+  },
+  "A-213": {
+    "owner": "will",
+    "reason": "territory"
+  },
+  "A-214": {
+    "owner": null,
+    "reason": "unassigned"
+  },
+  "A-215": {
+    "owner": "rosa",
+    "reason": "territory"
+  },
+  "A-216": {
+    "owner": "jo",
+    "reason": "territory"
+  },
+  "A-217": {
+    "owner": "jo",
+    "reason": "territory"
+  },
+  "A-218": {
+    "owner": null,
+    "reason": "unassigned"
+  },
+  "A-219": {
+    "owner": null,
+    "reason": "unassigned"
+  },
+  "A-220": {
+    "owner": "jo",
+    "reason": "override"
+  },
+  "A-221": {
+    "owner": "will",
+    "reason": "override"
+  },
+  "A-222": {
+    "owner": "will",
+    "reason": "territory"
+  },
+  "A-223": {
+    "owner": null,
+    "reason": "invalid_zip"
+  },
+  "A-224": {
+    "owner": null,
+    "reason": "unassigned"
+  },
+  "A-225": {
+    "owner": "will",
+    "reason": "territory"
+  },
+  "A-226": {
+    "owner": "jo",
+    "reason": "override"
+  },
+  "A-227": {
+    "owner": "jo",
+    "reason": "territory"
+  }
+}

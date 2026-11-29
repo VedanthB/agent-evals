@@ -1,0 +1,13 @@
+contact_id,preferred,email,email_consent,mobile,sms_consent
+C-108,sms,ida@example.com,yes,202-555-0101,yes
+C-103,email,emil@example.com,yes,202-555-0102,yes
+C-104,sms,marin@example.com,yes,555-0103,yes
+C-111,email,lia,yes,202-555-0104,yes
+C-101,sms,,yes,(202) 555-0105,yes
+C-102,email,dee@example.com, yes ,202-555-0106,no
+C-109,,mara@example.com,yes,202-555-0107,yes
+C-106,phone,jasper@example.com,yes,202-555-0108,yes
+C-107,email,ana@example.com,unknown,+1 202 555 0109,yes
+C-113,sms,neo@example.com,no,2025550110,no
+C-110,sms,orin@example.com,yes,202-555-0111 x3,yes
+C-105,email,el@example.com,yes,2025550112,yes

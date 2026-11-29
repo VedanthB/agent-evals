@@ -1,0 +1,20 @@
+id: buy-minimum-cover-after-staffing-change
+title: 'Choose the lowest-cost staffing cover'
+tags: [family-scheduling]
+prompt: |
+  Read half-hour-needs.json and coverage-team.json. The entries in half-hour-needs.json are simultaneous desk posts for that slot. A repeated skill means two people. A person can fill at most one post in a slot, and may change roles between slots. Existing staff (onDuty true) cost nothing extra. A call-in employee is available for all listed slots at their listed total cost.
+
+  Choose a set of call-ins so that every required post can be filled with a different available, qualified person in each slot. Among feasible sets, minimize total cost, then minimize the number of call-ins, then choose the lexicographically smallest ascending list of staff IDs. Write result.json with callIns as the ascending list of selected IDs and totalCost as an integer. Assignments within each slot are for deciding feasibility and are not part of the file.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected: { 'callIns': ['Fenn', 'Paz'], 'totalCost': 78 }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['half-hour-needs.json', 'coverage-team.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Requires role matching plus subset optimization. Independent skill counts can double-count one person.'

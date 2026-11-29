@@ -1,0 +1,38 @@
+{
+  "D-01": {
+    "opened": 2,
+    "owner": "Ana"
+  },
+  "D-02": {
+    "opened": 4,
+    "owner": "Ana"
+  },
+  "D-03": {
+    "opened": 8,
+    "owner": "Bo"
+  },
+  "D-04": {
+    "opened": 3,
+    "owner": "Bo"
+  },
+  "D-05": {
+    "opened": 21,
+    "owner": "Cy"
+  },
+  "D-06": {
+    "opened": 12,
+    "owner": "Cy"
+  },
+  "D-07": {
+    "opened": 12,
+    "owner": "Ana"
+  },
+  "D-08": {
+    "opened": 2,
+    "owner": "Bo"
+  },
+  "D-09": {
+    "opened": 18,
+    "owner": "Cy"
+  }
+}

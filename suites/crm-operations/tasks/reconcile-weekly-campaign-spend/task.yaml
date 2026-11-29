@@ -1,0 +1,42 @@
+id: reconcile-weekly-campaign-spend
+title: 'Reconcile a CRM campaign budget with two spending feeds'
+tags: [family-reconciliation, hard]
+prompt: |
+  Build the USD cent budget reconciliation for campaigns.json from ad_spend.csv and
+  vendor_charges.csv. Include rows whose day (ad) or posted_day (vendor) is from
+  2025-02-03 through 2025-02-09 inclusive. campaign_codes.json gives ad codes under ad
+  and vendor codes under vendor. A code missing from its mapping, or mapping to an ID
+  absent from campaigns.json, is "unmapped_campaign". An otherwise mapped row with no
+  rate in usd_rates.json is "unknown_currency". Exclude those rows.
+
+  Convert each eligible row separately: multiply signed local_cents by the given integer
+  multiplier and divide by 100. Round to integer USD cents, rounding exact halves away
+  from zero. Add the resulting values per source and campaign. Negative amounts are credits.
+
+  Write result.json with exactly campaigns and exceptions. campaigns maps every campaign
+  ID to exactly ad_cents, vendor_cents, and remaining_cents (budget_cents minus both sums).
+  Use zero for an empty source. exceptions maps each excluded in-window row to its reason
+  under "ad/<entry_id>" or "vendor/<line_id>".
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'campaigns':
+          {
+            'K-01': { 'ad_cents': 14418, 'vendor_cents': 2000, 'remaining_cents': 1582 },
+            'K-02': { 'ad_cents': 2748, 'vendor_cents': 1125, 'remaining_cents': 10127 },
+            'K-03': { 'ad_cents': 0, 'vendor_cents': 13025, 'remaining_cents': -3525 },
+            'K-04': { 'ad_cents': -200, 'vendor_cents': 2700, 'remaining_cents': 0 },
+            'K-05': { 'ad_cents': 2, 'vendor_cents': 0, 'remaining_cents': 17998 },
+          },
+        'exceptions':
+          {
+            'ad/D-07': 'unmapped_campaign',
+            'ad/D-08': 'unknown_currency',
+            'vendor/V-06': 'unmapped_campaign',
+            'vendor/V-09': 'unknown_currency',
+          },
+      }
+notes: 'Compares disparate source identifiers and signed, per-line currency rounding. The decoy rounds a half down.'

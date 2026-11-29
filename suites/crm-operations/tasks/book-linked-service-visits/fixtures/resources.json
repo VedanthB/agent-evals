@@ -1,0 +1,78 @@
+{
+  "staff": {
+    "Nell": {
+      "services": [
+        "intake",
+        "followup"
+      ],
+      "hours": [
+        [
+          0,
+          150
+        ]
+      ]
+    },
+    "Ari": {
+      "services": [
+        "intake"
+      ],
+      "hours": [
+        [
+          15,
+          160
+        ]
+      ]
+    },
+    "Sky": {
+      "services": [
+        "followup"
+      ],
+      "hours": [
+        [
+          0,
+          75
+        ],
+        [
+          95,
+          170
+        ]
+      ]
+    }
+  },
+  "rooms": {
+    "Oak": {
+      "services": [
+        "intake"
+      ],
+      "hours": [
+        [
+          0,
+          160
+        ]
+      ]
+    },
+    "Pine": {
+      "services": [
+        "intake",
+        "followup"
+      ],
+      "hours": [
+        [
+          15,
+          160
+        ]
+      ]
+    },
+    "Elm": {
+      "services": [
+        "followup"
+      ],
+      "hours": [
+        [
+          0,
+          155
+        ]
+      ]
+    }
+  }
+}

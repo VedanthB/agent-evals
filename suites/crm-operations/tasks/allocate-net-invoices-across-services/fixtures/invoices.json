@@ -1,0 +1,52 @@
+{
+  "I1": {
+    "gross": 10003,
+    "refunds": 1000,
+    "weights": {
+      "install": 2,
+      "training": 1,
+      "support": 1
+    }
+  },
+  "I2": {
+    "gross": 7999,
+    "refunds": 0,
+    "weights": {
+      "training": 3,
+      "install": 3,
+      "support": 1
+    }
+  },
+  "I3": {
+    "gross": 2951,
+    "refunds": 4000,
+    "weights": {
+      "support": 2,
+      "training": 7
+    }
+  },
+  "I4": {
+    "gross": 1801,
+    "refunds": 0,
+    "weights": {
+      "training": 1,
+      "support": 1
+    }
+  },
+  "I5": {
+    "gross": 36033,
+    "refunds": 2009,
+    "weights": {
+      "install": 4,
+      "support": 3,
+      "training": 5
+    }
+  },
+  "I6": {
+    "gross": 5400,
+    "refunds": 0,
+    "weights": {
+      "install": 1
+    }
+  }
+}

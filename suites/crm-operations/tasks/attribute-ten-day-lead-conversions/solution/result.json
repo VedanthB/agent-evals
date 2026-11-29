@@ -1,0 +1,22 @@
+{
+  "sources": {
+    "phone": {
+      "leads": 3,
+      "qualified": 3,
+      "won": 2,
+      "firstWinCents": 6400
+    },
+    "referral": {
+      "leads": 2,
+      "qualified": 2,
+      "won": 1,
+      "firstWinCents": 7000
+    },
+    "web": {
+      "leads": 2,
+      "qualified": 2,
+      "won": 0,
+      "firstWinCents": 0
+    }
+  }
+}

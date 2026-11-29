@@ -1,0 +1,33 @@
+id: attribute-qualified-lead-touches
+title: 'Attach eligible campaign touches to qualifying leads'
+tags: [family-reconciliation, medium]
+prompt: |
+  Join qualified_leads.csv to campaign_touches.csv by the trimmed lowercase address.
+  Join only when that address has exactly one @. A touch is eligible for that lead when
+  kind is external, the normalized channel (trim and lowercase) is search, social,
+  referral, email or partner, and its day is between qualified_day minus 14 calendar
+  days and qualified_day, both inclusive. Each lead has its own window. A touch may
+  apply to more than one qualifying lead.
+
+  Select the eligible touch with the latest day, breaking a same-day tie with the
+  lexicographically smallest touch_id. Write result.json keyed by every lead_id, each
+  value with exactly channel (normalized string) and touch_id. A lead with no eligible
+  touch has channel "unattributed" and touch_id null.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'Q-01': { 'channel': 'referral', 'touch_id': 'TK-02' },
+        'Q-02': { 'channel': 'partner', 'touch_id': 'TK-06' },
+        'Q-03': { 'channel': 'referral', 'touch_id': 'TK-09' },
+        'Q-04': { 'channel': 'search', 'touch_id': 'TK-05' },
+        'Q-05': { 'channel': 'unattributed', 'touch_id': null },
+        'Q-06': { 'channel': 'referral', 'touch_id': 'TK-12' },
+        'Q-07': { 'channel': 'unattributed', 'touch_id': null },
+        'Q-08': { 'channel': 'unattributed', 'touch_id': null },
+        'Q-09': { 'channel': 'search', 'touch_id': 'TK-14' },
+        'Q-10': { 'channel': 'partner', 'touch_id': 'TK-17' },
+      }
+notes: 'Checks lead-specific windows, disallowed touch filtering and deterministic ties.'

@@ -1,0 +1,11 @@
+lead_id,address,qualified_day
+Q-01,marin@example.com,2025-08-16
+Q-02,ana@example.com,2025-08-12
+Q-03,orca@example.com,2025-08-13
+Q-04, Marin@Example.com ,2025-08-29
+Q-05,tori@example.com,2025-08-06
+Q-06,nel@example.com,2025-08-20
+Q-07,,2025-08-15
+Q-08,broken-id,2025-08-15
+Q-09,cory@example.com,2025-08-12
+Q-10,yu@example.com,2025-08-25

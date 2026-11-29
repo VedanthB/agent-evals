@@ -1,0 +1,21 @@
+id: send-waitlist-offers
+title: 'Fill opening slots from a waitlist'
+tags: [family-scheduling]
+prompt: |
+  Cedar Desk has several cancellations tomorrow. Read openings.json and waitlist.json to decide who receives each offer. Process openings in increasing minute order, breaking ties by opening ID. A request can be offered only once and is eligible if its service and preferred staff match and the opening starts inside its inclusive earliest/latest range.
+
+  Among eligible requests, choose highest numeric priority, then earliest joined minute, then lexicographically smallest request ID. Treat each offer as accepted for the purpose of later openings. Write result.json as {"offers":{...}} mapping every opening ID to its selected request ID or null.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      { 'offers': { 'O-01': 'W-02', 'O-02': 'W-08', 'O-03': 'W-23', 'O-04': 'W-19', 'O-05': null } }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['openings.json', 'waitlist.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Exercises sequential selection with inclusive time bounds, preference filters and a three-part tie break.'

@@ -1,0 +1,39 @@
+{
+  "owners": {
+    "jo": true,
+    "sam": false,
+    "will": true,
+    "rosa": true,
+    "west": false
+  },
+  "rules": [
+    {
+      "state": "MA",
+      "lo": "02000",
+      "hi": "02499",
+      "segment": "commercial",
+      "owner": "rosa"
+    },
+    {
+      "state": "MA",
+      "lo": "02000",
+      "hi": "02499",
+      "segment": "*",
+      "owner": "jo"
+    },
+    {
+      "state": "NY",
+      "lo": "10000",
+      "hi": "10500",
+      "segment": "*",
+      "owner": "will"
+    },
+    {
+      "state": "NY",
+      "lo": "10000",
+      "hi": "10099",
+      "segment": "commercial",
+      "owner": "rosa"
+    }
+  ]
+}

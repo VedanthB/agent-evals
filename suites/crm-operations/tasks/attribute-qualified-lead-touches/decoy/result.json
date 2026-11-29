@@ -1,0 +1,42 @@
+{
+  "Q-01": {
+    "channel": "social",
+    "touch_id": "TK-03"
+  },
+  "Q-02": {
+    "channel": "partner",
+    "touch_id": "TK-06"
+  },
+  "Q-03": {
+    "channel": "referral",
+    "touch_id": "TK-09"
+  },
+  "Q-04": {
+    "channel": "search",
+    "touch_id": "TK-05"
+  },
+  "Q-05": {
+    "channel": "unattributed",
+    "touch_id": null
+  },
+  "Q-06": {
+    "channel": "referral",
+    "touch_id": "TK-12"
+  },
+  "Q-07": {
+    "channel": "unattributed",
+    "touch_id": null
+  },
+  "Q-08": {
+    "channel": "unattributed",
+    "touch_id": null
+  },
+  "Q-09": {
+    "channel": "search",
+    "touch_id": "TK-14"
+  },
+  "Q-10": {
+    "channel": "partner",
+    "touch_id": "TK-17"
+  }
+}

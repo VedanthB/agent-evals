@@ -1,0 +1,33 @@
+id: audit-discount-eligibility-and-clamps
+title: 'Audit CRM quote discounts against policy'
+tags: [family-reporting]
+prompt: |
+  Review quotes.json. WINTER allows 10%. BUNDLE allows 8% with three or more lines. NONE allows no promo amount. Unrecognized codes and BUNDLE with fewer than three lines are invalid and contribute 0%. Returning customers add 5 percentage points even if their promo is invalid. Cap the combined limit at 12%. If approved is true, raise the final limit to at least 15%. Approval leaves invalid-code reporting in place.
+
+  Multiply the limit by the list cents and round down. Write result.json with quotes mapping each ID to limitCents, allowedCents (the smaller of requested and limitCents), and flags. Include invalid-code for an invalid promo and over-limit when requested exceeds limitCents. List flags in that order; use an empty array when there are none.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'quotes':
+          {
+            'Q01': { 'limitCents': 1200, 'allowedCents': 1200, 'flags': ['over-limit'] },
+            'Q02': { 'limitCents': 3600, 'allowedCents': 2700, 'flags': [] },
+            'Q03': { 'limitCents': 1303, 'allowedCents': 1303, 'flags': ['over-limit'] },
+            'Q04': { 'limitCents': 1201, 'allowedCents': 1101, 'flags': ['invalid-code'] },
+            'Q05': { 'limitCents': 1698, 'allowedCents': 1698, 'flags': ['over-limit'] },
+            'Q06': { 'limitCents': 1504, 'allowedCents': 903, 'flags': [] },
+            'Q07': { 'limitCents': 0, 'allowedCents': 0, 'flags': ['invalid-code', 'over-limit'] },
+            'Q08': { 'limitCents': 616, 'allowedCents': 443, 'flags': [] },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['quotes.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests interaction of entitlement rules, approval overrides, precise rounding and multi-flag cases.'

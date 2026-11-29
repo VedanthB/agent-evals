@@ -1,0 +1,31 @@
+id: forecast-weighted-open-opportunities
+title: 'Forecast weighted December pipeline by region'
+tags: [family-reporting]
+prompt: |
+  Use opportunities.json and probabilities.json. Each opportunity is [id, region, stage, expectedCloseDate, valueCents, status]. Include only open opportunities expected to close in December 2026.
+
+  Probability precedence is deal-specific override, then region-and-stage override, then the default stage probability. A present zero override is valid. Probabilities are basis points. For each included deal multiply its value by the probability, divide by 10,000, and round half-up to whole cents before adding it to its region.
+
+  Write result.json with regions mapping north, south and west to deals, faceCents and weightedCents, and totalWeightedCents summed over those regions.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'regions':
+          {
+            'north': { 'deals': 2, 'faceCents': 239596, 'weightedCents': 177550 },
+            'south': { 'deals': 2, 'faceCents': 260012, 'weightedCents': 72452 },
+            'west': { 'deals': 3, 'faceCents': 620831, 'weightedCents': 161941 },
+          },
+        'totalWeightedCents': 411943,
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['opportunities.json', 'probabilities.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Checks override precedence including zero, cohort filters and per-deal rounding.'

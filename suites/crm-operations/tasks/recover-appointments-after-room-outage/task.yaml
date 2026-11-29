@@ -1,0 +1,22 @@
+id: recover-appointments-after-room-outage
+title: 'Reassign appointments after a room outage'
+tags: [family-scheduling]
+prompt: |
+  The Ibis meeting room is closed all day. Use rooms.json and appointments.json to move every Ibis appointment without changing its start or end. Other appointments stay exactly where they are. Process the displaced appointments by descending tier, then ascending start minute, then ascending appointment ID.
+
+  A replacement room must have at least enough capacity, contain every required feature, and have no time overlap with any meeting already in that room, including moves made earlier. Treat intervals as half-open. Choose the smallest sufficient capacity among available rooms, with room name ascending as the tie break. If nothing fits, leave that appointment unassigned.
+
+  Write result.json as {"moves":{...}} for every displaced ID, with the new room name or null.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected: { 'moves': { 'A-17': 'Larch', 'A-63': 'Reed', 'A-49': 'Reed', 'A-31': null } }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['rooms.json', 'appointments.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Requires stateful reallocation, simultaneous conflicts, capacity, skills and adjacent time windows.'

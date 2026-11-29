@@ -1,0 +1,37 @@
+id: prioritize-contact-import-review
+title: 'Prioritize contact intake repairs'
+tags: [family-contacts, medium]
+prompt: |
+  The operations desk needs one routing reason for each incoming record in intake_batch.csv.
+  Use the first matching rule in this order:
+
+  1. Blank trimmed name → "missing-name".
+  2. Consent other than yes after trimming and lowercasing → "consent-review".
+  3. Neither usable email nor usable mobile → "unreachable". A usable trimmed email has
+     exactly one @, no whitespace, a nonempty local portion, and two or more nonempty
+     dot-separated domain portions. A mobile is usable when it contains exactly ten digits
+     after removing nondigits.
+  4. Source outside web, crm and referral after trimming and lowercasing → "source-review".
+  5. Otherwise → "ready".
+
+  Write result.json as a JSON object keyed by id, with the routing reason as each value.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'I-01': 'ready',
+        'I-02': 'consent-review',
+        'I-03': 'missing-name',
+        'I-04': 'ready',
+        'I-05': 'source-review',
+        'I-06': 'source-review',
+        'I-07': 'consent-review',
+        'I-08': 'ready',
+        'I-09': 'ready',
+        'I-10': 'source-review',
+        'I-11': 'unreachable',
+        'I-12': 'ready',
+      }
+notes: 'Checks reason priority and straightforward data hygiene on a standalone intake batch.'

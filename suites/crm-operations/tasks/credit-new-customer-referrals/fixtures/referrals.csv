@@ -1,0 +1,14 @@
+referral_id,referrer_id,purchase_email,invited_day,status
+RF-01,U-61,bren@example.com,2025-06-01,active
+RF-02,U-62,Bren@example.com,2025-06-02,active
+RF-03,U-63,ki@example.com,2025-06-04,revoked
+RF-04,U-64,ki@example.com,2025-06-05,active
+RF-05,U-65,mei@example.com,2025-06-04,active
+RF-06,U-66,mei@example.com,2025-06-04,active
+RF-07,U-67,jess@example.com,2025-05-15,active
+RF-08,U-68,rona@example.com,2025-06-11,active
+RF-09,U-69,toni@example.com,2025-06-09,active
+RF-10,U-63,liz@example.com,2025-06-10,active
+RF-11,U-62,sofia@example.com,2025-06-30,active
+RF-12,U-67,dan@example.com,2025-06-16,active
+RF-13,U-68,rona@example.com,2025-06-10,active

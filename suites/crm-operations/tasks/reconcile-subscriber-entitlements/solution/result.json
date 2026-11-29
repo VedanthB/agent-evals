@@ -1,0 +1,61 @@
+{
+  "AC-01": {
+    "grant": [],
+    "revoke": [
+      "admin"
+    ]
+  },
+  "AC-02": {
+    "grant": [
+      "priority_support"
+    ],
+    "revoke": [
+      "contact_write"
+    ]
+  },
+  "AC-03": {
+    "grant": [],
+    "revoke": [
+      "audit",
+      "contact_read"
+    ]
+  },
+  "AC-04": {
+    "grant": [],
+    "revoke": [
+      "reporting"
+    ]
+  },
+  "AC-05": {
+    "grant": [],
+    "revoke": []
+  },
+  "AC-06": {
+    "grant": [
+      "contact_write",
+      "priority_support"
+    ],
+    "revoke": []
+  },
+  "AC-07": {
+    "grant": [],
+    "revoke": []
+  },
+  "AC-08": {
+    "grant": [],
+    "revoke": [
+      "contact_read"
+    ]
+  },
+  "AC-09": {
+    "grant": [
+      "contact_read",
+      "priority_support"
+    ],
+    "revoke": []
+  },
+  "AC-10": {
+    "grant": [],
+    "revoke": []
+  }
+}

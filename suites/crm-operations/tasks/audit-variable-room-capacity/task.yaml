@@ -1,0 +1,28 @@
+id: audit-variable-room-capacity
+title: 'Calculate capacity breaches during the day'
+tags: [family-scheduling]
+prompt: |
+  Read capacity.json and reservations.json. Each capacity entry is [startMinute, endMinute, seats]. Each reservation is [room, startMinute, endMinute, partySize, state]. The reporting window is minute 0 through minute 149 inclusive, so all calendar intervals are half-open. Confirmed and held reservations count toward demand. Cancelled reservations release their seats.
+
+  For each room calculate peakDemand, overCapacityMinutes (minutes where total demand exceeds capacity, counted once per minute), and extraSeatMinutes (sum of how many extra seats were needed in each minute). Write result.json with key rooms mapping every room name to those three integer fields.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'rooms':
+          {
+            'First': { 'peakDemand': 5, 'overCapacityMinutes': 60, 'extraSeatMinutes': 60 },
+            'Second': { 'peakDemand': 5, 'overCapacityMinutes': 30, 'extraSeatMinutes': 40 },
+            'Third': { 'peakDemand': 2, 'overCapacityMinutes': 0, 'extraSeatMinutes': 0 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['capacity.json', 'reservations.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests overlaps and duration-weighted deficits under changing capacity, with state exclusions.'

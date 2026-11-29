@@ -1,0 +1,52 @@
+{
+  "G1": {
+    "renewal": "2026-12-03",
+    "segment": "team",
+    "state": "active"
+  },
+  "G2": {
+    "renewal": "2026-12-01",
+    "segment": "team",
+    "state": "active"
+  },
+  "G3": {
+    "renewal": "2026-12-11",
+    "segment": "solo",
+    "state": "active"
+  },
+  "G4": {
+    "renewal": "2026-12-12",
+    "segment": "solo",
+    "state": "cancelled"
+  },
+  "G5": {
+    "renewal": "2026-12-17",
+    "segment": "team",
+    "state": "paused"
+  },
+  "G6": {
+    "renewal": "2026-12-31",
+    "segment": "solo",
+    "state": "active"
+  },
+  "G7": {
+    "renewal": "2026-12-31",
+    "segment": "team",
+    "state": "active"
+  },
+  "G8": {
+    "renewal": "2027-01-01",
+    "segment": "team",
+    "state": "active"
+  },
+  "G9": {
+    "renewal": "2026-12-30",
+    "segment": "solo",
+    "state": "active"
+  },
+  "G10": {
+    "renewal": "2026-12-10",
+    "segment": "solo",
+    "state": "active"
+  }
+}

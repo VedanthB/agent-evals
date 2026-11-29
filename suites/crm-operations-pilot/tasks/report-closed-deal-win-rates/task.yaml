@@ -1,0 +1,28 @@
+id: report-closed-deal-win-rates
+title: 'Report December win rates by lead source'
+tags: [family-reporting]
+prompt: |
+  Read deal-closures.json. Rows are [dealId, source, closeDate, status, amountCents]. Count exact duplicate rows once. In December 2026, closed means won or lost. Ignore all other statuses and dates. For each source, count the closed and won deals, sum cents from won deals, and compute winRateBps as 10,000 × won ÷ closed rounded half-up to an integer. Use null for the rate if a source has no closed deals.
+
+  Write result.json as {"sources":{...}} mapping phone, referral and web to closed, won, wonCents and winRateBps.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'sources':
+          {
+            'phone': { 'closed': 3, 'won': 1, 'wonCents': 9000, 'winRateBps': 3333 },
+            'referral': { 'closed': 1, 'won': 1, 'wonCents': 4200, 'winRateBps': 10000 },
+            'web': { 'closed': 2, 'won': 1, 'wonCents': 5000, 'winRateBps': 5000 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['deal-closures.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Checks cohort filtering, duplicate effects and use of closed deals as the denominator.'

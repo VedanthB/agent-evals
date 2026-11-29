@@ -1,0 +1,47 @@
+{
+  "H-710": {
+    "email": "grant",
+    "sms": "revoke",
+    "phone": "revoke"
+  },
+  "H-712": {
+    "email": "grant",
+    "sms": "revoke",
+    "phone": "revoke"
+  },
+  "H-714": {
+    "email": "grant",
+    "sms": "grant",
+    "phone": "revoke"
+  },
+  "H-715": {
+    "email": "revoke",
+    "sms": "grant",
+    "phone": "unknown"
+  },
+  "H-716": {
+    "email": "revoke",
+    "sms": "grant",
+    "phone": "revoke"
+  },
+  "H-717": {
+    "email": "unknown",
+    "sms": "unknown",
+    "phone": "unknown"
+  },
+  "H-718": {
+    "email": "unknown",
+    "sms": "unknown",
+    "phone": "unknown"
+  },
+  "H-719": {
+    "email": "grant",
+    "sms": "revoke",
+    "phone": "grant"
+  },
+  "H-721": {
+    "email": "revoke",
+    "sms": "unknown",
+    "phone": "revoke"
+  }
+}

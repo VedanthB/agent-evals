@@ -1,0 +1,22 @@
+{
+  "default": {
+    "new": 1200,
+    "qualified": 3000,
+    "proposal": 6200,
+    "review": 8500
+  },
+  "region": {
+    "south": {
+      "new": 0,
+      "qualified": 3450
+    },
+    "west": {
+      "proposal": 5000
+    }
+  },
+  "deal": {
+    "P01": 9100,
+    "P06": 0,
+    "P99": 9600
+  }
+}

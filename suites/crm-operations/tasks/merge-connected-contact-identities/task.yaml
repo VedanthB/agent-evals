@@ -1,0 +1,40 @@
+id: merge-connected-contact-identities
+title: 'Plan merges across linked contact identities'
+tags: [family-contacts, hard]
+prompt: |
+  The CRM migration team needs a merge plan for identity_export.csv. Link two rows if they
+  share a nonempty email after trimming and lowercasing, or share a nonempty mobile after
+  removing nondigits and both allow_mobile_match fields are yes. Follow links transitively.
+  An opted-out mobile can still be linked by email. Blank identifiers never create a link.
+
+  In each linked group, prefer an active record as the primary. Within that preference keep
+  the earliest created date, then the lexicographically smallest ID. Treat an unlinked row
+  as a one-record group.
+
+  Choose display_name and region independently from the newest updated date with a nonblank
+  value anywhere in the group, including archived rows. Break an updated tie with the
+  lexicographically smallest ID. Trim the chosen value. Use null when no value exists.
+
+  Write result.json as a JSON object keyed by primary ID. Each value has exactly merged_ids
+  (the other IDs ascending lexicographically), display_name (string or null), and region
+  (string or null).
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'P-302':
+          {
+            'merged_ids': ['P-301', 'P-303', 'P-304'],
+            'display_name': 'E. Moss',
+            'region': 'East',
+          },
+        'P-305': { 'merged_ids': [], 'display_name': 'Amber Quinn', 'region': 'West' },
+        'P-306':
+          { 'merged_ids': ['P-307', 'P-308'], 'display_name': 'Ariel Sato', 'region': 'South' },
+        'P-311': { 'merged_ids': ['P-309', 'P-310'], 'display_name': 'Ramin F.', 'region': 'West' },
+        'P-312': { 'merged_ids': ['P-313'], 'display_name': 'Cyd Hale', 'region': 'North' },
+        'P-314': { 'merged_ids': [], 'display_name': 'Quin F.', 'region': null },
+      }
+notes: 'The reference follows connected components and resolves record identity and fields separately. The decoy loses a transitive alias.'

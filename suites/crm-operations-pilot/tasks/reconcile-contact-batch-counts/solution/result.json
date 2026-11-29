@@ -1,0 +1,32 @@
+{
+  "B-01": {
+    "accepted": 2,
+    "rejected": 1,
+    "pending": 1,
+    "count_delta": 0
+  },
+  "B-02": {
+    "accepted": 2,
+    "rejected": 0,
+    "pending": 0,
+    "count_delta": -1
+  },
+  "B-03": {
+    "accepted": 3,
+    "rejected": 0,
+    "pending": 0,
+    "count_delta": 1
+  },
+  "B-04": {
+    "accepted": 0,
+    "rejected": 0,
+    "pending": 0,
+    "count_delta": 0
+  },
+  "B-05": {
+    "accepted": 0,
+    "rejected": 1,
+    "pending": 1,
+    "count_delta": 1
+  }
+}

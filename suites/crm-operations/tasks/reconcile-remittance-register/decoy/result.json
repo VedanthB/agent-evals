@@ -1,0 +1,36 @@
+{
+  "balances": {
+    "INV-31": {
+      "applied_cents": 23000,
+      "balance_cents": 0
+    },
+    "INV-32": {
+      "applied_cents": 0,
+      "balance_cents": 5000
+    },
+    "INV-33": {
+      "applied_cents": 13000,
+      "balance_cents": -500
+    },
+    "INV-34": {
+      "applied_cents": 14000,
+      "balance_cents": 4400
+    },
+    "INV-35": {
+      "applied_cents": 0,
+      "balance_cents": 7700
+    },
+    "INV-36": {
+      "applied_cents": 9820,
+      "balance_cents": 0
+    },
+    "INV-37": {
+      "applied_cents": 4600,
+      "balance_cents": 19900
+    }
+  },
+  "exceptions": {
+    "R-06": "currency_mismatch",
+    "R-09": "unknown_invoice"
+  }
+}

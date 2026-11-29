@@ -1,0 +1,22 @@
+{
+  "G-11": {
+    "decision": "P-01",
+    "billing": "P-05"
+  },
+  "G-12": {
+    "decision": "P-07",
+    "billing": null
+  },
+  "G-13": {
+    "decision": "P-13",
+    "billing": "P-15"
+  },
+  "G-14": {
+    "decision": null,
+    "billing": null
+  },
+  "G-15": {
+    "decision": "P-18",
+    "billing": "P-19"
+  }
+}

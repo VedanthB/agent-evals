@@ -1,0 +1,100 @@
+{
+  "Kai": {
+    "cost": 0,
+    "skills": [
+      "desk",
+      "renewal"
+    ],
+    "slots": [
+      "08:30",
+      "09:00",
+      "09:30",
+      "10:00",
+      "10:30"
+    ],
+    "onDuty": true
+  },
+  "Meri": {
+    "cost": 0,
+    "skills": [
+      "desk",
+      "billing"
+    ],
+    "slots": [
+      "08:30",
+      "09:00",
+      "10:00",
+      "10:30"
+    ],
+    "onDuty": true
+  },
+  "Anya": {
+    "cost": 52,
+    "skills": [
+      "desk",
+      "renewal"
+    ],
+    "slots": [
+      "08:30",
+      "09:00",
+      "09:30"
+    ],
+    "onDuty": false
+  },
+  "Fenn": {
+    "cost": 48,
+    "skills": [
+      "billing",
+      "desk"
+    ],
+    "slots": [
+      "09:00",
+      "09:30",
+      "10:00",
+      "10:30"
+    ],
+    "onDuty": false
+  },
+  "Jude": {
+    "cost": 75,
+    "skills": [
+      "billing",
+      "renewal",
+      "desk"
+    ],
+    "slots": [
+      "08:30",
+      "09:00",
+      "09:30",
+      "10:00",
+      "10:30"
+    ],
+    "onDuty": false
+  },
+  "Uma": {
+    "cost": 20,
+    "skills": [
+      "renewal"
+    ],
+    "slots": [
+      "09:00",
+      "09:30",
+      "10:00"
+    ],
+    "onDuty": false
+  },
+  "Paz": {
+    "cost": 30,
+    "skills": [
+      "desk"
+    ],
+    "slots": [
+      "08:30",
+      "09:00",
+      "09:30",
+      "10:00",
+      "10:30"
+    ],
+    "onDuty": false
+  }
+}

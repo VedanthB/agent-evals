@@ -1,0 +1,26 @@
+{
+  "Office": {
+    "Office": 0,
+    "North": 16,
+    "East": 28,
+    "West": 17
+  },
+  "North": {
+    "Office": 17,
+    "North": 0,
+    "East": 19,
+    "West": 25
+  },
+  "East": {
+    "Office": 25,
+    "North": 22,
+    "East": 0,
+    "West": 19
+  },
+  "West": {
+    "Office": 17,
+    "North": 28,
+    "East": 16,
+    "West": 0
+  }
+}

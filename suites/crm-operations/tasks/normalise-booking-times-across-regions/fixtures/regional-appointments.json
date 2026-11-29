@@ -1,0 +1,38 @@
+{
+  "C-10": {
+    "local": "2026-11-01T01:25:00",
+    "zone": "America/New_York",
+    "occurrence": "first",
+    "duration": 50
+  },
+  "C-11": {
+    "local": "2026-11-01T01:25:00",
+    "zone": "America/New_York",
+    "occurrence": "second",
+    "duration": 50
+  },
+  "C-19": {
+    "local": "2026-11-01T01:05:00",
+    "zone": "America/Los_Angeles",
+    "occurrence": "second",
+    "duration": 40
+  },
+  "C-21": {
+    "local": "2026-11-01T04:30:00",
+    "zone": "America/Denver",
+    "occurrence": "only",
+    "duration": 35
+  },
+  "C-27": {
+    "local": "2026-10-31T23:50:00",
+    "zone": "America/Los_Angeles",
+    "occurrence": "only",
+    "duration": 25
+  },
+  "C-33": {
+    "local": "2026-11-01T10:30:00",
+    "zone": "Europe/London",
+    "occurrence": "only",
+    "duration": 30
+  }
+}

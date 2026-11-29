@@ -1,0 +1,27 @@
+{
+  "AC-01": [
+    "contact_read",
+    "contact_write",
+    "reporting",
+    "admin"
+  ],
+  "AC-02": [
+    "contact_read",
+    "contact_write"
+  ],
+  "AC-03": [
+    "contact_read",
+    "audit"
+  ],
+  "AC-04": [
+    "reporting"
+  ],
+  "AC-06": [
+    "contact_read",
+    "contact_read"
+  ],
+  "AC-08": [
+    "contact_read"
+  ],
+  "AC-10": []
+}

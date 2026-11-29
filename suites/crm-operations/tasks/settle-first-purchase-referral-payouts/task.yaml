@@ -1,0 +1,31 @@
+id: settle-first-purchase-referral-payouts
+title: 'Settle referral payouts on first paid purchases'
+tags: [family-reporting]
+prompt: |
+  Use purchases.json and referral-touches.json. Purchase rows are [orderId, customer, date, amountCents, status]. Deduplicate exact repeated entries. A first purchase is the earliest paid purchase per customer across all dates, with ascending order ID for a tie. Consider first purchases made in December only.
+
+  Each touch is [customer, referrer, date, sequence]. Attribute the purchase to the latest touch dated on or before purchase and at most 30 calendar days earlier, using greater sequence for a same-day tie. If no touch fits, pay nobody. Pay 5% of each attributed purchase rounded half-up to the cent, with a maximum of 2,500 cents per order.
+
+  Write result.json with referrers mapping R1, R2, R3 and R4 to integer orders and payoutCents, using zero where appropriate.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'referrers':
+          {
+            'R1': { 'orders': 1, 'payoutCents': 1700 },
+            'R2': { 'orders': 1, 'payoutCents': 650 },
+            'R3': { 'orders': 1, 'payoutCents': 350 },
+            'R4': { 'orders': 3, 'payoutCents': 3725 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['purchases.json', 'referral-touches.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Checks acquisition credit, conversion windows, duplication and per-order caps.'

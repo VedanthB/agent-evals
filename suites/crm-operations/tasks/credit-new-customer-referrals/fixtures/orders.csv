@@ -1,0 +1,15 @@
+order_id,payer_email,day,net_cents,state
+OR-01,bren@example.com,2025-06-02,1500,settled
+OR-02,bren@example.com,2025-06-02,1800,settled
+OR-03,ki@example.com,2025-06-06,1200,settled
+OR-04,mei@example.com,2025-06-05,1400,settled
+OR-05,jess@example.com,2025-06-15,1800,settled
+OR-06,rona@example.com,2025-06-12,1300,refunded
+OR-07,rona@example.com,2025-06-14,1100,settled
+OR-08,toni@example.com,2025-06-08,1000,settled
+OR-09,toni@example.com,2025-06-18,1000,settled
+OR-10,liz@example.com,2025-06-16,999,settled
+OR-11,liz@example.com,2025-06-17,1200,settled
+OR-12,sofia@example.com,2025-07-01,1300,settled
+OR-13,dan@example.com,2025-06-16,0,settled
+OR-14,bren@example.com,2025-07-01,3700,settled

@@ -1,0 +1,21 @@
+{
+  "visits": [
+    {
+      "id": "V-10",
+      "start": 40,
+      "end": 60
+    },
+    {
+      "id": "V-30",
+      "start": 76,
+      "end": 102
+    },
+    {
+      "id": "V-50",
+      "start": 124,
+      "end": 143
+    }
+  ],
+  "returnMinute": 160,
+  "priority": 15
+}

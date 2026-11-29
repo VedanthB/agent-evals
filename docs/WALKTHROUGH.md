@@ -257,6 +257,9 @@ The simulated runner plays the mock model's scripts without Hermes.
 
 ## 7. How the demo goes
 
+The captioned working-system video walks through a
+scored task, the memory setup and plan, the paired result, and the evidence from both runs.
+
 > Two helpers get the same worksheets. One helper gets a notebook of client facts. The
 > grader checks their work with the same answer key. We can see who got more right and
 > open any worksheet to see the mistake.
@@ -280,9 +283,8 @@ preferences** suite. For the exact E2 input, select a row under **Task results**
 task definition. To explain the implementation, point to the experiment snapshot, the clean
 Hermes workspace, the deterministic grader and the task-level paired comparison.
 
-## 8. Remaining deliverables
+## 8. Future work
 
-- Record the video of the working system.
 - **Planned, not built** (listed in [DESIGN.md](DESIGN.md) §19):
   - the `pnpm rescore` command;
   - OpenAPI docs;

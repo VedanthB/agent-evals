@@ -1,0 +1,42 @@
+id: assign-inbound-territories
+title: 'Assign inbound contacts to sales territories'
+tags: [family-contacts, medium]
+prompt: |
+  Apply territories.json to the import in contacts.csv. Its owners map records whether each
+  owner is active. A trimmed, case-insensitive owner_override naming an active owner wins,
+  even when the postal code is bad. Ignore any other override and apply the remaining rules
+  as if it were blank.
+
+  Without a valid override, zip must be exactly five digits or five digits, a hyphen and four
+  digits. Use the first five digits including any leading zero. Match the trimmed uppercase
+  province to state, the zip to the inclusive lo and hi bounds, and the segment to an exact
+  segment or "*". An exact segment wins over "*"; ties use the first eligible rule in the file.
+
+  Write result.json as a JSON object keyed by contact_id. Each value has exactly two fields:
+  owner (lowercase owner ID or null) and reason ("override", "territory", "invalid_zip",
+  or "unassigned" for a valid zip with no matching rule).
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'A-211': { 'owner': 'jo', 'reason': 'territory' },
+        'A-212': { 'owner': null, 'reason': 'unassigned' },
+        'A-213': { 'owner': 'will', 'reason': 'territory' },
+        'A-214': { 'owner': null, 'reason': 'unassigned' },
+        'A-215': { 'owner': 'rosa', 'reason': 'territory' },
+        'A-216': { 'owner': 'jo', 'reason': 'territory' },
+        'A-217': { 'owner': 'jo', 'reason': 'territory' },
+        'A-218': { 'owner': null, 'reason': 'unassigned' },
+        'A-219': { 'owner': null, 'reason': 'unassigned' },
+        'A-220': { 'owner': 'jo', 'reason': 'override' },
+        'A-221': { 'owner': 'will', 'reason': 'override' },
+        'A-222': { 'owner': 'will', 'reason': 'territory' },
+        'A-223': { 'owner': null, 'reason': 'invalid_zip' },
+        'A-224': { 'owner': null, 'reason': 'unassigned' },
+        'A-225': { 'owner': 'rosa', 'reason': 'territory' },
+        'A-226': { 'owner': 'jo', 'reason': 'override' },
+        'A-227': { 'owner': 'jo', 'reason': 'territory' },
+      }
+notes: 'Catches wildcard priority, inclusive postal ranges, inactive overrides and leading zeroes.'

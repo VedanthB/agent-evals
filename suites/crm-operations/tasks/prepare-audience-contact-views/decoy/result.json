@@ -1,0 +1,115 @@
+{
+  "sales": {
+    "U-901": {
+      "name": "Lia Ridge",
+      "company": "Fern Spot",
+      "region": "East",
+      "email": "lia@example.com"
+    },
+    "U-902": {
+      "name": "Rory Finch",
+      "company": "Ink Field",
+      "region": null,
+      "email": "Rory@EXAMPLE.COM"
+    },
+    "U-903": {
+      "name": "Rae Chen",
+      "company": "Cove Lime",
+      "region": "North",
+      "email": ""
+    },
+    "U-904": {
+      "name": "Mika Pine",
+      "company": "Stone Crew",
+      "region": "South",
+      "email": null
+    },
+    "U-905": {
+      "name": "Ari Park",
+      "company": null,
+      "region": "North",
+      "email": "ari@example.com"
+    },
+    "U-907": {
+      "name": "Sam Oak",
+      "company": "Aster Moss",
+      "region": "East",
+      "email": "sam@example.com"
+    },
+    "U-908": {
+      "name": "Mara Wolf",
+      "company": "Rose Cloth",
+      "region": "West",
+      "email": null
+    }
+  },
+  "analyst": {
+    "U-901": {
+      "region": "East",
+      "segment": "active",
+      "masked_phone": "***0161"
+    },
+    "U-902": {
+      "region": null,
+      "segment": "active",
+      "masked_phone": "***0162"
+    },
+    "U-903": {
+      "region": "North",
+      "segment": "prospect",
+      "masked_phone": null
+    },
+    "U-904": {
+      "region": "South",
+      "segment": "active",
+      "masked_phone": "***0164"
+    },
+    "U-905": {
+      "region": "North",
+      "segment": "active",
+      "masked_phone": null
+    },
+    "U-906": {
+      "region": "East",
+      "segment": "archived",
+      "masked_phone": "***0166"
+    },
+    "U-907": {
+      "region": "East",
+      "segment": "active",
+      "masked_phone": null
+    },
+    "U-908": {
+      "region": "West",
+      "segment": "prospect",
+      "masked_phone": "***0168"
+    }
+  },
+  "partner": {
+    "U-901": {
+      "company": "Fern Spot",
+      "region": "East",
+      "email_domain": "example.com"
+    },
+    "U-902": {
+      "company": "Ink Field",
+      "region": null,
+      "email_domain": "example.com"
+    },
+    "U-904": {
+      "company": "Stone Crew",
+      "region": "South",
+      "email_domain": null
+    },
+    "U-905": {
+      "company": null,
+      "region": "North",
+      "email_domain": "example.com"
+    },
+    "U-906": {
+      "company": "East Lamp",
+      "region": "East",
+      "email_domain": "example.com"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "OR-01": {
+    "referral_id": "RF-02",
+    "referrer_id": "U-62"
+  },
+  "OR-03": {
+    "referral_id": "RF-04",
+    "referrer_id": "U-64"
+  },
+  "OR-04": {
+    "referral_id": "RF-05",
+    "referrer_id": "U-65"
+  },
+  "OR-07": {
+    "referral_id": "RF-08",
+    "referrer_id": "U-68"
+  },
+  "OR-11": {
+    "referral_id": "RF-10",
+    "referrer_id": "U-63"
+  }
+}

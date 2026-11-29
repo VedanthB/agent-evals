@@ -1,0 +1,44 @@
+{
+  "V-10": {
+    "zone": "West",
+    "opens": 40,
+    "closes": 93,
+    "minutes": 20,
+    "priority": 4
+  },
+  "V-20": {
+    "zone": "North",
+    "opens": 0,
+    "closes": 38,
+    "minutes": 14,
+    "priority": 3
+  },
+  "V-30": {
+    "zone": "East",
+    "opens": 45,
+    "closes": 111,
+    "minutes": 26,
+    "priority": 6
+  },
+  "V-40": {
+    "zone": "West",
+    "opens": 75,
+    "closes": 113,
+    "minutes": 20,
+    "priority": 4
+  },
+  "V-50": {
+    "zone": "North",
+    "opens": 100,
+    "closes": 160,
+    "minutes": 19,
+    "priority": 5
+  },
+  "V-60": {
+    "zone": "East",
+    "opens": 115,
+    "closes": 172,
+    "minutes": 20,
+    "priority": 2
+  }
+}

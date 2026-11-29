@@ -1,0 +1,28 @@
+id: select-account-stakeholders
+title: 'Select decision and billing contacts per account'
+tags: [family-contacts, medium]
+prompt: |
+  For each account in account_contacts.csv, assign separate decision and billing contacts
+  using role_priority.json. A contact is eligible only when active is yes and age_days
+  is at most max_age_days. Normalize title by trimming and lowercasing, then match a full
+  title exactly to a role's ordered list.
+
+  For each role, prefer the earliest matching title in that role's priority list. Among
+  people with the same eligible title, prefer preferred=yes, then the smallest age_days,
+  then the lexicographically lowest contact_id. If there is no match use null.
+
+  Write result.json as a JSON object keyed by all account IDs. Each value contains
+  exactly decision and billing, each a contact_id string or null.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'G-11': { 'decision': 'P-01', 'billing': 'P-05' },
+        'G-12': { 'decision': 'P-08', 'billing': null },
+        'G-13': { 'decision': 'P-13', 'billing': 'P-15' },
+        'G-14': { 'decision': null, 'billing': null },
+        'G-15': { 'decision': 'P-18', 'billing': 'P-19' },
+      }
+notes: 'Measures deterministic role-specific ranking, data age eligibility and ties using stable IDs.'

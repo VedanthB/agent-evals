@@ -1,0 +1,34 @@
+{
+  "Ibis": {
+    "features": [
+      "camera"
+    ],
+    "capacity": 4
+  },
+  "Larch": {
+    "features": [
+      "camera",
+      "sink"
+    ],
+    "capacity": 6
+  },
+  "Moss": {
+    "features": [
+      "sink"
+    ],
+    "capacity": 3
+  },
+  "Reed": {
+    "features": [
+      "camera",
+      "sink"
+    ],
+    "capacity": 8
+  },
+  "Cedar": {
+    "features": [
+      "camera"
+    ],
+    "capacity": 5
+  }
+}

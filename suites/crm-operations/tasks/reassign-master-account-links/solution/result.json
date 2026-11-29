@@ -1,0 +1,58 @@
+{
+  "P-13": {
+    "account_id": "A-01",
+    "issue": null
+  },
+  "P-14": {
+    "account_id": "A-01",
+    "issue": null
+  },
+  "P-15": {
+    "account_id": "A-01",
+    "issue": null
+  },
+  "P-16": {
+    "account_id": null,
+    "issue": "redirect_cycle"
+  },
+  "P-17": {
+    "account_id": null,
+    "issue": "redirect_cycle"
+  },
+  "P-18": {
+    "account_id": null,
+    "issue": "unknown_account"
+  },
+  "P-19": {
+    "account_id": null,
+    "issue": "unknown_account"
+  },
+  "P-20": {
+    "account_id": null,
+    "issue": "inactive_account"
+  },
+  "P-21": {
+    "account_id": null,
+    "issue": "missing_redirect"
+  },
+  "P-22": {
+    "account_id": null,
+    "issue": "redirect_cycle"
+  },
+  "P-23": {
+    "account_id": "A-04",
+    "issue": null
+  },
+  "P-24": {
+    "account_id": null,
+    "issue": "inactive_account"
+  },
+  "P-25": {
+    "account_id": "A-14",
+    "issue": null
+  },
+  "P-26": {
+    "account_id": null,
+    "issue": "inactive_account"
+  }
+}

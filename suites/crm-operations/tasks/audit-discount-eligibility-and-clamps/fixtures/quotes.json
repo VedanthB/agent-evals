@@ -1,0 +1,66 @@
+{
+  "Q01": {
+    "list": 10001,
+    "promo": "WINTER",
+    "requested": 1303,
+    "approved": false,
+    "lines": 2,
+    "customer": "returning"
+  },
+  "Q02": {
+    "list": 24000,
+    "promo": "NONE",
+    "requested": 2700,
+    "approved": true,
+    "lines": 1,
+    "customer": "new"
+  },
+  "Q03": {
+    "list": 13033,
+    "promo": "WINTER",
+    "requested": 1800,
+    "approved": false,
+    "lines": 3,
+    "customer": "new"
+  },
+  "Q04": {
+    "list": 8010,
+    "promo": "BUNDLE",
+    "requested": 1101,
+    "approved": true,
+    "lines": 2,
+    "customer": "returning"
+  },
+  "Q05": {
+    "list": 14150,
+    "promo": "BUNDLE",
+    "requested": 1800,
+    "approved": false,
+    "lines": 3,
+    "customer": "returning"
+  },
+  "Q06": {
+    "list": 15049,
+    "promo": "WINTER",
+    "requested": 903,
+    "approved": false,
+    "lines": 2,
+    "customer": "new"
+  },
+  "Q07": {
+    "list": 25000,
+    "promo": "UNLISTED",
+    "requested": 900,
+    "approved": false,
+    "lines": 4,
+    "customer": "new"
+  },
+  "Q08": {
+    "list": 7710,
+    "promo": "BUNDLE",
+    "requested": 443,
+    "approved": false,
+    "lines": 4,
+    "customer": "new"
+  }
+}

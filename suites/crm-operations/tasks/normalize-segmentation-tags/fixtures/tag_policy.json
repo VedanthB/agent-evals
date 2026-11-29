@@ -1,0 +1,40 @@
+{
+  "rename": {
+    "gold": "vip",
+    "starter": "new",
+    "fresh": "new",
+    "legacy": "archived",
+    "quiet": "paused"
+  },
+  "discard": [
+    "internal",
+    "archived",
+    "unknown"
+  ],
+  "mutually_exclusive_first_wins": [
+    [
+      "paused",
+      "vip"
+    ],
+    [
+      "cold",
+      "warm",
+      "new",
+      "lead"
+    ],
+    [
+      "fr",
+      "north",
+      "south"
+    ]
+  ],
+  "only_while_active": [
+    "paused",
+    "vip",
+    "new",
+    "warm",
+    "cold",
+    "lead",
+    "follow-up"
+  ]
+}

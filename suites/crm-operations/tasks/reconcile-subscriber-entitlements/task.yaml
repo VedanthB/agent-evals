@@ -1,0 +1,33 @@
+id: reconcile-subscriber-entitlements
+title: 'Reconcile billed CRM plans with provisioned access'
+tags: [family-reconciliation, medium]
+prompt: |
+  Compare subscriptions.csv and live_access.json as of 2025-09-12. To earn its plan's
+  privileges, a subscription needs status active, activated on or before the date,
+  paid_through on or after it, and ends blank or strictly after it. An ends date is the
+  first day with no coverage. Take the union of privileges from all eligible plans for
+  each account using plan_access.json.
+
+  Treat the existing live access arrays as sets. A missing account in live_access.json
+  has no provisioned privileges. Write result.json as an object keyed by every account
+  appearing in either system, even if its sets are empty. Each value has exactly grant
+  (eligible and currently absent) and revoke (currently present and no longer eligible),
+  as lexicographically ascending string arrays.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'AC-01': { 'grant': [], 'revoke': ['admin'] },
+        'AC-02': { 'grant': ['priority_support'], 'revoke': ['contact_write'] },
+        'AC-03': { 'grant': [], 'revoke': ['audit', 'contact_read'] },
+        'AC-04': { 'grant': [], 'revoke': ['reporting'] },
+        'AC-05': { 'grant': [], 'revoke': [] },
+        'AC-06': { 'grant': ['contact_write', 'priority_support'], 'revoke': [] },
+        'AC-07': { 'grant': [], 'revoke': [] },
+        'AC-08': { 'grant': [], 'revoke': ['contact_read'] },
+        'AC-09': { 'grant': ['contact_read', 'priority_support'], 'revoke': [] },
+        'AC-10': { 'grant': [], 'revoke': [] },
+      }
+notes: 'Tests union-of-plans and explicit coverage boundary rules on both sides of a system sync.'

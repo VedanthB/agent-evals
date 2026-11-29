@@ -1,0 +1,31 @@
+id: rebuild-monthly-recurring-revenue-bridge
+title: 'Build the December recurring revenue bridge'
+tags: [family-reporting]
+prompt: |
+  Read opening-mrr.json and contract-events.json. The opening file is the December 1 starting MRR by account. A missing account starts at zero. Event entries are [accountId, effectiveDate, sequence, contractMrrCents, state]. Apply only December 2026 events, sorted by date and then sequence. Active state uses the given MRR, and any other state has zero MRR. An account with no applicable event retains its opening MRR.
+
+  Compare each account's closing MRR with its opening MRR. Use new for zero to positive, expansion for positive to higher, contraction for positive to lower positive, and churn for positive to zero. Report increases and decreases as positive amounts, aggregating endpoint changes only. Write result.json with mrrCents containing opening, new, expansion, contraction, churn and closing in integer cents.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'mrrCents':
+          {
+            'opening': 174500,
+            'new': 18000,
+            'expansion': 11000,
+            'contraction': 22000,
+            'churn': 30000,
+            'closing': 151500,
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['opening-mrr.json', 'contract-events.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Checks active-versus-paused endpoints, same-day overrides, and avoiding churn/new double-counting.'

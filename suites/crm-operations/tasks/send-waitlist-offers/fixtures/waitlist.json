@@ -1,0 +1,75 @@
+{
+  "W-31": {
+    "service": "intake",
+    "priority": 2,
+    "joined": 12,
+    "earliest": 40,
+    "latest": 110,
+    "staff": [
+      "Mina",
+      "Rae"
+    ]
+  },
+  "W-12": {
+    "service": "intake",
+    "priority": 3,
+    "joined": 31,
+    "earliest": 0,
+    "latest": 60,
+    "staff": [
+      "Rae"
+    ]
+  },
+  "W-23": {
+    "service": "review",
+    "priority": 3,
+    "joined": 14,
+    "earliest": 0,
+    "latest": 90,
+    "staff": [
+      "Mina"
+    ]
+  },
+  "W-08": {
+    "service": "intake",
+    "priority": 3,
+    "joined": 17,
+    "earliest": 20,
+    "latest": 120,
+    "staff": [
+      "Mina",
+      "Rae"
+    ]
+  },
+  "W-37": {
+    "service": "review",
+    "priority": 2,
+    "joined": 13,
+    "earliest": 0,
+    "latest": 80,
+    "staff": [
+      "Mina",
+      "Rae"
+    ]
+  },
+  "W-02": {
+    "service": "review",
+    "priority": 3,
+    "joined": 14,
+    "earliest": 0,
+    "latest": 90,
+    "staff": [
+      "Mina"
+    ]
+  },
+  "W-19": {
+    "service": "intake",
+    "priority": 4,
+    "joined": 22,
+    "earliest": 90,
+    "latest": 150,
+    "staff": [
+      "Rae"
+    ]
+  }
+}

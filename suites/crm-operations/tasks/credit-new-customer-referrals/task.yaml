@@ -1,0 +1,31 @@
+id: credit-new-customer-referrals
+title: 'Attribute credits for first qualifying CRM purchases'
+tags: [family-reconciliation, medium]
+prompt: |
+  Determine June 2025 referral credits from referrals.csv and orders.csv. Match customer
+  emails by trim and lowercase. Across all orders in the file, select each customer's
+  first qualifying order, sorted by earliest day then smallest lexicographic order_id.
+  A qualifying order is settled and has net_cents at least 1000. Only selected orders
+  dated June 1–30 inclusive can earn a June credit.
+
+  For that order consider active referrals for the same customer, sent on or before the
+  order date and at most 30 calendar days before it, inclusive. Choose the latest
+  invited_day then the smallest lexicographic referral_id on a tie. With no eligible
+  referral, omit the order. Only a customer's first qualifying order can earn a credit,
+  even if a later order has a usable referral and the first one did not.
+
+  Write result.json keyed by credited order_id only. Each entry contains exactly
+  referral_id and referrer_id.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'OR-01': { 'referral_id': 'RF-02', 'referrer_id': 'U-62' },
+        'OR-03': { 'referral_id': 'RF-04', 'referrer_id': 'U-64' },
+        'OR-04': { 'referral_id': 'RF-05', 'referrer_id': 'U-65' },
+        'OR-07': { 'referral_id': 'RF-08', 'referrer_id': 'U-68' },
+        'OR-11': { 'referral_id': 'RF-10', 'referrer_id': 'U-63' },
+      }
+notes: 'Uses global first purchase, two different reporting windows, and separate order and referral tie rules.'

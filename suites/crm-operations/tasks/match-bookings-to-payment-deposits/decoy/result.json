@@ -1,0 +1,50 @@
+{
+  "BK-01": {
+    "deposit_id": "DE-01",
+    "status": "exact"
+  },
+  "BK-06": {
+    "deposit_id": null,
+    "status": "ambiguous"
+  },
+  "BK-12": {
+    "deposit_id": "DE-13",
+    "status": "exact"
+  },
+  "BK-02": {
+    "deposit_id": "DE-02",
+    "status": "unreferenced"
+  },
+  "BK-03": {
+    "deposit_id": "DE-03",
+    "status": "unreferenced"
+  },
+  "BK-04": {
+    "deposit_id": null,
+    "status": "missing"
+  },
+  "BK-05": {
+    "deposit_id": null,
+    "status": "ambiguous"
+  },
+  "BK-07": {
+    "deposit_id": "DE-07",
+    "status": "unreferenced"
+  },
+  "BK-08": {
+    "deposit_id": null,
+    "status": "missing"
+  },
+  "BK-09": {
+    "deposit_id": null,
+    "status": "ambiguous"
+  },
+  "BK-10": {
+    "deposit_id": null,
+    "status": "missing"
+  },
+  "BK-11": {
+    "deposit_id": "DE-12",
+    "status": "unreferenced"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "D-601": {
+    "joined": "2024-02-29",
+    "last_seen": "2024-11-03",
+    "issues": []
+  },
+  "D-602": {
+    "joined": "2024-11-03",
+    "last_seen": "2024-11-10",
+    "issues": []
+  },
+  "D-603": {
+    "joined": null,
+    "last_seen": "2025-05-01",
+    "issues": [
+      "invalid_joined"
+    ]
+  },
+  "D-604": {
+    "joined": null,
+    "last_seen": "2025-03-04",
+    "issues": [
+      "invalid_joined"
+    ]
+  },
+  "D-605": {
+    "joined": "2025-07-01",
+    "last_seen": null,
+    "issues": [
+      "invalid_last_seen"
+    ]
+  },
+  "D-606": {
+    "joined": "2025-11-01",
+    "last_seen": "2025-10-31",
+    "issues": [
+      "last_seen_before_joined"
+    ]
+  },
+  "D-607": {
+    "joined": null,
+    "last_seen": "2025-12-31",
+    "issues": []
+  },
+  "D-608": {
+    "joined": "2025-12-31",
+    "last_seen": null,
+    "issues": []
+  },
+  "D-609": {
+    "joined": "2025-12-31",
+    "last_seen": "2025-12-31",
+    "issues": []
+  },
+  "D-610": {
+    "joined": null,
+    "last_seen": "2025-10-01",
+    "issues": [
+      "invalid_joined"
+    ]
+  },
+  "D-611": {
+    "joined": "2025-06-01",
+    "last_seen": null,
+    "issues": [
+      "invalid_last_seen"
+    ]
+  },
+  "D-612": {
+    "joined": null,
+    "last_seen": null,
+    "issues": [
+      "invalid_joined"
+    ]
+  },
+  "D-613": {
+    "joined": "2025-12-31",
+    "last_seen": "2026-01-01",
+    "issues": [
+      "after_export_date"
+    ]
+  },
+  "D-614": {
+    "joined": "2025-02-16",
+    "last_seen": "2025-02-15",
+    "issues": [
+      "last_seen_before_joined"
+    ]
+  },
+  "D-615": {
+    "joined": "2025-02-16",
+    "last_seen": null,
+    "issues": []
+  }
+}

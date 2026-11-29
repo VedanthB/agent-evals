@@ -1,0 +1,37 @@
+id: cover-bookings-after-a-call-out
+title: 'Cover client bookings after a staff call-out'
+tags: [family-scheduling]
+prompt: |
+  Studio North needs a coverage plan for a day after a staff member called out. Read bookings.json, roster.json and time-off.json. Each booking is [id, service, startMinute, endMinute, state, priority]. Consider booked appointments and omit cancelled ones. Keep every appointment at its existing time.
+
+  A staff member qualifies for an appointment when they have the service skill, one shift contains the whole appointment, and no time-off interval overlaps it. A person may cover several appointments but they must be nonoverlapping. Interval endpoints may touch.
+
+  Choose the assignments that maximize the sum of priorities of covered appointments, then maximize the number covered. For a tie, compare staff labels in ascending appointment-ID order and choose the lexicographically smallest sequence, treating an unassigned appointment as after every staff name.
+
+  Write result.json with assignments mapping each booked ID to its staff name or null, and coveredPriority as the integer sum of covered priorities.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'assignments':
+          {
+            'B01': null,
+            'B02': 'Jem',
+            'B05': 'Tess',
+            'B07': 'Ash',
+            'B09': 'Rue',
+            'B23': 'Tess',
+            'B29': 'Ash',
+          },
+        'coveredPriority': 21,
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['bookings.json', 'roster.json', 'time-off.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'A separate fixed-time scheduling problem that requires global allocation across skill and calendar conflicts.'

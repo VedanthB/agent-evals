@@ -1,0 +1,33 @@
+id: build-consent-as-of-snapshot
+title: 'Rebuild CRM consent at a reporting cut-off'
+tags: [family-contacts, hard]
+prompt: |
+  contact_ids.json contains the contacts to include. consent_events.csv is their permissions
+  history in arbitrary order. Rebuild consent as of 2025-06-03 inclusive. The only channels
+  are email, sms and phone. Each event sets its named channel to its action ("grant"
+  or "revoke"). A scope of all applies the same action to all three channels. A later
+  channel-specific event may replace an earlier all action for that channel.
+
+  Process events by day ascending and event_id ascending lexicographically within the day.
+  Ordering and consent are per contact. Ignore events after the cut-off. A channel with no
+  eligible event is "unknown".
+
+  Write result.json as an object keyed by every contact ID in contact_ids.json. Each value
+  is an object with exactly email, sms and phone, each holding "grant", "revoke", or "unknown".
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'H-710': { 'email': 'grant', 'sms': 'revoke', 'phone': 'revoke' },
+        'H-712': { 'email': 'grant', 'sms': 'revoke', 'phone': 'revoke' },
+        'H-714': { 'email': 'grant', 'sms': 'grant', 'phone': 'revoke' },
+        'H-715': { 'email': 'revoke', 'sms': 'grant', 'phone': 'unknown' },
+        'H-716': { 'email': 'revoke', 'sms': 'grant', 'phone': 'revoke' },
+        'H-717': { 'email': 'unknown', 'sms': 'unknown', 'phone': 'unknown' },
+        'H-718': { 'email': 'unknown', 'sms': 'unknown', 'phone': 'unknown' },
+        'H-719': { 'email': 'grant', 'sms': 'revoke', 'phone': 'grant' },
+        'H-721': { 'email': 'revoke', 'sms': 'unknown', 'phone': 'revoke' },
+      }
+notes: 'Checks time cut-off, same-day event ordering, all-channel updates and absent evidence.'

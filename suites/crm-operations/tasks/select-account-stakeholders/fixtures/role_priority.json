@@ -1,0 +1,13 @@
+{
+  "decision": [
+    "ceo",
+    "operations director",
+    "coordinator"
+  ],
+  "billing": [
+    "finance director",
+    "billing lead",
+    "accounts assistant"
+  ],
+  "max_age_days": 90
+}

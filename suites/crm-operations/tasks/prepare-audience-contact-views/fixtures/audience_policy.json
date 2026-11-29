@@ -1,0 +1,37 @@
+{
+  "sales": {
+    "include_segments": [
+      "active",
+      "prospect"
+    ],
+    "fields": [
+      "name",
+      "company",
+      "region",
+      "email"
+    ]
+  },
+  "analyst": {
+    "include_segments": [
+      "active",
+      "prospect",
+      "archived"
+    ],
+    "fields": [
+      "region",
+      "segment",
+      "masked_phone"
+    ]
+  },
+  "partner": {
+    "include_segments": [
+      "active"
+    ],
+    "require_allow_partner": true,
+    "fields": [
+      "company",
+      "region",
+      "email_domain"
+    ]
+  }
+}

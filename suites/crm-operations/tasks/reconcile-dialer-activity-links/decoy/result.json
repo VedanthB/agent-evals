@@ -1,0 +1,67 @@
+{
+  "AC-01": {
+    "call_id": "CA-10",
+    "disposition": "connected",
+    "status": "linked"
+  },
+  "AC-02": {
+    "call_id": "CA-11",
+    "disposition": "busy",
+    "status": "linked"
+  },
+  "AC-08": {
+    "call_id": null,
+    "disposition": null,
+    "status": "unknown_ref"
+  },
+  "AC-10": {
+    "call_id": null,
+    "disposition": null,
+    "status": "conflicting_ref"
+  },
+  "AC-11": {
+    "call_id": null,
+    "disposition": null,
+    "status": "conflicting_ref"
+  },
+  "AC-03": {
+    "call_id": "CA-11",
+    "disposition": "busy",
+    "status": "linked"
+  },
+  "AC-07": {
+    "call_id": null,
+    "disposition": null,
+    "status": "ambiguous"
+  },
+  "AC-09": {
+    "call_id": null,
+    "disposition": null,
+    "status": "unmatched"
+  },
+  "AC-12": {
+    "call_id": null,
+    "disposition": null,
+    "status": "unmatched"
+  },
+  "AC-04": {
+    "call_id": "CA-13",
+    "disposition": "voicemail",
+    "status": "linked"
+  },
+  "AC-05": {
+    "call_id": null,
+    "disposition": null,
+    "status": "contested"
+  },
+  "AC-06": {
+    "call_id": "CA-14",
+    "disposition": "busy",
+    "status": "linked"
+  },
+  "AC-13": {
+    "call_id": "CA-19",
+    "disposition": "abandoned",
+    "status": "linked"
+  }
+}

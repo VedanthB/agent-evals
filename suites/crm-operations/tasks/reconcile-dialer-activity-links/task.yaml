@@ -1,0 +1,43 @@
+id: reconcile-dialer-activity-links
+title: 'Reconcile CRM call records with the dialer export'
+tags: [family-reconciliation, hard]
+prompt: |
+  Link crm_calls.csv to dialer_calls.csv. A nonblank call_ref uses the matching call_id
+  directly. If it is absent from the dialer, mark "unknown_ref". If more than one CRM row
+  references the same existing call, mark all of those CRM rows "conflicting_ref".
+  Otherwise the direct reference is "linked". A nonblank ref never falls back.
+
+  For rows with blank call_ref, exclude every dialer call referenced anywhere by a
+  nonblank CRM row, even conflicting references. The remaining candidates must have
+  the same owner, the same nonempty mobile after stripping nondigits, and a started_at
+  within 45 seconds of the CRM time, inclusive. All timestamps use the same clock.
+  Each CRM row proposes its nearest candidate by absolute time difference. Mark an empty
+  pool "unmatched", and an exact distance tie for nearest "ambiguous", without proposing.
+  When rows propose the same call, award it to the row with the smallest time difference,
+  then earliest CRM started_at, then smallest lexicographic activity_id. Losing proposals
+  are "contested" and stop there.
+
+  Write result.json keyed by all activity IDs. Each value has exactly status,
+  call_id and disposition. For "linked", use the dialer ID and exact disposition.
+  For every other status, call_id and disposition are null.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'AC-01': { 'call_id': 'CA-10', 'disposition': 'connected', 'status': 'linked' },
+        'AC-02': { 'call_id': 'CA-11', 'disposition': 'busy', 'status': 'linked' },
+        'AC-08': { 'call_id': null, 'disposition': null, 'status': 'unknown_ref' },
+        'AC-10': { 'call_id': null, 'disposition': null, 'status': 'conflicting_ref' },
+        'AC-11': { 'call_id': null, 'disposition': null, 'status': 'conflicting_ref' },
+        'AC-03': { 'call_id': null, 'disposition': null, 'status': 'unmatched' },
+        'AC-07': { 'call_id': null, 'disposition': null, 'status': 'ambiguous' },
+        'AC-09': { 'call_id': null, 'disposition': null, 'status': 'unmatched' },
+        'AC-12': { 'call_id': null, 'disposition': null, 'status': 'unmatched' },
+        'AC-04': { 'call_id': 'CA-13', 'disposition': 'voicemail', 'status': 'linked' },
+        'AC-05': { 'call_id': null, 'disposition': null, 'status': 'contested' },
+        'AC-06': { 'call_id': 'CA-14', 'disposition': 'busy', 'status': 'linked' },
+        'AC-13': { 'call_id': 'CA-19', 'disposition': 'abandoned', 'status': 'linked' },
+      }
+notes: 'Direct references reserve dialer calls, while the fallback resolves nearest-time proposals and contention deterministically.'

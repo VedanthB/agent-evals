@@ -1,0 +1,37 @@
+id: choose-contact-channel
+title: 'Choose a permitted channel for each contact'
+tags: [family-contacts, medium]
+prompt: |
+  The signup desk needs a single permitted outreach channel for each row in contact_channels.csv.
+  Email is usable when email_consent is yes and the trimmed address has exactly one @, no
+  whitespace, a nonempty local part and a domain with at least two nonempty dot-separated parts.
+  SMS is usable when sms_consent is yes and mobile contains exactly ten ASCII digits after
+  removing spaces, tabs, parentheses, plus signs and hyphens. A leading country code or
+  extension is outside the format supported by this import. Trim and lower-case consent before
+  interpreting it. Only yes permits outreach.
+
+  Use the preferred channel if it is email or sms and is usable. Otherwise choose usable email
+  first, then usable SMS. When neither is usable return null.
+
+  Write result.json as a JSON object keyed by contact_id with each value exactly "email",
+  "sms", or null. Include every contact ID.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'C-108': 'sms',
+        'C-103': 'email',
+        'C-104': 'email',
+        'C-111': 'sms',
+        'C-101': 'sms',
+        'C-102': 'email',
+        'C-109': 'email',
+        'C-106': 'email',
+        'C-107': null,
+        'C-113': null,
+        'C-110': 'email',
+        'C-105': 'email',
+      }
+notes: 'Tests consent, field validation and fallback together. An SMS extension triggers email fallback.'

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "A-49",
+    "room": "Ibis",
+    "start": 60,
+    "end": 100,
+    "people": 4,
+    "needs": [
+      "camera"
+    ],
+    "tier": 2
+  },
+  {
+    "id": "A-17",
+    "room": "Ibis",
+    "start": 30,
+    "end": 70,
+    "people": 5,
+    "needs": [
+      "camera",
+      "sink"
+    ],
+    "tier": 3
+  },
+  {
+    "id": "A-31",
+    "room": "Ibis",
+    "start": 55,
+    "end": 95,
+    "people": 3,
+    "needs": [
+      "sink"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "A-63",
+    "room": "Ibis",
+    "start": 100,
+    "end": 135,
+    "people": 6,
+    "needs": [
+      "camera",
+      "sink"
+    ],
+    "tier": 3
+  },
+  {
+    "id": "A-28",
+    "room": "Reed",
+    "start": 0,
+    "end": 60,
+    "people": 5,
+    "needs": [
+      "sink"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "A-58",
+    "room": "Larch",
+    "start": 70,
+    "end": 110,
+    "people": 2,
+    "needs": [
+      "camera"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "A-33",
+    "room": "Cedar",
+    "start": 55,
+    "end": 80,
+    "people": 2,
+    "needs": [
+      "camera"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "A-70",
+    "room": "Moss",
+    "start": 70,
+    "end": 125,
+    "people": 3,
+    "needs": [
+      "sink"
+    ],
+    "tier": 1
+  }
+]

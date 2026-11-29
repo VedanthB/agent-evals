@@ -1,0 +1,13 @@
+subscription_id,account_id,plan,activated,ends,paid_through,status
+SB-11,AC-01,core,2025-01-01,,2025-09-30,active
+SB-12,AC-01,plus,2025-09-11,,2025-10-30,active
+SB-13,AC-02,core,2025-02-01,2025-09-12,2025-10-01,active
+SB-14,AC-02,support,2025-09-11,,2025-09-15,active
+SB-15,AC-03,core,2025-03-01,,2025-09-10,active
+SB-16,AC-04,plus,2025-05-12,,2025-10-10,past_due
+SB-17,AC-05,support,2025-06-02,2025-09-11,2025-10-30,active
+SB-18,AC-06,core,2025-09-12,,2025-09-12,active
+SB-19,AC-06,support,2025-09-12,,2025-09-12,active
+SB-20,AC-06,core,2025-09-11,,2025-09-12,active
+SB-21,AC-07,plus,2025-09-13,,2025-10-01,active
+SB-22,AC-09,support,2025-08-03,,2025-10-30,active

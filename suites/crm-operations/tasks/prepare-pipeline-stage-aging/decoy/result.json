@@ -1,0 +1,33 @@
+{
+  "openDeals": {
+    "D-01": {
+      "stage": "proposal",
+      "daysInStage": 3
+    },
+    "D-02": {
+      "stage": "proposal",
+      "daysInStage": 0
+    },
+    "D-04": {
+      "stage": "qualified",
+      "daysInStage": 0
+    },
+    "D-06": {
+      "stage": "proposal",
+      "daysInStage": 1
+    },
+    "D-07": {
+      "stage": "new",
+      "daysInStage": 8
+    },
+    "D-08": {
+      "stage": "qualified",
+      "daysInStage": 1
+    }
+  },
+  "counts": {
+    "new": 1,
+    "qualified": 2,
+    "proposal": 3
+  }
+}

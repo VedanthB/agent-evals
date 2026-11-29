@@ -1,0 +1,24 @@
+{
+  "reps": {
+    "Ada": {
+      "netCents": 760000,
+      "commissionCents": 38000,
+      "trueUpCents": 4000
+    },
+    "Ben": {
+      "netCents": 600068,
+      "commissionCents": 20003,
+      "trueUpCents": 12003
+    },
+    "Cy": {
+      "netCents": -48000,
+      "commissionCents": 0,
+      "trueUpCents": -1201
+    },
+    "Dia": {
+      "netCents": 1060356,
+      "commissionCents": 50828,
+      "trueUpCents": 828
+    }
+  }
+}

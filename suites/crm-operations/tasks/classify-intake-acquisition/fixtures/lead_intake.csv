@@ -1,0 +1,17 @@
+id,medium,source,referrer,campaign
+L-410,cpc,google,google.example.com,winter
+L-411,paid-social,facebook,,brand
+L-412,email,newsletter,flyer.example.com,return
+L-413,,gOoGLe,google.example.com,
+L-414,OOH,street poster,,
+L-415,,meta,instagram.example.com,
+L-416,,unknown,partners.example.com,opening
+L-417,,unknown,Unknown.example.com,
+L-418,,,,
+L-419,organic,,unknown.example.com,
+L-420,POSTCARD,,flyer.example.com,spring
+L-421,unmapped,fb,,
+L-422,,email_partner,social.example.com,
+L-423,other,,social.example.com.,
+L-424,email,facebook,partners.example.com,
+L-425,      ,    ,,

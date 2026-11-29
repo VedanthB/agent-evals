@@ -1,0 +1,47 @@
+{
+  "bookings": {
+    "A-13": {
+      "intake": {
+        "staff": "Ari",
+        "room": "Oak",
+        "start": 15,
+        "end": 45
+      },
+      "followup": {
+        "staff": "Nell",
+        "room": "Pine",
+        "start": 50,
+        "end": 75
+      }
+    },
+    "A-11": {
+      "intake": {
+        "staff": "Ari",
+        "room": "Oak",
+        "start": 15,
+        "end": 45
+      },
+      "followup": {
+        "staff": "Nell",
+        "room": "Pine",
+        "start": 50,
+        "end": 75
+      }
+    },
+    "A-10": null,
+    "A-12": {
+      "intake": {
+        "staff": "Nell",
+        "room": "Pine",
+        "start": 75,
+        "end": 95
+      },
+      "followup": {
+        "staff": "Nell",
+        "room": "Elm",
+        "start": 100,
+        "end": 120
+      }
+    }
+  }
+}

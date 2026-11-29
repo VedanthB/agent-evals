@@ -1,0 +1,34 @@
+{
+  "CORE-100": {
+    "regions": [
+      "US",
+      "CA"
+    ]
+  },
+  "PLUS-101": {
+    "regions": [
+      "US"
+    ]
+  },
+  "PLUS-201": {
+    "regions": [
+      "CA"
+    ]
+  },
+  "SERV-500": {
+    "regions": [
+      "US",
+      "CA"
+    ]
+  },
+  "CORE-200": {
+    "regions": [
+      "CA"
+    ]
+  },
+  "FIXED-900": {
+    "regions": [
+      "US"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "08:30": [
+    "desk",
+    "desk",
+    "renewal"
+  ],
+  "09:00": [
+    "desk",
+    "desk",
+    "renewal",
+    "billing"
+  ],
+  "09:30": [
+    "desk",
+    "renewal",
+    "billing"
+  ],
+  "10:00": [
+    "desk",
+    "renewal",
+    "billing"
+  ],
+  "10:30": [
+    "desk",
+    "billing"
+  ]
+}

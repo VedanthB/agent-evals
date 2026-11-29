@@ -1,0 +1,37 @@
+id: reconcile-remittance-register
+title: 'Reconcile remittance revisions against CRM invoices'
+tags: [family-reconciliation, hard]
+prompt: |
+  Rebuild balances for invoices.csv and remittance_lines.csv with information recorded
+  through 2025-08-05 inclusive. First discard remittance rows with a later recorded_at.
+  For each line_id keep only the greatest numeric revision among the remaining rows.
+  Only a surviving row with state posted can affect balances or create an exception.
+
+  If that row's invoice_id is absent, report "unknown_invoice". If the invoice exists but
+  its currency differs, report "currency_mismatch". Otherwise apply the signed amount_cents
+  to that invoice. A negative amount reverses part of the applied total. Do not convert
+  currencies or cap applied amounts at the invoice amount.
+
+  Write result.json with exactly two keys: balances and exceptions. balances is keyed by
+  every invoice_id, and each value has applied_cents and balance_cents as integers, with
+  balance equal to invoice_cents minus applied_cents. exceptions maps line_id to its reason
+  for the unknown or wrong-currency posted rows. Omit other rows from exceptions.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'balances':
+          {
+            'INV-31': { 'applied_cents': 23000, 'balance_cents': 0 },
+            'INV-32': { 'applied_cents': 0, 'balance_cents': 5000 },
+            'INV-33': { 'applied_cents': 13000, 'balance_cents': -500 },
+            'INV-34': { 'applied_cents': 14000, 'balance_cents': 4400 },
+            'INV-35': { 'applied_cents': 0, 'balance_cents': 7700 },
+            'INV-36': { 'applied_cents': 4820, 'balance_cents': 5000 },
+            'INV-37': { 'applied_cents': 4600, 'balance_cents': 19900 },
+          },
+        'exceptions': { 'R-06': 'currency_mismatch', 'R-09': 'unknown_invoice' },
+      }
+notes: 'Expected cents use signed movements, a date-restricted revision selection, and distinct mismatch reasons.'

@@ -1,0 +1,13 @@
+id,name,email,mobile,consent,source
+I-01,Clara Reed,clara@example.com,202-555-0152,yes,web
+I-02,Blair Pine,blair@example.com,,no,crm
+I-03,,bad,,yes,web
+I-04,Noel Gray,,2025550153,yes,referral
+I-05,Gray Reed,gray@example.com,202.555.0154,yes,field
+I-06,Mara Rose,mara@example.com,,yes,unknown
+I-07,Sage Willow,sage@example.com,202-555-0155,,web
+I-08,Drew Pike, d.pike@example.com ,, YES ,crm
+I-09,Kim Fox,kim@@example.com,2025550159,yes,web
+I-10,Ora Hale,ora@example.com,202-555-0159,yes,partner
+I-11,River Moss,,555-0155,yes,web
+I-12,Ari Polk,ari@EXAMPLE.COM,2025550144,yes,CRM

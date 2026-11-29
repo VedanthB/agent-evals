@@ -1,0 +1,22 @@
+{
+  "Cora": {
+    "first": "2026-12-02",
+    "weeks": 2,
+    "priority": 2
+  },
+  "Dane": {
+    "first": "2026-12-09",
+    "weeks": 2,
+    "priority": 3
+  },
+  "Hale": {
+    "first": "2026-12-02",
+    "weeks": 1,
+    "priority": 3
+  },
+  "Mae": {
+    "first": "2026-12-16",
+    "weeks": 2,
+    "priority": 1
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "allocations": {
+    "I1": {
+      "install": 4501,
+      "training": 2251,
+      "support": 2251
+    },
+    "I2": {
+      "training": 3428,
+      "install": 3428,
+      "support": 1143
+    },
+    "I3": {
+      "support": 0,
+      "training": 0
+    },
+    "I4": {
+      "training": 901,
+      "support": 900
+    },
+    "I5": {
+      "install": 11341,
+      "support": 8506,
+      "training": 14177
+    },
+    "I6": {
+      "install": 5400
+    }
+  },
+  "totals": {
+    "install": 24670,
+    "training": 20757,
+    "support": 12800
+  }
+}

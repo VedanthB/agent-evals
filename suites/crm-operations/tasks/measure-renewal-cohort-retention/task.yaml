@@ -1,0 +1,27 @@
+id: measure-renewal-cohort-retention
+title: 'Measure renewal retention across the month boundary'
+tags: [family-reporting]
+prompt: |
+  Use accounts.json and receipts.json. Include accounts with state active and a December 2026 renewal date. Receipt rows are [accountId, date, amountCents, status]. A renewal is retained if it has a settled receipt from three calendar days before through seven calendar days after the renewal date, inclusive. That payment window can cross a month or year boundary. If multiple receipts qualify, use the earliest date and then the lower amount as the tie break.
+
+  Write result.json with segments mapping solo and team to eligible (number of eligible accounts), retained (number with a qualifying receipt), and firstReceiptCents (sum of the selected receipts).
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'segments':
+          {
+            'solo': { 'eligible': 4, 'retained': 3, 'firstReceiptCents': 17300 },
+            'team': { 'eligible': 3, 'retained': 1, 'firstReceiptCents': 3500 },
+          },
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['accounts.json', 'receipts.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Exercises eligibility distinct from payment timing, month rollover and half-open reporting assumptions.'

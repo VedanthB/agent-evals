@@ -1,0 +1,32 @@
+{
+  "tickets": {
+    "Q1": {
+      "businessMinutes": 42,
+      "state": "met"
+    },
+    "Q2": {
+      "businessMinutes": 90,
+      "state": "missed"
+    },
+    "Q3": {
+      "businessMinutes": 31,
+      "state": "missed"
+    },
+    "Q4": {
+      "businessMinutes": 180,
+      "state": "overdue"
+    },
+    "Q5": {
+      "businessMinutes": 55,
+      "state": "met"
+    },
+    "Q6": {
+      "businessMinutes": 180,
+      "state": "overdue"
+    },
+    "Q7": {
+      "businessMinutes": 2,
+      "state": "open"
+    }
+  }
+}

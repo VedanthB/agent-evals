@@ -1,0 +1,32 @@
+id: normalise-booking-times-across-regions
+title: 'Export appointments across the daylight-saving change'
+tags: [family-scheduling]
+prompt: |
+  The reminder worker needs an absolute schedule. For every entry in regional-appointments.json, use its IANA time zone to interpret local as a wall-clock start. At a repeated clock time, occurrence first means the earlier absolute instant and second means the later one. The only label means the local time is unambiguous. Add duration in real elapsed minutes to the absolute start so that a DST transition does not change the length.
+
+  Write result.json with appointments mapping each appointment ID to {"startUtc": "YYYY-MM-DDTHH:mm:ssZ", "endUtc": "YYYY-MM-DDTHH:mm:ssZ"}, and orderedIds listing all IDs by the absolute start, with ascending ID as the tie break.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'appointments':
+          {
+            'C-10': { 'startUtc': '2026-11-01T05:25:00Z', 'endUtc': '2026-11-01T06:15:00Z' },
+            'C-11': { 'startUtc': '2026-11-01T06:25:00Z', 'endUtc': '2026-11-01T07:15:00Z' },
+            'C-19': { 'startUtc': '2026-11-01T09:05:00Z', 'endUtc': '2026-11-01T09:45:00Z' },
+            'C-21': { 'startUtc': '2026-11-01T11:30:00Z', 'endUtc': '2026-11-01T12:05:00Z' },
+            'C-27': { 'startUtc': '2026-11-01T06:50:00Z', 'endUtc': '2026-11-01T07:15:00Z' },
+            'C-33': { 'startUtc': '2026-11-01T10:30:00Z', 'endUtc': '2026-11-01T11:00:00Z' },
+          },
+        'orderedIds': ['C-10', 'C-11', 'C-27', 'C-19', 'C-33', 'C-21'],
+      }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['regional-appointments.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Differentiates the two fall-back occurrences and UTC interval arithmetic across regions.'

@@ -1,0 +1,40 @@
+id: format-postal-mailing-labels
+title: 'Prepare verified mailing labels for a CRM export'
+tags: [family-contacts, routine]
+prompt: |
+  mailing_export.csv is a contact mailing list. Trim all fields. Prepare labels for
+  address_status=verified, country US or CA, and nonblank name, line1, city, state and
+  postal. Any row outside those conditions maps to null. Uppercase state in label lines.
+
+  For US, accept only five-digit ZIP or ZIP+4 with the hyphen. Keep the ZIP as written
+  after trimming, including leading zero. The locality line is "city, STATE postal".
+  For CA, uppercase the postal code and remove literal spaces. Accept only six alternating
+  letter/digit ASCII characters starting with a letter. Insert one space after the third
+  character. The locality line is "city STATE postal", with no comma. A postal code outside
+  its country's format makes the row unusable.
+
+  Write result.json keyed by id. Each value is null or an ordered string array containing
+  name, line1, optional nonblank line2, locality line, and the country name
+  ("United States" or "Canada"). Preserve trimmed spelling of each input name, street and city.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'Z-01': ['Cora Drift', '12 Oak Way', 'Unit 2', 'Flint, MI 48502', 'United States'],
+        'Z-02': ['Theo Cove', '800 River Walk', 'Kitchener ON N2H 3K7', 'Canada'],
+        'Z-03': ['Jules Hart', '36 Green Road', 'New Haven, CT 06510-1234', 'United States'],
+        'Z-04': ['Uma Moss', '8 River Walk', 'Suite 4', 'Halifax NS B3H 2Y8', 'Canada'],
+        'Z-05': null,
+        'Z-06': null,
+        'Z-07': null,
+        'Z-08': null,
+        'Z-09': ['Asha Finch', '4 Garden Walk', 'Toronto ON M5H 1A1', 'Canada'],
+        'Z-10': null,
+        'Z-11': ['Luca Park', '15 Field Road', 'Apt B', 'Bend, OR 97701', 'United States'],
+        'Z-12': null,
+        'Z-13': ['Sol Bell', '45 Tide Grove', 'Ottawa ON K1A 0B1', 'Canada'],
+        'Z-14': null,
+      }
+notes: 'Exercises verified-address gating and two explicitly specified postal label layouts.'

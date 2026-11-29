@@ -1,0 +1,22 @@
+id: assign-support-desk-breaks
+title: 'Choose lunch breaks that preserve desk coverage'
+tags: [family-scheduling]
+prompt: |
+  Use shifts.json, meetings.json, break-requests.json and minimum-coverage.json. Times are local minutes after opening. For each 15-minute block, apply the coverage rule with the latest effective minute no later than that block's start. A person covers a skill when their shift covers the whole block, they hold that skill, and they are away for neither a meeting nor a scheduled break during the block. One person may count toward each skill they hold.
+
+  Process requests by descending priority and then ascending staff ID. Pick the earliest 15-minute boundary in the inclusive requested start window for a break that lies entirely inside the shift and never overlaps that staff member's meetings. After adding the break, all blocks touched by it must meet the skill minimums. Already scheduled breaks stay fixed. Intervals are half-open. A request with no valid slot is unassigned.
+
+  Write result.json with key breakStart mapping each requested staff ID to a start minute or null.
+
+  Leave the input files unchanged.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected: { 'breakStart': { 'Cam': 120, 'Jo': 120, 'Eli': 60, 'Nico': 150 } }
+    description: The JSON matches the result of applying the stated rules to the input files.
+  - id: inputs-preserved
+    type: unchanged
+    paths: ['shifts.json', 'meetings.json', 'break-requests.json', 'minimum-coverage.json']
+referenceAnswer: 'Wrote result.json.'
+notes: 'Tests cumulative assignments, half-open meetings and changing minimum coverage.'

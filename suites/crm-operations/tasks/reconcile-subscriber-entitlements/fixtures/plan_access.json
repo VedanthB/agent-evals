@@ -1,0 +1,15 @@
+{
+  "core": [
+    "contact_read",
+    "contact_write"
+  ],
+  "plus": [
+    "contact_read",
+    "contact_write",
+    "reporting"
+  ],
+  "support": [
+    "contact_read",
+    "priority_support"
+  ]
+}

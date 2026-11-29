@@ -2,8 +2,8 @@
  * Task self-test (DESIGN.md §6.4), for every task in `suites/`, using the real check
  * engine and no model at all:
  * - the fixtures plus the reference solution pass every required check;
- * - the untouched fixtures fail at least one required check.
- * A check that cannot tell those two workspaces apart is broken.
+ * - the untouched fixtures fail at least one required check;
+ * - CRM follow-up decoys preserve the inputs and fail the result check.
  */
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,12 +11,23 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FileMap } from '@agent-evals/contracts';
 import { loadCatalog, type LoadedTask } from '../src/catalog/catalog-loader.js';
-import { writeFileMap } from '../src/catalog/file-map.js';
+import { readFileMap, writeFileMap } from '../src/catalog/file-map.js';
 import { checksTimeLimitSeconds, scoreRun } from '../src/scoring/checks.js';
 
 const CATALOG_DIR = path.resolve(import.meta.dirname, '../../..');
 const catalog = await loadCatalog(CATALOG_DIR);
 const tasks: LoadedTask[] = catalog.suites.flatMap((suite) => suite.tasks);
+const CRM_FAMILIES = [
+  'family-contacts',
+  'family-reconciliation',
+  'family-scheduling',
+  'family-reporting',
+] as const;
+
+function isCrmFollowup(task: LoadedTask): boolean {
+  const suite = task.id.split('/')[0];
+  return suite === 'crm-operations' || suite === 'crm-operations-pilot';
+}
 
 /** The transcript a correct agent might leave: one write_file call per solution file. */
 function referenceMessages(solution: FileMap): Record<string, unknown>[] {
@@ -63,6 +74,19 @@ describe('sample suites', () => {
     expect(tasks.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['crm-operations', 10],
+    ['crm-operations-pilot', 1],
+  ] as const)('has the registered mix of workflow families in %s', (id, perFamily) => {
+    const suite = catalog.suites.find((entry) => entry.definition.id === id);
+    expect(suite?.tasks).toHaveLength(CRM_FAMILIES.length * perFamily);
+    for (const family of CRM_FAMILIES) {
+      expect(suite?.tasks.filter((task) => task.definition.tags.includes(family))).toHaveLength(
+        perFamily,
+      );
+    }
+  });
+
   describe.each(tasks.map((task) => [task.id, task] as const))('%s', (_id, task) => {
     // Checks run real commands; on a busy machine they need their own limits, not the
     // test runner's five seconds. The extra ten seconds covers writing the workspace.
@@ -106,5 +130,36 @@ describe('sample suites', () => {
       },
       timeoutMs,
     );
+
+    if (isCrmFollowup(task)) {
+      it(
+        'rejects the supplied incorrect output with the inputs intact',
+        async () => {
+          const dir = await workspaceFor(task, 'decoy', false);
+          const decoy = await readFileMap(
+            path.join(
+              CATALOG_DIR,
+              'suites',
+              path.posix.dirname(task.id),
+              'tasks',
+              task.definition.id,
+              'decoy',
+            ),
+          );
+          expect(Object.keys(decoy)).toEqual(['result.json']);
+          await writeFileMap(dir, decoy);
+          const result = await scoreRun({
+            task: task.definition,
+            fixtures: task.files.fixtures,
+            workspaceDir: dir,
+            finalResponse: task.definition.referenceAnswer ?? null,
+            messages: [],
+          });
+          const failed = result.checks.filter((check) => check.required && !check.passed);
+          expect(failed.map((check) => check.checkId)).toEqual(['result-correct']);
+        },
+        timeoutMs,
+      );
+    }
   });
 });

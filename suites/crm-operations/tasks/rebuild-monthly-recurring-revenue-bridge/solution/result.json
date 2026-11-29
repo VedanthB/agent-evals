@@ -1,0 +1,10 @@
+{
+  "mrrCents": {
+    "opening": 174500,
+    "new": 18000,
+    "expansion": 11000,
+    "contraction": 22000,
+    "churn": 30000,
+    "closing": 151500
+  }
+}

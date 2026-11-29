@@ -1,0 +1,36 @@
+id: normalize-segmentation-tags
+title: 'Normalize CRM segmentation tags'
+tags: [family-contacts, routine]
+prompt: |
+  Clean the pipe-separated tag_history column in segment_export.csv with tag_policy.json.
+  Split at |, trim, lowercase and drop empty tokens. Apply rename once to each token that
+  has a mapping, deduplicate, then drop every resulting tag in discard. When status is
+  anything other than active, also drop the tags in only_while_active.
+
+  For each list in mutually_exclusive_first_wins, keep only the first tag in that policy
+  list among the ones that remain. This is policy-list order, regardless of the order in
+  tag_history. Tags outside these lists can remain together.
+
+  Write result.json as a JSON object keyed by id with each value the remaining canonical
+  tags as a lexicographically ascending string array. Use [] when none remain.
+checks:
+  - id: result-correct
+    type: file-json
+    path: result.json
+    expected:
+      {
+        'S-800': ['follow-up', 'vip', 'warm'],
+        'S-801': ['fr', 'new', 'paused'],
+        'S-802': ['webinar'],
+        'S-803': ['cold', 'vip'],
+        'S-804': [],
+        'S-805': [],
+        'S-806': ['fr', 'loyalty', 'vip'],
+        'S-807': [],
+        'S-808': ['cold', 'paused'],
+        'S-809': [],
+        'S-810': ['north', 'warm', 'webinar'],
+        'S-811': ['follow-up', 'new'],
+        'S-812': ['loyalty', 'north', 'webinar'],
+      }
+notes: 'Distinguishes aliasing, eligibility and policy priority from import order.'

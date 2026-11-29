@@ -1,0 +1,20 @@
+{
+  "referrers": {
+    "R1": {
+      "orders": 1,
+      "payoutCents": 1700
+    },
+    "R2": {
+      "orders": 1,
+      "payoutCents": 650
+    },
+    "R3": {
+      "orders": 1,
+      "payoutCents": 350
+    },
+    "R4": {
+      "orders": 4,
+      "payoutCents": 6225
+    }
+  }
+}

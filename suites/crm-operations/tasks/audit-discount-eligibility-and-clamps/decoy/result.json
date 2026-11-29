@@ -1,0 +1,44 @@
+{
+  "quotes": {
+    "Q01": {
+      "limitCents": 1200,
+      "allowedCents": 1200,
+      "flags": ["over-limit"]
+    },
+    "Q02": {
+      "limitCents": 3600,
+      "allowedCents": 2700,
+      "flags": []
+    },
+    "Q03": {
+      "limitCents": 1303,
+      "allowedCents": 1303,
+      "flags": ["over-limit"]
+    },
+    "Q04": {
+      "limitCents": 1201,
+      "allowedCents": 1101,
+      "flags": ["invalid-code"]
+    },
+    "Q05": {
+      "limitCents": 1839,
+      "allowedCents": 1800,
+      "flags": []
+    },
+    "Q06": {
+      "limitCents": 1504,
+      "allowedCents": 903,
+      "flags": []
+    },
+    "Q07": {
+      "limitCents": 0,
+      "allowedCents": 0,
+      "flags": ["invalid-code", "over-limit"]
+    },
+    "Q08": {
+      "limitCents": 616,
+      "allowedCents": 443,
+      "flags": []
+    }
+  }
+}

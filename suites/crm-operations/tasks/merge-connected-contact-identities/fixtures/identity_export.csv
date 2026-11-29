@@ -1,0 +1,15 @@
+id,status,created,email,mobile,allow_mobile_match,display_name,region,updated
+P-301,archived,2023-01-03,evie@example.com,202-555-0111,yes,Evie Moss,North,2025-03-01
+P-302,active,2023-02-06, Evie@example.com ,202-555-0112,yes,Evie M.,,2025-05-01
+P-303,active,2024-02-01,evie.new@example.com,2025550112,yes,,East,2025-07-01
+P-304,archived,2022-10-15,evie.new@example.com,,no,E. Moss,,2025-09-01
+P-305,active,2023-02-06,amber@example.com,2025550120,no,Amber Quinn,West,2025-05-02
+P-306,active,2023-03-09,ariel@example.com,202-555-0120,yes,Ariel Sato,,2025-05-04
+P-307,active,2023-03-09,ariel@example.com,202-555-0121,yes,Ariel W.,South,2025-05-04
+P-308,archived,2022-01-02,,2025550121,yes,,Central,2025-04-04
+P-309,archived,2021-09-09,ramin@example.com,,no,Ramin Bell,East,2025-01-01
+P-310,archived,2020-08-08,RAMIN@EXAMPLE.COM ,2025550193,yes,,West,2025-02-01
+P-311,active,2024-04-01,,2025550193,yes,Ramin F.,,2025-02-01
+P-312,archived,2020-02-02,cyd@example.com,,no,Cyd Hale,North,2025-04-01
+P-313,archived,2020-02-02,CYD@example.com,,no,Cydney Hale,,2025-04-01
+P-314,active,2024-04-04,,,no,Quin F.,,2025-02-01
